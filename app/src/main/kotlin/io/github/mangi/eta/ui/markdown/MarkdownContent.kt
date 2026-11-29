@@ -70,6 +70,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
 import io.github.mangi.eta.ui.adaptive.EtaDimens
 import io.github.mangi.eta.ui.adaptive.rememberCopyToClipboard
+import androidx.compose.ui.unit.sp
 
 /** 代码块 / 提示块 / 表格容器的圆角：取官方 shapes 令牌。 */
 @Composable
@@ -178,6 +179,19 @@ private fun MarkdownText(
     modifier: Modifier = Modifier,
     softWrap: Boolean = true,
 ) {
+    // 独占一段的块公式交给 RaTeX 真排版。
+    //
+    // 只认「整段就是一个完整公式」：流式生成到一半时是未闭合形态，正则不匹配，
+    // 于是继续走文本路径——不闪、不报错，闭合后的下一次重组才换成公式。
+    val blockMath = remember(block.text) { blockMathLatex(block.text.text) }
+    if (blockMath != null) {
+        RaTeXMath(
+            latex = blockMath,
+            fontSize = style.fontSize.takeIf { it.isSp } ?: BlockMathFallbackSize,
+            modifier = modifier,
+        )
+        return
+    }
     val reveal = scope.reveal
     val images = remember(block.text) {
         block.text.getStringAnnotations(DOCUMENT_IMAGE_TAG, 0, block.text.length)
@@ -654,3 +668,15 @@ private val MarkdownColumnAlign.textAlign: TextAlign
 
 private val TableMinColumnWidth = 72.dp
 private val TableMaxColumnWidth = 260.dp
+
+
+/** 独占一段的块公式：整段只有一对块定界符，中间非空。 */
+internal val BlockMathPattern = Regex("^\\s*$$\\s*([\\s\\S]+?)\\s*$$\\s*$")
+
+/** 公式块没有样式字号时的兜底（与正文正文默认一致）。 */
+private val BlockMathFallbackSize = 16.sp
+
+internal fun blockMathLatex(raw: String): String? {
+    val match = BlockMathPattern.find(raw) ?: return null
+    return match.groupValues.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
+}
