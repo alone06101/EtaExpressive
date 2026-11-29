@@ -76,6 +76,9 @@ import io.github.mangi.eta.ui.screens.assistants.AssistantSearchField
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.material3.AssistChip
+import io.github.mangi.eta.agent.model.AgentToolProfile
+import io.github.mangi.eta.config.Prefs
 
 /**
  * 「模型与助手」二合一选择弹窗（官方 `ModalBottomSheet`，仅 Hidden↔Expanded 两态）。
@@ -268,6 +271,39 @@ internal fun M3ComposerPickerSheet(
                         gptSpeedSupported = gptSpeedSupported,
                         onCycleGptSpeedMode = onCycleGptSpeedMode,
                         onEffortChange = onReasoningEffortChange,
+                    )
+                }
+            }
+            // 工具档：按「服务商 + 模型」记忆，收窄下一轮可用的本地工具（省 token）。
+            // 只影响下一轮请求，不改用户已有的工具授权。
+            val profileModel = modelPickerState.selectedModel
+            if (profileModel != null) {
+                val toolPrefs = remember { Prefs.localAgentPreferences() }
+                var toolProfile by remember(profileModel.providerId, profileModel.id) {
+                    mutableStateOf(
+                        Prefs.toolProfile(profileModel.providerId, profileModel.id, toolPrefs),
+                    )
+                }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(
+                        text = stringResource(R.string.tool_profile_title),
+                        style = etaTextStyle(EtaType.Body),
+                        modifier = Modifier.weight(1f),
+                    )
+                    ToolProfileChip(
+                        profile = toolProfile,
+                        onSelected = { picked ->
+                            toolProfile = picked
+                            Prefs.setToolProfile(
+                                profileModel.providerId,
+                                profileModel.id,
+                                picked,
+                                toolPrefs,
+                            )
+                        },
                     )
                 }
             }
@@ -605,3 +641,21 @@ private fun PendingSelectionHint(currentName: String, nextName: String) {
 
 private fun assistantNameOf(profiles: List<AssistantProfile>, id: String): String =
     profiles.firstOrNull { it.id == id }?.name.orEmpty()
+
+/**
+ * 工具档芯片：点一次换下一档，与输入区的思考档位芯片同一交互范式。
+ *
+ * 四档循环比下拉更容易在拇指够得到的位置完成，也不需要额外弹层。
+ */
+@Composable
+private fun ToolProfileChip(
+    profile: AgentToolProfile,
+    onSelected: (AgentToolProfile) -> Unit,
+) {
+    val entries = AgentToolProfile.entries
+    val next = entries[(entries.indexOf(profile) + 1) % entries.size]
+    AssistChip(
+        onClick = { onSelected(next) },
+        label = { Text(text = stringResource(profile.labelRes)) },
+    )
+}

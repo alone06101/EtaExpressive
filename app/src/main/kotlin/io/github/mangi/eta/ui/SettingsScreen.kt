@@ -329,45 +329,6 @@ internal fun SettingsScreen(
             )
         },
     ) {
-                    item(key = "effort_picker") {
-                        if (showEffortPicker) {
-                            AlertDialog(
-                                onDismissRequest = { showEffortPicker = false },
-                                title = { M3Text(text = stringResource(R.string.settings_default_thinking_depth)) },
-                                text = {
-                                    Column {
-                                        // 不含 OFF：那是「关闭思考」，由上面的开关负责，不是「深度」。
-                                        ReasoningEffort.entries
-                                            .filter { it != ReasoningEffort.OFF }
-                                            .forEach { effort ->
-                                                val selected = effort == defaultEffort
-                                                TextButton(
-                                                    onClick = {
-                                                        agentPrefs?.edit()
-                                                            ?.putString(
-                                                                Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT,
-                                                                effort.wireValue,
-                                                            )
-                                                            ?.apply()
-                                                        defaultEffort = effort
-                                                        showEffortPicker = false
-                                                    },
-                                                ) {
-                                                    M3Text(
-                                                        text = if (selected) {
-                                                            "✓ " + stringResource(effort.labelRes)
-                                                        } else {
-                                                            stringResource(effort.labelRes)
-                                                        },
-                                                    )
-                                                }
-                                            }
-                                    }
-                                },
-                                confirmButton = {},
-                            )
-                        }
-                    }
 
             anchors.reset()
             // ── LLM 提供商 ──────────────────────────────────────────────
@@ -991,6 +952,48 @@ internal fun SettingsScreen(
                 }
             }
         }
+
+    // 档位选择框放在 LazyColumn 之外：放进 item 时，只有那一项被组合（滚动到可见）才会有弹窗，
+    // 表现为「有时点得开、有时点不开」。
+                    if (showEffortPicker) {
+                        AlertDialog(
+                            onDismissRequest = { showEffortPicker = false },
+                            title = { M3Text(text = stringResource(R.string.settings_default_thinking_depth)) },
+                            text = {
+                                Column {
+                                    // 不含 OFF：那是「关闭思考」，由上面的开关负责，不是「深度」。
+                                    ReasoningEffort.entries
+                                        .filter { it != ReasoningEffort.OFF }
+                                        .forEach { effort ->
+                                            val selected = effort == defaultEffort
+                                            TextButton(
+                                                onClick = {
+                                                    agentPrefs?.edit()
+                                                        ?.putString(
+                                                            Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT,
+                                                            effort.wireValue,
+                                                        )
+                                                        ?.apply()
+                                                    defaultEffort = effort
+                                                    showEffortPicker = false
+                                                },
+                                            ) {
+                                                M3Text(
+                                                    text = if (selected) {
+                                                        "✓ " + stringResource(effort.labelRes)
+                                                    } else {
+                                                        stringResource(effort.labelRes)
+                                                    },
+                                                )
+                                            }
+                                        }
+                                }
+                            },
+                            confirmButton = {},
+                        )
+                    }
+                
+
     }
 
         if (showClearLogsDialog) {

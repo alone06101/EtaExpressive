@@ -406,15 +406,21 @@ internal class AgentAppState(
     private val runtimeRefreshPending = AtomicBoolean(false)
     // Main-thread cursor: bounded recovery passes rotate rather than dropping older owners.
     private var questionRecoveryQueryOffset = 0
-    /** 新会话默认的思考深度：设置页「默认思考深度」写入，OFF 视为跟随模型（DEFAULT）。 */
-    private val defaultReasoningEffort = Prefs.defaultReasoningEffort()
+    /**
+     * 新会话默认的思考深度：设置页「默认思考深度」写入，OFF 视为跟随模型（DEFAULT）。
+     *
+     * 刻意用 getter 而不是构造时读一次：否则改完设置必须重启应用才生效。
+     */
+    private val defaultReasoningEffort: io.github.mangi.eta.data.model.ReasoningEffort
+        get() = Prefs.defaultReasoningEffort()
 
     /**
      * 兼容位：历史代码用布尔判断「默认是否开启思考」。
      *
      * 由 [defaultReasoningEffort] 派生，避免两处各自读一个开关导致不一致。
      */
-    private val defaultThinkingEnabled = defaultReasoningEffort.enablesReasoning
+    private val defaultThinkingEnabled: Boolean
+        get() = defaultReasoningEffort.enablesReasoning
 
     /** 新会话的初始状态：思考开关与档位都取设置页的默认深度。 */
     private fun defaultConversationState(): AgentChatHomeUiState =
@@ -9558,8 +9564,10 @@ internal class AgentAppState(
                 providerId = currentBoundProviderId(),
                 modelId = currentBoundModelId(),
                 assistantId = currentBoundAssistantId(),
-                reasoningEffort = homeState.reasoningEffort,
-                thinkingEnabled = homeState.reasoningEffort.enablesReasoning,
+                // 新会话用设置里的「默认思考深度」：旧实现继承上一个会话的档位，
+                // 结果改完默认深度后新建会话仍是旧值（用户现场：设置 high、新建仍是原档位）。
+                reasoningEffort = defaultReasoningEffort,
+                thinkingEnabled = defaultReasoningEffort.enablesReasoning,
                 availableReasoningEfforts = currentReasoningCapabilities?.selectableEfforts.orEmpty(),
             ).withCurrentGptSpeedBinding()
 
