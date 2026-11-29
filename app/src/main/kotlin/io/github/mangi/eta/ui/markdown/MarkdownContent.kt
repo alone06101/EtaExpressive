@@ -671,7 +671,7 @@ private val TableMaxColumnWidth = 260.dp
 
 
 /** 独占一段的块公式：整段只有一对块定界符，中间非空。 */
-internal val BlockMathPattern = Regex("^\\s*$$\\s*([\\s\\S]+?)\\s*$$\\s*$")
+internal val BlockMathPattern = Regex("^\\s*[$][$]\\s*([\\s\\S]+?)\\s*[$][$]\\s*$")
 
 /** 公式块没有样式字号时的兜底（与正文正文默认一致）。 */
 private val BlockMathFallbackSize = 16.sp
