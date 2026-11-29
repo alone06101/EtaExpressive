@@ -255,17 +255,18 @@ class DispatchSchemaDriftMigrationTest {
                 if (version == ETA_SCHEMA_VERSION) break
             }
             assertEquals(ETA_SCHEMA_VERSION, version)
-            assertEquals(expectedIdentityHash(context), identityHash(opened))
-            assertTrue(tableHasColumn(opened, "conversations", "dispatch_parent_id"))
-            assertTrue(tableHasColumn(opened, "conversations", "dispatch_managed_at"))
-            assertTrue(tableExists(opened, "dispatch_claims"))
+            val db = requireNotNull(opened) { "EtaDatabase 未成功打开" }
+            assertEquals(expectedIdentityHash(context), identityHash(db))
+            assertTrue(tableHasColumn(db, "conversations", "dispatch_parent_id"))
+            assertTrue(tableHasColumn(db, "conversations", "dispatch_managed_at"))
+            assertTrue(tableExists(db, "dispatch_claims"))
             assertEquals(
                 "保留的会话",
-                singleCellValue(opened, "SELECT title FROM conversations WHERE id = 'conv-keep'"),
+                singleCellValue(db, "SELECT title FROM conversations WHERE id = 'conv-keep'"),
             )
             assertEquals(
                 "保留的消息",
-                singleCellValue(opened, "SELECT content FROM conversation_messages WHERE id = 'msg-keep'"),
+                singleCellValue(db, "SELECT content FROM conversation_messages WHERE id = 'msg-keep'"),
             )
         } finally {
             opened?.close()
