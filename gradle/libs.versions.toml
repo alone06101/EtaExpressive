@@ -1,4 +1,5 @@
 [versions]
+ratex = "0.1.16"
 ndk = "29.0.14206865"
 agp = "9.4.0"
 kotlin = "2.4.20"
@@ -38,6 +39,7 @@ androidx-benchmark-macro-junit4 = "1.5.0"
 compose = "1.13.0-alpha01"
 
 [libraries]
+ratex-android = { group = "io.github.erweixin", name = "ratex-android", version.ref = "ratex" }
 commons-compress = { group = "org.apache.commons", name = "commons-compress", version.ref = "commonsCompress" }
 jsoup = { group = "org.jsoup", name = "jsoup", version.ref = "jsoup" }
 xz = { group = "org.tukaani", name = "xz", version.ref = "xz" }
