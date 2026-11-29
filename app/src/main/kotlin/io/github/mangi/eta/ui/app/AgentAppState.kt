@@ -417,7 +417,7 @@ internal class AgentAppState(
     private val defaultThinkingEnabled = defaultReasoningEffort.enablesReasoning
 
     /** 新会话的初始状态：思考开关与档位都取设置页的默认深度。 */
-    private fun defaultConversationState(): AgentChatUiState =
+    private fun defaultConversationState(): AgentChatHomeUiState =
         emptyChatState(defaultReasoningEffort.enablesReasoning)
             .copy(reasoningEffort = defaultReasoningEffort)
     private var skillNoticeSequence = 0L

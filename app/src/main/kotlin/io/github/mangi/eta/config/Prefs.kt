@@ -598,8 +598,8 @@ internal object Prefs {
         val raw = runCatching {
             preferences?.getString(Keys.AGENT_TOOL_PROFILES, null)
         }.getOrNull()
-        val stored = runCatching { JSONObject(raw.orEmpty()) }.getOrNull() ?: return
-            io.github.mangi.eta.agent.model.AgentToolProfile.ALL
+        val stored = runCatching { JSONObject(raw.orEmpty()) }.getOrNull()
+            ?: return io.github.mangi.eta.agent.model.AgentToolProfile.ALL
         return io.github.mangi.eta.agent.model.AgentToolProfile.fromWireValue(
             stored.optString(toolProfileKey(providerId, modelId)).takeIf { it.isNotBlank() },
         )

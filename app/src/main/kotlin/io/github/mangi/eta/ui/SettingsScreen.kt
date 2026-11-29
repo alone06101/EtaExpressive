@@ -438,7 +438,7 @@ internal fun SettingsScreen(
                 if (showEffortPicker) {
                     AlertDialog(
                         onDismissRequest = { showEffortPicker = false },
-                        title = { Text(text = stringResource(R.string.settings_default_thinking_depth)) },
+                        title = { M3Text(text = stringResource(R.string.settings_default_thinking_depth)) },
                         text = {
                             Column {
                                 // 不含 OFF：那是「关闭思考」，由上面的开关负责，不是「深度」。
@@ -448,17 +448,17 @@ internal fun SettingsScreen(
                                         val selected = effort == defaultEffort
                                         TextButton(
                                             onClick = {
-                                                agentPrefs.edit()
-                                                    .putString(
+                                                agentPrefs?.edit()
+                                                    ?.putString(
                                                         Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT,
                                                         effort.wireValue,
                                                     )
-                                                    .apply()
+                                                    ?.apply()
                                                 defaultEffort = effort
                                                 showEffortPicker = false
                                             },
                                         ) {
-                                            Text(
+                                            M3Text(
                                                 text = if (selected) {
                                                     "✓ " + stringResource(effort.labelRes)
                                                 } else {
