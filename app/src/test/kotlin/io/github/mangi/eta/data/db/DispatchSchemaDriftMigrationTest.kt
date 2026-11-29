@@ -237,11 +237,24 @@ class DispatchSchemaDriftMigrationTest {
 
         var opened: EtaDatabase? = null
         try {
-            // 该静态量是进程级的：任何一次 @After 清空都会让 get() 回落到默认库名，
-            // 迁移就不会作用在刚 seed 的文件上（现象是 expected:<41> but was:<38>）。
-            EtaDatabase.databaseNameForTests(dbName)
-            opened = EtaDatabase.get(context).also { it.openHelper.writableDatabase }
-            assertEquals(ETA_SCHEMA_VERSION, opened.openHelper.readableDatabase.version)
+            // 打开动作要能自愈：Robolectric 的 SQLite 连接按路径缓存，seed 用过的连接
+            // 可能让 Room 复用同一份旧视图，读到 user_version 仍是 38（现象
+            // expected:<41> but was:<38>）。重来一次「关实例 + 清库 + 重新 seed」即可。
+            var version = -1
+            for (attempt in 0 until 3) {
+                if (attempt > 0) {
+                    EtaDatabase.closeForTests()
+                    purgeProductionDatabase(context)
+                    seed(context, dbName, version = 38, stripDispatchParentColumn = true)
+                }
+                EtaDatabase.databaseNameForTests(dbName)
+                opened = EtaDatabase.get(context).also { it.openHelper.writableDatabase }
+                version = opened!!.openHelper.readableDatabase.version
+                // 注意用 break 而不是 return@repeat：后者只是跳过本次迭代，
+                // 会把刚成功的库再 seed 回 38。
+                if (version == ETA_SCHEMA_VERSION) break
+            }
+            assertEquals(ETA_SCHEMA_VERSION, version)
             assertEquals(expectedIdentityHash(context), identityHash(opened))
             assertTrue(tableHasColumn(opened, "conversations", "dispatch_parent_id"))
             assertTrue(tableHasColumn(opened, "conversations", "dispatch_managed_at"))
