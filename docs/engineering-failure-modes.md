@@ -95,7 +95,26 @@
 - 拿不准时，优先问「这个检查是否必要」，而不是「怎么让它更快通过」；
 - 判据里只保留真会冲突的条件：会话生成中、上下文压缩中、子代理运行中、模型切换中、手动压缩挂起。
 
-## 9. 提交前自检清单
+## 9. 同一个实体有两个 id 时，写与读必须用同一个
+
+**现象**：「工具档」切到纯聊天后，模型仍能执行 uname -a、仍能读屏幕。芯片显示是纯聊天，功能完全没被收窄。
+
+**根因**：模型在 UI 层有两个标识——AgentModelOptionUi.id（模型配置条目的 UUID）与 AgentModelOptionUi.modelId（真实模型名，如 deepseek-flash）。写入档位时用了 id，而运行期 constrain 读取 config.model，也就是 modelId，两者永不相等，于是每次都回落到默认值 ALL。
+
+**取证方式**：设备上的偏好文件直接给出答案——两条同源映射用了不同的 key：
+
+```
+agent_tool_profiles                  : "provider|9f2c…(UUID)"    : chat
+agent_compress_reasoning_effort_json : "provider|deepseek-flash" : off
+```
+
+**教训**：
+
+- 跨层传递的 key 必须与消费方实际读取的字段对齐，不要用「看起来像 id」的那个；
+- 单元测试要覆盖「写进去能不能读回来」——只测纯函数收窄会漏掉这类断链；
+- 诊断日志不要只在「值非默认」时打印：最需要的一次恰好是读回默认值（第一版日志就是这样把自己过滤掉的）。
+
+## 10. 提交前自检清单
 
 1. `python3 tools/preflight.py`
 2. 改 DAO：确认注解与声明相邻
