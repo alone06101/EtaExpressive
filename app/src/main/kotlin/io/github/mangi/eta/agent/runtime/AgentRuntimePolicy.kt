@@ -105,6 +105,16 @@ internal object AgentRuntimePolicy {
         // 工具档只做收窄：用户关掉的工具不会被任何档位打开。
         val profile = toolProfile ?: Prefs.toolProfile(config.providerId, config.model)
         val narrowing = profile.narrowing
+        if (profile != AgentToolProfile.ALL && !forceThinkingOff) {
+            // 工具档是否命中「服务商 + 模型」这条 key，只有日志能看出来：
+            // 真机现场出现过「切到纯聊天仍能执行命令」，就是 key 对不上（读回 ALL）。
+            io.github.mangi.eta.core.AndroidAgentLogger.warn(
+                "tool profile applied: profile=" + profile.name +
+                    " provider=" + config.providerId +
+                    " model=" + config.model +
+                    " terminal=" + (config.terminalTools && permissions.terminalTools && narrowing.terminalTools),
+            )
+        }
         val requestedEffort = config.effectiveReasoningEffort
         // 全局「启用思考」关闭时，只对没有显式档位的对话生效。
         //

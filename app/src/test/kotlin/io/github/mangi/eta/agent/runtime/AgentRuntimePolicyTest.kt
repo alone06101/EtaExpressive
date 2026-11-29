@@ -164,6 +164,41 @@ class AgentRuntimePolicyTest {
 
 
     @Test
+    fun toolProfileIsReadBackFromPreferencesForTheBoundModel() {
+        // 端到端的最小版：写进 Prefs 后，constrain 不显式传 profile 也要能读回来。
+        // 真机现场「切到纯聊天仍能执行命令」，就是这条链路断在 key 上。
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+        io.github.mangi.eta.config.Prefs.initLocal(context)
+        val prefs = io.github.mangi.eta.config.Prefs.localAgentPreferences()
+        io.github.mangi.eta.config.Prefs.setToolProfile(
+            providerId = "provider-1",
+            modelId = "model-1",
+            profile = AgentToolProfile.CHAT,
+            preferences = prefs,
+        )
+        try {
+            val constrained = AgentRuntimePolicy.constrain(
+                config = modelConfig(terminalTools = true, browserTools = true, thinking = false)
+                    .copy(providerId = "provider-1", model = "model-1"),
+                permissions = AgentRuntimePolicy.Permissions(
+                    terminalTools = true,
+                    browserTools = true,
+                    thinking = false,
+                ),
+            )
+            assertFalse(constrained.terminalTools)
+            assertFalse(constrained.browserTools)
+        } finally {
+            io.github.mangi.eta.config.Prefs.setToolProfile(
+                providerId = "provider-1",
+                modelId = "model-1",
+                profile = AgentToolProfile.ALL,
+                preferences = prefs,
+            )
+        }
+    }
+
+    @Test
     fun toolProfileOnlyNarrowsTheNextRound() {
         val allToolsOn = modelConfig(terminalTools = true, browserTools = true, thinking = false).copy(
             deviceTools = true,
