@@ -477,9 +477,12 @@ data: "id":1,"result":{"resultType":"complete","ttlMs":1000,"tools":[]}}
         val calls = AtomicInteger()
         val server = localServer { exchange ->
             calls.incrementAndGet()
+            // 响应必须回显请求里的 id：客户端每次请求都会递增，写死 1 会被判「id 不匹配」。
+            val requestId = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+                .optInt("id", 1)
             exchange.respond(
                 200,
-                """{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","ttlMs":1000,""" +
+                """{"jsonrpc":"2.0","id":$requestId,"result":{"resultType":"complete","ttlMs":1000,""" +
                     """"nextCursor":"same-cursor","tools":[{"name":"t${calls.get()}","inputSchema":{"type":"object"}}]}}""",
             )
         }
@@ -506,9 +509,11 @@ data: "id":1,"result":{"resultType":"complete","ttlMs":1000,"tools":[]}}
             """{"name":"tool$index","inputSchema":{"type":"object"}}"""
         }
         val server = localServer { exchange ->
+            val requestId = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+                .optInt("id", 1)
             exchange.respond(
                 200,
-                """{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","ttlMs":1000,""" +
+                """{"jsonrpc":"2.0","id":$requestId,"result":{"resultType":"complete","ttlMs":1000,""" +
                     """"tools":[$tools]}}""",
             )
         }
