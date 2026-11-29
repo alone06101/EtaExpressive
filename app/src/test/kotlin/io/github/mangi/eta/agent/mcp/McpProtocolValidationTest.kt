@@ -489,8 +489,9 @@ data: "id":1,"result":{"resultType":"complete","ttlMs":1000,"tools":[]}}
 
             assertEquals(McpDiscoveryTruncation.PAGE_LIMIT, discovery.truncation)
             // 第一页拿到游标，第二页发现游标重复，就此收手：一共两次请求。
+            // 第二页的工具已经解析进来了（收手发生在拿到游标之后），所以是 2 条。
             assertEquals(2, calls.get())
-            assertEquals(1, discovery.tools.size)
+            assertEquals(2, discovery.tools.size)
         } finally {
             server.stop(0)
         }
