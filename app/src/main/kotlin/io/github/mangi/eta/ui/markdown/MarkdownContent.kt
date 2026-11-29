@@ -72,6 +72,9 @@ import io.github.mangi.eta.ui.adaptive.EtaDimens
 import io.github.mangi.eta.ui.adaptive.rememberCopyToClipboard
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.heightIn
 
 /** 代码块 / 提示块 / 表格容器的圆角：取官方 shapes 令牌。 */
 @Composable
@@ -289,7 +292,7 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp),
+                .padding(top = 6.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Text(
@@ -297,11 +300,22 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                 style = markdownLabelStyle(),
                 color = style.secondaryColor,
             )
-            RaTeXMath(
-                latex = mathLatex,
-                fontSize = style.body.fontSize.takeIf { it.isSp } ?: BlockMathFallbackSize,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            // 公式宽度不可控（矩阵能轻松超过屏幕），必须自己裁剪 + 允许横向滚动，
+            // 否则 RaTeXView 会画到自己的边界之外，压住上面的代码块与下面的正文。
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .clipToBounds()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(vertical = 4.dp),
+            ) {
+                RaTeXMath(
+                    latex = mathLatex,
+                    fontSize = BlockMathFallbackSize,
+                    modifier = Modifier.wrapContentWidth(),
+                )
+            }
         }
     }
 }
@@ -708,5 +722,5 @@ private val TableMaxColumnWidth = 260.dp
 /** 独占一段的块公式：整段只有一对块定界符，中间非空。 */
 
 /** 公式块没有样式字号时的兜底（与正文正文默认一致）。 */
-private val BlockMathFallbackSize = 16.sp
+private val BlockMathFallbackSize = 14.sp
 
