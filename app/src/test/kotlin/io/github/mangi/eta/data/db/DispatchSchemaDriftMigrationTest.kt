@@ -237,6 +237,9 @@ class DispatchSchemaDriftMigrationTest {
 
         var opened: EtaDatabase? = null
         try {
+            // 该静态量是进程级的：任何一次 @After 清空都会让 get() 回落到默认库名，
+            // 迁移就不会作用在刚 seed 的文件上（现象是 expected:<41> but was:<38>）。
+            EtaDatabase.databaseNameForTests(dbName)
             opened = EtaDatabase.get(context).also { it.openHelper.writableDatabase }
             assertEquals(ETA_SCHEMA_VERSION, opened.openHelper.readableDatabase.version)
             assertEquals(expectedIdentityHash(context), identityHash(opened))
