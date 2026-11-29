@@ -2225,6 +2225,7 @@
   <string name="tool_profile_code">代码排障</string>
   <string name="tool_profile_phone">手机操作</string>
   <string name="tool_profile_title">工具档</string>
+  <string name="markdown_math_preview">公式预览</string>
   <string name="provider_system_prompt_title">系统提示词</string>
   <string name="provider_system_prompt_label">系统提示词</string>
   <string name="provider_system_prompt_summary">留空则不注入。助手的「跟随服务商」打开且此处有内容时，运行时优先使用它，助手人格与能力块追加在其后。</string>

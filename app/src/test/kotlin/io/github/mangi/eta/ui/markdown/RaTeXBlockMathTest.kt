@@ -1,33 +1,43 @@
 package io.github.mangi.eta.ui.markdown
 
+import androidx.compose.ui.text.AnnotatedString
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
- * 块公式识别：只有「整段就是一个完整公式」才交给 RaTeX。
+ * 代码块里的公式识别。
  *
- * 流式生成到一半时是未闭合形态（块定界符只有一个），必须继续走文本路径，
- * 否则会闪、会报错。
+ * 两条入口都要覆盖：解析层把独占一段的公式转成 isMath=true 的代码块；
+ * 模型自己写 latex/tex 代码块时没有这个标记，只能靠语言名。
  */
 class RaTeXBlockMathTest {
-    private val fence = "$$"
+
+    private fun code(text: String, language: String?, isMath: Boolean = false) =
+        MarkdownCode(offset = 0, language = language, text = AnnotatedString(text), isMath = isMath)
 
     @Test
-    fun standaloneFormulaIsRecognized() {
-        assertEquals("x^2", blockMathLatex(fence + "x^2" + fence))
-        assertEquals("\\frac{1}{2}", blockMathLatex(fence + " \\frac{1}{2} " + fence))
+    fun parsedBlockMathIsRecognized() {
+        assertEquals("x^2", codeBlockMathLatex(code("x^2", "math", isMath = true)))
     }
 
     @Test
-    fun unclosedStreamingFormulaFallsBackToText() {
-        assertNull(blockMathLatex(fence + "\\frac{1}{"))
-        assertNull(blockMathLatex(fence + ""))
+    fun latexFenceIsRecognizedEvenWithoutMathFlag() {
+        val formula = "\\frac{-b\\pm\\sqrt{b^2-4ac}}{2a}"
+        assertEquals(formula, codeBlockMathLatex(code(formula, "latex")))
+        assertEquals(formula, codeBlockMathLatex(code(formula, "TeX")))
     }
 
     @Test
-    fun formulaMixedWithProseStaysText() {
-        assertNull(blockMathLatex("前文 " + fence + "x^2" + fence))
-        assertNull(blockMathLatex(fence + "x^2" + fence + " 后文"))
+    fun surroundingFencesAreStripped() {
+        assertEquals("x^2", codeBlockMathLatex(code("\\[\nx^2\n\\]", "latex")))
+        assertEquals("x^2", codeBlockMathLatex(code("$$x^2$$", "latex")))
+    }
+
+    @Test
+    fun ordinaryCodeAndEmptyMathStayText() {
+        assertNull(codeBlockMathLatex(code("val x = 1", "kotlin")))
+        assertNull(codeBlockMathLatex(code("", "latex")))
+        assertNull(codeBlockMathLatex(code("x^2", null)))
     }
 }

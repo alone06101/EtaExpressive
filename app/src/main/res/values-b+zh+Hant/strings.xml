@@ -2335,6 +2335,7 @@
   <string name="tool_profile_code">程式排錯</string>
   <string name="tool_profile_phone">手機操作</string>
   <string name="tool_profile_title">工具檔</string>
+  <string name="markdown_math_preview">公式預覽</string>
   <string name="provider_system_prompt_title">系統提示詞</string>
   <string name="provider_system_prompt_label">系統提示詞</string>
   <string name="provider_system_prompt_summary">留空則不注入。助手的「跟隨服務商」開啟且此處有內容時，執行時優先使用它，助手人格與能力塊追加在其後。</string>

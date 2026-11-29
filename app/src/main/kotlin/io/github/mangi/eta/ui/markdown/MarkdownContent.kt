@@ -71,6 +71,7 @@ import androidx.compose.material3.IconButtonDefaults
 import io.github.mangi.eta.ui.adaptive.EtaDimens
 import io.github.mangi.eta.ui.adaptive.rememberCopyToClipboard
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.Arrangement
 
 /** 代码块 / 提示块 / 表格容器的圆角：取官方 shapes 令牌。 */
 @Composable
@@ -179,19 +180,6 @@ private fun MarkdownText(
     modifier: Modifier = Modifier,
     softWrap: Boolean = true,
 ) {
-    // 独占一段的块公式交给 RaTeX 真排版。
-    //
-    // 只认「整段就是一个完整公式」：流式生成到一半时是未闭合形态，正则不匹配，
-    // 于是继续走文本路径——不闪、不报错，闭合后的下一次重组才换成公式。
-    val blockMath = remember(block.text) { blockMathLatex(block.text.text) }
-    if (blockMath != null) {
-        RaTeXMath(
-            latex = blockMath,
-            fontSize = style.fontSize.takeIf { it.isSp } ?: BlockMathFallbackSize,
-            modifier = modifier,
-        )
-        return
-    }
     val reveal = scope.reveal
     val images = remember(block.text) {
         block.text.getStringAnnotations(DOCUMENT_IMAGE_TAG, 0, block.text.length)
@@ -292,6 +280,53 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     ) {
         Column(content = { codeBody() })
     }
+    // 语言标为 latex / tex 的代码块，额外渲染一次排版预览。
+    //
+    // 模型很爱把公式塞进代码块（它想「方便复制」），于是块公式那条正则永远命不中。
+    // 保留源码卡片，下面再排一次——想看源码就看源码，想看效果就看效果。
+    val mathLatex = remember(block.text, block.language) { codeBlockMathLatex(block) }
+    if (mathLatex != null) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.markdown_math_preview),
+                style = markdownLabelStyle(),
+                color = style.secondaryColor,
+            )
+            RaTeXMath(
+                latex = mathLatex,
+                fontSize = style.body.fontSize.takeIf { it.isSp } ?: BlockMathFallbackSize,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+    }
+}
+
+/** 代码块里的公式：语言为 latex/tex，且去掉外层定界符后仍有内容。 */
+private val MathCodeLanguages = setOf("latex", "tex", "katex", "math")
+
+internal fun codeBlockMathLatex(block: MarkdownCode): String? {
+    // 解析层会把独占一段的公式转成 isMath=true 的代码块；模型自己写 latex 代码块时
+    // 没有这个标记，只能靠语言名兜住。两条路都要走。
+    val language = block.language?.trim()?.lowercase()
+    if (!block.isMath && (language == null || language !in MathCodeLanguages)) return null
+    var body = block.text.text.trim()
+    val fences = listOf(
+        "$$" to "$$",
+        "\\[" to "\\]",
+        "\\(" to "\\)",
+    )
+    for ((open, close) in fences) {
+        if (body.startsWith(open) && body.endsWith(close) && body.length > open.length + close.length) {
+            body = body.removePrefix(open).removeSuffix(close).trim()
+            break
+        }
+    }
+    return body.takeIf { it.isNotEmpty() }
 }
 
 @Composable
@@ -671,12 +706,7 @@ private val TableMaxColumnWidth = 260.dp
 
 
 /** 独占一段的块公式：整段只有一对块定界符，中间非空。 */
-internal val BlockMathPattern = Regex("^\\s*[$][$]\\s*([\\s\\S]+?)\\s*[$][$]\\s*$")
 
 /** 公式块没有样式字号时的兜底（与正文正文默认一致）。 */
 private val BlockMathFallbackSize = 16.sp
 
-internal fun blockMathLatex(raw: String): String? {
-    val match = BlockMathPattern.find(raw) ?: return null
-    return match.groupValues.getOrNull(1)?.trim()?.takeIf { it.isNotEmpty() }
-}

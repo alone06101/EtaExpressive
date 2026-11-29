@@ -2357,6 +2357,7 @@
   <string name="tool_profile_code">Coding</string>
   <string name="tool_profile_phone">Phone control</string>
   <string name="tool_profile_title">Tool profile</string>
+  <string name="markdown_math_preview">Formula preview</string>
   <string name="provider_system_prompt_title">System prompt</string>
   <string name="provider_system_prompt_label">System prompt</string>
   <string name="provider_system_prompt_summary">Leave blank to skip. When the assistant follows the provider and this is filled, the runtime uses it as the base prompt and appends the personality and capability blocks after it.</string>
