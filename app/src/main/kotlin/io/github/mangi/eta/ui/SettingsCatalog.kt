@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -285,6 +286,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 summary = null,
                 keywords = "thinking reasoning 深度思考 推理 思维链 慢思考 允许 总开关",
                 icon = Icons.Rounded.Psychology,
+                group = groupModelFeatures,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.THINKING_DEPTH,
+                title = stringResource(R.string.settings_default_thinking_depth),
+                summary = null,
+                keywords = "thinking reasoning depth 深度思考 推理 档位 默认 深度 强度 low medium high xhigh",
+                icon = Icons.Rounded.Tune,
                 group = groupModelFeatures,
                 destination = SettingsDestination.Inline,
             ),
