@@ -35,12 +35,14 @@ internal fun RaTeXMath(
     onError: ((String) -> Unit)? = null,
 ) {
     val density = LocalDensity.current
-    val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } }
+    // RaTeXView 的 fontSize 语义是「字号数值」，内部按密度自行换算。
+    // 早先这里传的是 fp.toPx()，真机上公式被放大到约 2.75 倍、一屏放不下还压住别的行。
+    val fontSizeValue = remember(fontSize) { fontSize.value }
     AndroidView(
         modifier = modifier.then(Modifier.fitWidthScale()),
         factory = { ctx -> RaTeXView(ctx) },
         update = { view ->
-            view.fontSize = fontSizePx
+            view.fontSize = fontSizeValue
             view.onError = { failure -> onError?.invoke(failure.message.orEmpty()) }
             if (view.latex != latex) view.latex = latex
         },
@@ -57,7 +59,10 @@ internal fun RaTeXMath(
  * 宁可让它横向溢出、由调用方的 clipToBounds 截断（或外层横向滚动查看）。
  */
 private fun Modifier.fitWidthScale(minScale: Float = 0.55f): Modifier = layout { measurable, constraints ->
-    val placeable = measurable.measure(Constraints())
+    // 必须给有限宽再测量：宽度无界时 RaTeXView 算不出高度，返回 0，
+    // 结果就是公式画到自己的边界之外、压住上面的代码块与下面的正文。
+    val probeWidth = if (constraints.hasBoundedWidth) constraints.maxWidth else 1080
+    val placeable = measurable.measure(Constraints(maxWidth = probeWidth))
     val naturalWidth = placeable.width.coerceAtLeast(1)
     val available = constraints.maxWidth
     val scale = if (available != Constraints.Infinity && naturalWidth > available) {
