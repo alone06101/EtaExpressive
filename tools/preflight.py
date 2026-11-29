@@ -27,6 +27,8 @@ KNOWN_SYMBOLS = {
     'EtaConversationAnalysisOptions': 'io.github.mangi.eta.data.repository',
     'ConversationDuplicateRepository': 'io.github.mangi.eta.data.repository',
     'DatabaseTestRetryRule': 'io.github.mangi.eta.data.db',
+    'JSONObject': 'org.json',
+    'JSONArray': 'org.json',
 }
 
 problems = []

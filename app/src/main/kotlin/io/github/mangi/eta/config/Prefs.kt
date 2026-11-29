@@ -5,6 +5,7 @@ import android.content.SharedPreferences
 import io.github.libxposed.service.XposedService
 import io.github.mangi.eta.agent.capture.AssistantScreenshotBackend
 import io.github.mangi.eta.agent.device.AgentTaskSurface
+import org.json.JSONObject
 
 /**
  * 模块配置中枢。
