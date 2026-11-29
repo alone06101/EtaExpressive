@@ -201,7 +201,8 @@ internal fun ModelPickerMenuContentM3(
         MenuDefaults.DropdownMenuGroupLabel {
             M3Text(text = stringResource(R.string.tool_profile_title))
         }
-        AgentToolProfile.entries.forEach { profile ->
+        val profiles = AgentToolProfile.entries
+        profiles.forEachIndexed { index, profile ->
             SelectableDropdownMenuItem(
                 selected = profile == toolProfile,
                 onClick = {
@@ -209,6 +210,7 @@ internal fun ModelPickerMenuContentM3(
                     Prefs.setToolProfile(selected.providerId, selected.id, profile, toolPrefs)
                 },
                 text = { M3Text(text = stringResource(profile.labelRes)) },
+                shapes = EtaMenuItemShapes(index = index, count = profiles.size),
             )
         }
     }
