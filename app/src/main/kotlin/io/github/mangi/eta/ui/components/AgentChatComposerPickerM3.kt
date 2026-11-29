@@ -279,9 +279,11 @@ internal fun M3ComposerPickerSheet(
             val profileModel = modelPickerState.selectedModel
             if (profileModel != null) {
                 val toolPrefs = remember { Prefs.localAgentPreferences() }
-                var toolProfile by remember(profileModel.providerId, profileModel.id) {
+                // key 必须用 modelId（请求里的 config.model），不是配置条目的 id：
+                // 用 id 写进去永远读不回来，真机表现为「切到纯聊天仍能跑命令」。
+                var toolProfile by remember(profileModel.providerId, profileModel.modelId) {
                     mutableStateOf(
-                        Prefs.toolProfile(profileModel.providerId, profileModel.id, toolPrefs),
+                        Prefs.toolProfile(profileModel.providerId, profileModel.modelId, toolPrefs),
                     )
                 }
                 Row(
@@ -299,7 +301,7 @@ internal fun M3ComposerPickerSheet(
                             toolProfile = picked
                             Prefs.setToolProfile(
                                 profileModel.providerId,
-                                profileModel.id,
+                                profileModel.modelId,
                                 picked,
                                 toolPrefs,
                             )

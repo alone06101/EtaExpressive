@@ -167,7 +167,7 @@ internal fun ModelPickerMenuContentM3(
             if (selected == null) {
                 AgentToolProfile.ALL
             } else {
-                Prefs.toolProfile(selected.providerId, selected.id, toolPrefs)
+                Prefs.toolProfile(selected.providerId, selected.modelId, toolPrefs)
             },
         )
     }
@@ -207,7 +207,7 @@ internal fun ModelPickerMenuContentM3(
                 selected = profile == toolProfile,
                 onClick = {
                     toolProfile = profile
-                    Prefs.setToolProfile(selected.providerId, selected.id, profile, toolPrefs)
+                    Prefs.setToolProfile(selected.providerId, selected.modelId, profile, toolPrefs)
                 },
                 text = { M3Text(text = stringResource(profile.labelRes)) },
                 shapes = EtaMenuItemShapes(index = index, count = profiles.size),
