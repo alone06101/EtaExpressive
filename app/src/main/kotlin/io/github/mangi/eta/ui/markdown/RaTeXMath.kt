@@ -9,6 +9,10 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.viewinterop.AndroidView
 import io.ratex.RaTeXView
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.graphics.TransformOrigin
+import kotlin.math.roundToInt
 
 /**
  * 用 RaTeX（纯 Rust 的 KaTeX 兼容引擎）渲染一段公式。
@@ -33,7 +37,7 @@ internal fun RaTeXMath(
     val density = LocalDensity.current
     val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } }
     AndroidView(
-        modifier = modifier.wrapContentWidth(),
+        modifier = modifier.then(Modifier.fitWidthScale()),
         factory = { ctx -> RaTeXView(ctx) },
         update = { view ->
             view.fontSize = fontSizePx
@@ -41,4 +45,34 @@ internal fun RaTeXMath(
             if (view.latex != latex) view.latex = latex
         },
     )
+}
+
+/**
+ * 让公式按可用宽度等比缩小。
+ *
+ * RaTeXView 不提供 scale / fitWidth 参数，只能自己量：先按无约束测量拿到自然尺寸，
+ * 超过可用宽度就按比例缩，并用 [TransformOrigin] 左上为原点放置。
+ *
+ * 缩放下限 [minScale] 是刻意的：矩阵、长推导这类公式无下限会缩成看不清的细线，
+ * 宁可让它横向溢出、由调用方的 clipToBounds 截断（或外层横向滚动查看）。
+ */
+private fun Modifier.fitWidthScale(minScale: Float = 0.55f): Modifier = layout { measurable, constraints ->
+    val placeable = measurable.measure(Constraints())
+    val naturalWidth = placeable.width.coerceAtLeast(1)
+    val available = constraints.maxWidth
+    val scale = if (available != Constraints.Infinity && naturalWidth > available) {
+        (available.toFloat() / naturalWidth).coerceAtLeast(minScale)
+    } else {
+        1f
+    }
+    layout(
+        width = (naturalWidth * scale).roundToInt(),
+        height = (placeable.height * scale).roundToInt(),
+    ) {
+        placeable.placeRelativeWithLayer(0, 0) {
+            scaleX = scale
+            scaleY = scale
+            transformOrigin = TransformOrigin(0f, 0f)
+        }
+    }
 }

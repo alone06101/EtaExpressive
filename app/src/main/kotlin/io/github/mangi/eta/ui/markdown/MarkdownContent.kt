@@ -302,18 +302,18 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
             )
             // 公式宽度不可控（矩阵能轻松超过屏幕），必须自己裁剪 + 允许横向滚动，
             // 否则 RaTeXView 会画到自己的边界之外，压住上面的代码块与下面的正文。
+            // 缩放优先（RaTeXMath 内部 fitWidthScale），这里只保证不越界；
+            // 缩到下限仍放不下的极端公式会被裁掉右侧，但不会再压到别人的区域。
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .heightIn(min = 44.dp)
                     .clipToBounds()
-                    .horizontalScroll(rememberScrollState())
                     .padding(vertical = 4.dp),
             ) {
                 RaTeXMath(
                     latex = mathLatex,
                     fontSize = BlockMathFallbackSize,
-                    modifier = Modifier.wrapContentWidth(),
+                    modifier = Modifier.fillMaxWidth(),
                 )
             }
         }
