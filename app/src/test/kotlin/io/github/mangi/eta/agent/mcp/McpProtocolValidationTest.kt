@@ -469,6 +469,56 @@ data: "id":1,"result":{"resultType":"complete","ttlMs":1000,"tools":[]}}
         }
     }
 
+    @Test
+    fun repeatingCursorStopsPagingAndReportsPageLimit() {
+        // 服务器不按契约推进分页时，旧实现会一直重复请求同一个游标直到轮次耗尽，
+        // 而且静默返回半截工具列表。现在要求：立刻停下，并标明是分页上限。
+        val calls = AtomicInteger()
+        val server = localServer { exchange ->
+            calls.incrementAndGet()
+            exchange.respond(
+                200,
+                """{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","ttlMs":1000,""" +
+                    """"nextCursor":"same-cursor","tools":[{"name":"t${calls.get()}","inputSchema":{"type":"object"}}]}}""",
+            )
+        }
+        try {
+            val configured = McpServerSetting(id = "test", name = "Looping", url = server.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+
+            assertEquals(McpDiscoveryTruncation.PAGE_LIMIT, discovery.truncation)
+            // 第一页拿到游标，第二页发现游标重复，就此收手：一共两次请求。
+            assertEquals(2, calls.get())
+            assertEquals(1, discovery.tools.size)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun exceedingToolCountIsReportedInsteadOfSilentlyTruncated() {
+        val pageSize = McpHttpClient.MAX_DISCOVERED_TOOLS + 4
+        val tools = (0 until pageSize).joinToString(",") { index ->
+            """{"name":"tool$index","inputSchema":{"type":"object"}}"""
+        }
+        val server = localServer { exchange ->
+            exchange.respond(
+                200,
+                """{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","ttlMs":1000,""" +
+                    """"tools":[$tools]}}""",
+            )
+        }
+        try {
+            val configured = McpServerSetting(id = "test", name = "Big", url = server.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+
+            assertEquals(McpDiscoveryTruncation.TOOL_COUNT, discovery.truncation)
+            assertEquals(McpHttpClient.MAX_DISCOVERED_TOOLS, discovery.tools.size)
+        } finally {
+            server.stop(0)
+        }
+    }
+
     private fun localServer(handler: (HttpExchange) -> Unit): HttpServer =
         HttpServer.create(InetSocketAddress("127.0.0.1", 0), 0).apply {
             createContext("/mcp", handler)

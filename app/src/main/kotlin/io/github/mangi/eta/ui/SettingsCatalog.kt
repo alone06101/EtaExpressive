@@ -74,6 +74,7 @@ internal object SettingsKeys {
     const val WEB_TOOLS_SETTINGS = "web_tools_settings"
     const val MIJIA_SETTINGS = "mijia_settings"
     const val THINKING_DEFAULT = "thinking_default"
+    const val THINKING_DEPTH = "thinking_depth"
 
     // 扩展
     const val ASSISTANTS = "assistants"

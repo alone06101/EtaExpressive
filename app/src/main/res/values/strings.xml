@@ -2347,6 +2347,11 @@
   <string name="archive_blocked_by_manual_compress">Context compression has not finished yet. Import in a moment.</string>
   <string name="archive_blocked_by_model_switch">The model is switching. Try importing again in a second.</string>
   <string name="archive_blocked_by_recovery">Recovering the previous run. Import once it finishes.</string>
+  <string name="mcp_refreshed_truncated">Refreshed %1$d tools (%2$s, possibly incomplete)</string>
+  <string name="mcp_truncation_tool_count">tool count limit reached</string>
+  <string name="mcp_truncation_page_limit">page limit reached</string>
+  <string name="mcp_truncation_catalog_bytes">catalog size limit reached</string>
+  <string name="settings_default_thinking_depth">Default thinking depth</string>
   <string name="provider_system_prompt_title">System prompt</string>
   <string name="provider_system_prompt_label">System prompt</string>
   <string name="provider_system_prompt_summary">Leave blank to skip. When the assistant follows the provider and this is filled, the runtime uses it as the base prompt and appends the personality and capability blocks after it.</string>

@@ -53,6 +53,7 @@ internal object AgentRuntimePolicy {
                 personalTools = true,
                 thinking = false,
             ),
+            forceThinkingOff = true,
         )
     }
 
@@ -90,12 +91,27 @@ internal object AgentRuntimePolicy {
         return disabled.copy(reasoningEffort = effort, thinkingEnabled = effort.enablesReasoning)
     }
 
+    /**
+     * @param forceThinkingOff 探针类调用（压缩前探测）用：无论对话里选了什么档位都强制关闭。
+     *   常规路径不要传，交给 [Permissions.thinking] 与对话自身的选择共同决定。
+     */
     fun constrain(
         config: AgentModelClient.ModelConfig,
         permissions: Permissions,
+        forceThinkingOff: Boolean = false,
     ): AgentModelClient.ModelConfig {
         val requestedEffort = config.effectiveReasoningEffort
-        val effectiveEffort = if (permissions.thinking) requestedEffort else ReasoningEffort.OFF
+        // 全局「启用思考」关闭时，只对没有显式档位的对话生效。
+        //
+        // 旧行为是「全局关 → 一律 OFF」，结果是在设置里关掉默认思考后，
+        // 对话里手动选 high/xhigh 也点不动，看起来像开关坏了（上游 issue 现场）。
+        // 现在：对话显式选择的档位优先，全局开关只决定 DEFAULT 的落地值。
+        val effectiveEffort = when {
+            forceThinkingOff -> ReasoningEffort.OFF
+            permissions.thinking -> requestedEffort
+            requestedEffort == ReasoningEffort.DEFAULT -> ReasoningEffort.OFF
+            else -> requestedEffort
+        }
         val thinkingEnabled = effectiveEffort.enablesReasoning
         val constrained = config.copy(
             terminalTools = config.terminalTools && permissions.terminalTools,

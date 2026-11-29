@@ -163,6 +163,42 @@ class AgentRuntimePolicyTest {
 
 
     @Test
+    fun conversationChosenDepthSurvivesGlobalThinkingSwitchOff() {
+        // 现场 bug：设置里关掉「默认开启思考」后，对话内手选 high/max 也点不动，
+        // 表现为开关坏了。全局开关只应决定「未指定档位」时的落地值。
+        val constrained = AgentRuntimePolicy.constrain(
+            config = modelConfig(terminalTools = true, browserTools = true, thinking = false).copy(
+                reasoningEffort = ReasoningEffort.HIGH,
+            ),
+            permissions = AgentRuntimePolicy.Permissions(
+                terminalTools = true,
+                browserTools = true,
+                thinking = false,
+            ),
+        )
+
+        assertEquals(ReasoningEffort.HIGH, constrained.reasoningEffort)
+        assertTrue(constrained.thinkingEnabled)
+    }
+
+    @Test
+    fun unspecifiedDepthStillFallsBackToOffWhenThinkingIsSwitchOff() {
+        val constrained = AgentRuntimePolicy.constrain(
+            config = modelConfig(terminalTools = true, browserTools = true, thinking = false).copy(
+                reasoningEffort = ReasoningEffort.DEFAULT,
+            ),
+            permissions = AgentRuntimePolicy.Permissions(
+                terminalTools = true,
+                browserTools = true,
+                thinking = false,
+            ),
+        )
+
+        assertEquals(ReasoningEffort.OFF, constrained.reasoningEffort)
+        assertFalse(constrained.thinkingEnabled)
+    }
+
+    @Test
     fun withoutOptionalThinkingDisablesReasoningButKeepsTools() {
         val constrained = AgentRuntimePolicy.withoutOptionalThinking(
             modelConfig(terminalTools = true, browserTools = true, thinking = true).copy(

@@ -250,6 +250,9 @@ internal object Prefs {
          */
         const val AGENT_CONFIRM_DANGEROUS_TOOLS = "agent_confirm_dangerous_tools"
         const val AGENT_THINKING_ENABLED = "agent_thinking_enabled"
+
+        /** 新会话的默认思考深度（ReasoningEffort 的 wireValue）。 */
+        const val AGENT_DEFAULT_REASONING_EFFORT = "agent_default_reasoning_effort"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_AUTO_COMPRESS_ENABLED = "agent_auto_compress_enabled"
         const val AGENT_COMPRESS_MODEL_PROVIDER_ID = "agent_compress_model_provider_id"
@@ -573,6 +576,25 @@ internal object Prefs {
                     ?: AssistantScreenshotBackend.AUTO.name,
             )
         }.getOrDefault(AssistantScreenshotBackend.AUTO)
+
+    /**
+     * 新会话默认的思考深度。
+     *
+     * 只接受具体档位：OFF 不算「默认深度」，落回 DEFAULT（跟随模型能力）。
+     */
+    fun defaultReasoningEffort(
+        preferences: SharedPreferences? = localAgent ?: remote,
+    ): io.github.mangi.eta.data.model.ReasoningEffort {
+        val raw = runCatching {
+            preferences?.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, null)
+        }.getOrNull()
+        val parsed = io.github.mangi.eta.data.model.ReasoningEffort.fromWireValue(raw)
+        return if (parsed != null && parsed != io.github.mangi.eta.data.model.ReasoningEffort.OFF) {
+            parsed
+        } else {
+            io.github.mangi.eta.data.model.ReasoningEffort.DEFAULT
+        }
+    }
 
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)
 

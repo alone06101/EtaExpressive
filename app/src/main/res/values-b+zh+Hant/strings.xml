@@ -2325,6 +2325,11 @@
   <string name="archive_blocked_by_manual_compress">上下文壓縮還沒完成，稍後再匯入</string>
   <string name="archive_blocked_by_model_switch">模型正在切換，稍等一秒再匯入</string>
   <string name="archive_blocked_by_recovery">正在恢復上次執行，等它結束後再匯入</string>
+  <string name="mcp_refreshed_truncated">已重新整理 %1$d 個工具（%2$s，可能不完整）</string>
+  <string name="mcp_truncation_tool_count">超過工具數上限</string>
+  <string name="mcp_truncation_page_limit">超過分頁上限</string>
+  <string name="mcp_truncation_catalog_bytes">超過目錄容量上限</string>
+  <string name="settings_default_thinking_depth">預設思考深度</string>
   <string name="provider_system_prompt_title">系統提示詞</string>
   <string name="provider_system_prompt_label">系統提示詞</string>
   <string name="provider_system_prompt_summary">留空則不注入。助手的「跟隨服務商」開啟且此處有內容時，執行時優先使用它，助手人格與能力塊追加在其後。</string>

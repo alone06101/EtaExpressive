@@ -406,7 +406,20 @@ internal class AgentAppState(
     private val runtimeRefreshPending = AtomicBoolean(false)
     // Main-thread cursor: bounded recovery passes rotate rather than dropping older owners.
     private var questionRecoveryQueryOffset = 0
-    private val defaultThinkingEnabled = agentBooleanForUi(Prefs.Keys.AGENT_THINKING_ENABLED)
+    /** 新会话默认的思考深度：设置页「默认思考深度」写入，OFF 视为跟随模型（DEFAULT）。 */
+    private val defaultReasoningEffort = Prefs.defaultReasoningEffort()
+
+    /**
+     * 兼容位：历史代码用布尔判断「默认是否开启思考」。
+     *
+     * 由 [defaultReasoningEffort] 派生，避免两处各自读一个开关导致不一致。
+     */
+    private val defaultThinkingEnabled = defaultReasoningEffort.enablesReasoning
+
+    /** 新会话的初始状态：思考开关与档位都取设置页的默认深度。 */
+    private fun defaultConversationState(): AgentChatUiState =
+        emptyChatState(defaultReasoningEffort.enablesReasoning)
+            .copy(reasoningEffort = defaultReasoningEffort)
     private var skillNoticeSequence = 0L
     private var pendingSkillZipUri: Uri? = null
     private var pendingSkillZipSha256: String? = null
@@ -2434,7 +2447,7 @@ internal class AgentAppState(
         val conversationId = archiveConversationId(notice.source, payload.conversationKey)
         val effort = payload.reasoningEffort
             ?: payload.thinkingEnabled?.let(ReasoningEffort::fromLegacy)
-            ?: ReasoningEffort.fromLegacy(defaultThinkingEnabled)
+            ?: defaultReasoningEffort
         val existingState = conversationState(conversationId)
             ?: emptyChatState(effort.enablesReasoning).copy(reasoningEffort = effort)
         if (AgentRuntimeHistoryReducer.wasApplied(existingState, runId)) return
@@ -3327,7 +3340,7 @@ internal class AgentAppState(
         )
         val archivedEffort = payload.reasoningEffort
             ?: payload.thinkingEnabled?.let(ReasoningEffort::fromLegacy)
-            ?: ReasoningEffort.fromLegacy(defaultThinkingEnabled)
+            ?: defaultReasoningEffort
         val existingState = conversationState(conversationId) ?: emptyChatState(
             archivedEffort.enablesReasoning
         ).copy(reasoningEffort = archivedEffort)
@@ -8871,7 +8884,7 @@ internal class AgentAppState(
         if (!beginNewSubAgentDraft()) return
         conversationDrafts.replace(null, draft.input)
         selectedConversationId = null
-        homeState = emptyChatState(defaultThinkingEnabled).copy(
+        homeState = defaultConversationState().copy(
             input = draft.input,
             thinkingEnabled = draft.reasoningEffort.enablesReasoning,
             reasoningEffort = draft.reasoningEffort,
@@ -9026,8 +9039,8 @@ internal class AgentAppState(
     }
 
     private fun conversationStateForRun(runId: String): AgentChatHomeUiState {
-        val conversationId = conversationIdForRun(runId) ?: return emptyChatState(defaultThinkingEnabled)
-        return conversationState(conversationId) ?: emptyChatState(defaultThinkingEnabled)
+        val conversationId = conversationIdForRun(runId) ?: return defaultConversationState()
+        return conversationState(conversationId) ?: defaultConversationState()
     }
 
     private fun conversationState(id: String?): AgentChatHomeUiState? {

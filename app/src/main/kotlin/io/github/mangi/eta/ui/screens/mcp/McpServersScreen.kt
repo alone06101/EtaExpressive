@@ -39,6 +39,7 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.mcp.McpDiscoveryTruncation
 import io.github.mangi.eta.agent.mcp.McpServerManager
 import io.github.mangi.eta.data.model.McpAuthorizationType
 import io.github.mangi.eta.data.model.McpToolDefinition
@@ -368,7 +369,29 @@ internal fun McpServerDetailScreen(
                         Toast.makeText(
                             context,
                             result.fold(
-                                onSuccess = { resources.getString(R.string.mcp_refreshed, it.tools.size) },
+                                onSuccess = { refreshed ->
+                                    // 工具被截断时必须说出来：否则界面上只看到一部分工具，
+                                    // 用户会以为是服务器没提供，模型也会反复尝试不存在的工具。
+                                    val truncation = McpServerManager.lastTruncation
+                                    if (truncation == null) {
+                                        resources.getString(R.string.mcp_refreshed, refreshed.tools.size)
+                                    } else {
+                                        resources.getString(
+                                            R.string.mcp_refreshed_truncated,
+                                            refreshed.tools.size,
+                                            resources.getString(
+                                                when (truncation) {
+                                                    McpDiscoveryTruncation.TOOL_COUNT ->
+                                                        R.string.mcp_truncation_tool_count
+                                                    McpDiscoveryTruncation.PAGE_LIMIT ->
+                                                        R.string.mcp_truncation_page_limit
+                                                    McpDiscoveryTruncation.CATALOG_BYTES ->
+                                                        R.string.mcp_truncation_catalog_bytes
+                                                },
+                                            ),
+                                        )
+                                    }
+                                },
                                 onFailure = { it.message ?: resources.getString(R.string.mcp_refresh_failed) },
                             ),
                             Toast.LENGTH_SHORT,

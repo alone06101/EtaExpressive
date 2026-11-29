@@ -126,6 +126,9 @@ import io.github.mangi.eta.ui.adaptive.LocalEtaSegmentedRowContentColor
 import androidx.compose.material3.Text as M3StatusText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme as M3MaterialTheme
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
+import io.github.mangi.eta.data.model.ReasoningEffort
 
 /** 搜索命中后回到主页，聚焦行高亮的持续时间。 */
 private const val SETTINGS_FOCUS_HIGHLIGHT_MS = 1600L
@@ -269,6 +272,10 @@ internal fun SettingsScreen(
     }
     var prefs by remember { mutableStateOf(initialPreferences.initialValueForUi()) }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
+
+    // 默认思考深度：读 Prefs，选中后写回并刷新本地状态（同页 summary 要立刻变）。
+    var defaultEffort by remember { mutableStateOf(Prefs.defaultReasoningEffort(agentPrefs)) }
+    var showEffortPicker by remember { mutableStateOf(false) }
     DisposableEffect(Unit) {
         // Only the immediate notification may reuse the successful initial read.
         // A failed initial read retries, and every subsequent service event refreshes.
@@ -415,6 +422,54 @@ internal fun SettingsScreen(
                         title = stringResource(R.string.ui_deep_thinking_enabled_by_default_c032d6),
                         key = Prefs.Keys.AGENT_THINKING_ENABLED,
                         icon = Icons.Rounded.Psychology,
+                    )
+                }
+
+                // 默认思考深度：新会话的初始档位。与上面的开关配合：
+                // 开关只决定「默认是否开启」，档位决定开启时用哪一档。
+                row(key = SettingsKeys.THINKING_DEPTH) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.settings_default_thinking_depth),
+                        summary = stringResource(defaultEffort.labelRes),
+                        leading = { PreferenceIcon(icon = Icons.Rounded.Tune) },
+                        onClick = { showEffortPicker = true },
+                    )
+                }
+                if (showEffortPicker) {
+                    AlertDialog(
+                        onDismissRequest = { showEffortPicker = false },
+                        title = { Text(text = stringResource(R.string.settings_default_thinking_depth)) },
+                        text = {
+                            Column {
+                                // 不含 OFF：那是「关闭思考」，由上面的开关负责，不是「深度」。
+                                ReasoningEffort.entries
+                                    .filter { it != ReasoningEffort.OFF }
+                                    .forEach { effort ->
+                                        val selected = effort == defaultEffort
+                                        TextButton(
+                                            onClick = {
+                                                agentPrefs.edit()
+                                                    .putString(
+                                                        Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT,
+                                                        effort.wireValue,
+                                                    )
+                                                    .apply()
+                                                defaultEffort = effort
+                                                showEffortPicker = false
+                                            },
+                                        ) {
+                                            Text(
+                                                text = if (selected) {
+                                                    "✓ " + stringResource(effort.labelRes)
+                                                } else {
+                                                    stringResource(effort.labelRes)
+                                                },
+                                            )
+                                        }
+                                    }
+                            }
+                        },
+                        confirmButton = {},
                     )
                 }
             }

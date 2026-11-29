@@ -17,6 +17,23 @@ import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
 
+/**
+ * 工具发现被截断的原因。
+ *
+ * 以前超限是静默 break：服务器工具多的时候，界面上只看到一部分工具，
+ * 没有任何地方说明「还有更多没取到」，用户会以为是服务器侧的问题。
+ */
+internal enum class McpDiscoveryTruncation {
+    /** 工具条数达到上限。 */
+    TOOL_COUNT,
+
+    /** 分页轮次达到上限（服务器一直返回 nextCursor）。 */
+    PAGE_LIMIT,
+
+    /** 目录体积达到上限（描述过长时按字符预算截断）。 */
+    CATALOG_BYTES,
+}
+
 internal class McpHttpClient(
     private val server: McpServerSetting,
     private val bearerToken: String?,
@@ -25,11 +42,13 @@ internal class McpHttpClient(
         val protocolVersion: String,
         val tools: List<McpToolDefinition>,
         val cacheTtlMs: Long?,
+        val truncation: McpDiscoveryTruncation? = null,
     )
 
     private data class ToolList(
         val tools: List<McpToolDefinition>,
         val cacheTtlMs: Long?,
+        val truncation: McpDiscoveryTruncation? = null,
     )
 
     private data class WireResponse(
@@ -117,7 +136,7 @@ internal class McpHttpClient(
         negotiatedVersion = McpProtocolMode.LATEST
         return try {
             val listed = listTools(McpProtocolMode.LATEST, sessionId = null)
-            Discovery(McpProtocolMode.LATEST, listed.tools, listed.cacheTtlMs)
+            Discovery(McpProtocolMode.LATEST, listed.tools, listed.cacheTtlMs, listed.truncation)
         } catch (failure: McpHttpStatusException) {
             if (
                 failure.code in setOf(400, 404, 405) &&
@@ -138,7 +157,12 @@ internal class McpHttpClient(
         val listed = withLegacySessionRetry { sessionId ->
             listTools(requireNotNull(negotiatedVersion), sessionId)
         }
-        return Discovery(requireNotNull(negotiatedVersion), listed.tools, cacheTtlMs = null)
+        return Discovery(
+            protocolVersion = requireNotNull(negotiatedVersion),
+            tools = listed.tools,
+            cacheTtlMs = null,
+            truncation = listed.truncation,
+        )
     }
 
     private fun <T> withLegacySessionRetry(block: (String?) -> T): T {
@@ -203,8 +227,11 @@ internal class McpHttpClient(
 
     private fun listTools(protocolVersion: String, sessionId: String?): ToolList {
         val tools = mutableListOf<McpToolDefinition>()
+        val seenCursors = hashSetOf<String>()
         var cursor: String? = null
         var cacheTtlMs: Long? = null
+        var catalogChars = 0
+        var truncation: McpDiscoveryTruncation? = null
         repeat(MAX_LIST_PAGES) {
             val params = JSONObject()
             cursor?.let { params.put("cursor", it) }
@@ -231,15 +258,38 @@ internal class McpHttpClient(
             }
             val page = result.optJSONArray("tools") ?: JSONArray()
             for (index in 0 until page.length()) {
-                if (tools.size >= MAX_DISCOVERED_TOOLS) break
-                page.optJSONObject(index)?.let { tools += parseTool(it) }
+                if (tools.size >= MAX_DISCOVERED_TOOLS) {
+                    truncation = McpDiscoveryTruncation.TOOL_COUNT
+                    break
+                }
+                val parsed = page.optJSONObject(index)?.let { parseTool(it) } ?: continue
+                val cost = parsed.name.length + parsed.title.length +
+                    parsed.description.length + parsed.inputSchemaJson.length
+                if (catalogChars + cost > MAX_CATALOG_CHARS) {
+                    truncation = McpDiscoveryTruncation.CATALOG_BYTES
+                    break
+                }
+                catalogChars += cost
+                tools += parsed
             }
             cursor = result.optString("nextCursor").takeIf { it.isNotBlank() }
-            if (cursor == null || tools.size >= MAX_DISCOVERED_TOOLS) {
-                return ToolList(tools, cacheTtlMs)
+            if (
+                truncation != null ||
+                cursor == null ||
+                !seenCursors.add(cursor)
+            ) {
+                // 游标重复说明服务器没按契约推进分页：继续循环只会空转，直接收手。
+                if (truncation == null && cursor != null) {
+                    truncation = McpDiscoveryTruncation.PAGE_LIMIT
+                }
+                return ToolList(tools, cacheTtlMs, truncation)
             }
         }
-        return ToolList(tools, cacheTtlMs)
+        // 走满 MAX_LIST_PAGES 仍有 nextCursor：说明还有更多页没取。
+        if (cursor != null && truncation == null) {
+            truncation = McpDiscoveryTruncation.PAGE_LIMIT
+        }
+        return ToolList(tools, cacheTtlMs, truncation)
     }
 
     private fun parseTool(source: JSONObject): McpToolDefinition {
@@ -493,8 +543,20 @@ internal class McpHttpClient(
         const val MAX_ERROR_CHARS = 200
         const val MAX_TITLE_CHARS = 160
         const val MAX_DESCRIPTION_CHARS = 2_000
-        const val MAX_DISCOVERED_TOOLS = 128
-        const val MAX_LIST_PAGES = 8
+        /**
+         * 工具条数上限。
+         *
+         * 128 对工具多的服务器（文件系统、浏览器、数据库类）不够用，工具被截断后
+         * 模型会反复尝试不存在的工具。放宽到 512；真有服务器超过它，会在
+         * [McpDiscoveryTruncation.TOOL_COUNT] 里明确告诉调用方。
+         */
+        const val MAX_DISCOVERED_TOOLS = 512
+
+        /** 分页轮次上限：按每页 100 条、上限 512 条计，24 页足够覆盖。 */
+        const val MAX_LIST_PAGES = 24
+
+        /** 工具目录的字符预算：描述与 schema 加起来超过它就截断，避免撑爆缓存列。 */
+        const val MAX_CATALOG_CHARS = 524_288
         val SUPPORTED_LEGACY_PROTOCOL_VERSIONS = setOf(
             "2024-11-05",
             "2025-03-26",
