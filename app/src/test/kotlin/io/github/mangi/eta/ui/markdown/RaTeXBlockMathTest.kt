@@ -31,7 +31,9 @@ class RaTeXBlockMathTest {
     @Test
     fun surroundingFencesAreStripped() {
         assertEquals("x^2", codeBlockMathLatex(code("\\[\nx^2\n\\]", "latex")))
-        assertEquals("x^2", codeBlockMathLatex(code("$$x^2$$", "latex")))
+        // 直接写两个美元符再接标识符会被 Kotlin 当成字符串模板，分片拼接。
+        val fence = "$"
+        assertEquals("x^2", codeBlockMathLatex(code(fence + fence + "x^2" + fence + fence, "latex")))
     }
 
     @Test
