@@ -51,6 +51,8 @@ import io.github.mangi.eta.ui.adaptive.EtaMenuGroupSurface
 import io.github.mangi.eta.ui.adaptive.EtaMenuItemShape
 import io.github.mangi.eta.ui.adaptive.EtaMenuItemShapes
 import io.github.mangi.eta.ui.adaptive.EtaMenuPopup
+import io.github.mangi.eta.agent.model.AgentToolProfile
+import io.github.mangi.eta.config.Prefs
 
 /**
  * 订阅并按需刷新各服务商的余额快照；模型选择菜单共用。
@@ -157,6 +159,18 @@ internal fun ModelPickerMenuContentM3(
     val balanceStates = rememberProviderBalanceStates()
     val groups = filterModelProviderGroups(state.providerGroups, query.trim())
     val selected = state.selectedModel
+
+    // 工具档按「服务商 + 模型」记忆：切换模型后自动读回它自己的档位。
+    val toolPrefs = remember { Prefs.localAgentPreferences() }
+    var toolProfile by remember(selected?.providerId, selected?.modelId) {
+        mutableStateOf(
+            if (selected == null) {
+                AgentToolProfile.ALL
+            } else {
+                Prefs.toolProfile(selected.providerId, selected.id, toolPrefs)
+            },
+        )
+    }
     val rows: List<ModelMenuRow> = buildList {
         if (groups.isEmpty()) {
             add(ModelMenuRow.Empty)
@@ -182,6 +196,22 @@ internal fun ModelPickerMenuContentM3(
         }
     }
     ModelSearchField(query = query, onQueryChange = onQueryChange)
+    if (selected != null) {
+        // 省 token 的入口：只收窄下一轮可用的本地工具，不改动用户已有的授权。
+        MenuDefaults.DropdownMenuGroupLabel {
+            M3Text(text = stringResource(R.string.tool_profile_title))
+        }
+        AgentToolProfile.entries.forEach { profile ->
+            SelectableDropdownMenuItem(
+                selected = profile == toolProfile,
+                onClick = {
+                    toolProfile = profile
+                    Prefs.setToolProfile(selected.providerId, selected.id, profile, toolPrefs)
+                },
+                text = { M3Text(text = stringResource(profile.labelRes)) },
+            )
+        }
+    }
     rows.forEachIndexed { index, row ->
         when (row) {
             is ModelMenuRow.Provider -> MenuDefaults.DropdownMenuGroupLabel {

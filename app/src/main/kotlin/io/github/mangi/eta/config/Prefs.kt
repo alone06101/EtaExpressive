@@ -253,6 +253,9 @@ internal object Prefs {
 
         /** 新会话的默认思考深度（ReasoningEffort 的 wireValue）。 */
         const val AGENT_DEFAULT_REASONING_EFFORT = "agent_default_reasoning_effort"
+
+        /** 按「服务商 + 模型」记住的工具档；值是 JSON 对象 { "provider|model": "code" }。 */
+        const val AGENT_TOOL_PROFILES = "agent_tool_profiles"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         const val AGENT_AUTO_COMPRESS_ENABLED = "agent_auto_compress_enabled"
         const val AGENT_COMPRESS_MODEL_PROVIDER_ID = "agent_compress_model_provider_id"
@@ -582,6 +585,44 @@ internal object Prefs {
      *
      * 只接受具体档位：OFF 不算「默认深度」，落回 DEFAULT（跟随模型能力）。
      */
+    /** 某个「服务商 + 模型」当前选中的工具档；没记过就是 ALL。 */
+    fun toolProfile(
+        providerId: String,
+        modelId: String,
+        preferences: SharedPreferences? = localAgent ?: remote,
+    ): io.github.mangi.eta.agent.model.AgentToolProfile {
+        if (providerId.isBlank() || modelId.isBlank()) {
+            return io.github.mangi.eta.agent.model.AgentToolProfile.ALL
+        }
+        val raw = runCatching {
+            preferences?.getString(Keys.AGENT_TOOL_PROFILES, null)
+        }.getOrNull()
+        val stored = runCatching { JSONObject(raw.orEmpty()) }.getOrNull() ?: return
+            io.github.mangi.eta.agent.model.AgentToolProfile.ALL
+        return io.github.mangi.eta.agent.model.AgentToolProfile.fromWireValue(
+            stored.optString(toolProfileKey(providerId, modelId)).takeIf { it.isNotBlank() },
+        )
+    }
+
+    /** 记住某个「服务商 + 模型」的工具档。 */
+    fun setToolProfile(
+        providerId: String,
+        modelId: String,
+        profile: io.github.mangi.eta.agent.model.AgentToolProfile,
+        preferences: SharedPreferences? = localAgent ?: remote,
+    ) {
+        if (providerId.isBlank() || modelId.isBlank()) return
+        val current = preferences ?: return
+        val stored = runCatching {
+            JSONObject(current.getString(Keys.AGENT_TOOL_PROFILES, null).orEmpty())
+        }.getOrElse { JSONObject() }
+        stored.put(toolProfileKey(providerId, modelId), profile.wireValue)
+        current.edit().putString(Keys.AGENT_TOOL_PROFILES, stored.toString()).apply()
+    }
+
+    private fun toolProfileKey(providerId: String, modelId: String): String =
+        providerId + "|" + modelId
+
     fun defaultReasoningEffort(
         preferences: SharedPreferences? = localAgent ?: remote,
     ): io.github.mangi.eta.data.model.ReasoningEffort {

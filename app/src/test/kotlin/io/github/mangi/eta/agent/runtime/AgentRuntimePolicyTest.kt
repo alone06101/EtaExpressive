@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.runtime
 
 import android.content.SharedPreferences
 import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentToolProfile
 import io.github.mangi.eta.data.model.CustomBody
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
 import io.github.mangi.eta.data.model.ReasoningEffort
@@ -161,6 +162,70 @@ class AgentRuntimePolicyTest {
         assertEquals(JsonPrimitive("kept"), metadata["safe"])
     }
 
+
+    @Test
+    fun toolProfileOnlyNarrowsTheNextRound() {
+        val allToolsOn = modelConfig(terminalTools = true, browserTools = true, thinking = false).copy(
+            deviceTools = true,
+            personalTools = true,
+        )
+        val permissions = AgentRuntimePolicy.Permissions(
+            terminalTools = true,
+            browserTools = true,
+            screenTools = true,
+            deviceTools = true,
+            personalTools = true,
+            thinking = false,
+        )
+
+        val chat = AgentRuntimePolicy.constrain(
+            config = allToolsOn,
+            permissions = permissions,
+            toolProfile = AgentToolProfile.CHAT,
+        )
+        assertFalse(chat.terminalTools)
+        assertFalse(chat.browserTools)
+        assertFalse(chat.screenTools)
+        assertFalse(chat.deviceTools)
+        assertFalse(chat.personalTools)
+
+        val code = AgentRuntimePolicy.constrain(
+            config = allToolsOn,
+            permissions = permissions,
+            toolProfile = AgentToolProfile.CODE,
+        )
+        assertTrue(code.terminalTools)
+        assertTrue(code.browserTools)
+        assertFalse(code.screenTools)
+        assertFalse(code.deviceTools)
+        assertFalse(code.personalTools)
+
+        val phone = AgentRuntimePolicy.constrain(
+            config = allToolsOn,
+            permissions = permissions,
+            toolProfile = AgentToolProfile.PHONE,
+        )
+        assertFalse(phone.terminalTools)
+        assertTrue(phone.screenTools)
+        assertTrue(phone.deviceTools)
+        assertTrue(phone.personalTools)
+    }
+
+    @Test
+    fun toolProfileNeverReopensAToolTheUserTurnedOff() {
+        val constrained = AgentRuntimePolicy.constrain(
+            config = modelConfig(terminalTools = true, browserTools = true, thinking = false),
+            permissions = AgentRuntimePolicy.Permissions(
+                terminalTools = false,
+                browserTools = true,
+                thinking = false,
+            ),
+            toolProfile = AgentToolProfile.ALL,
+        )
+
+        assertFalse(constrained.terminalTools)
+        assertTrue(constrained.browserTools)
+    }
 
     @Test
     fun conversationChosenDepthSurvivesGlobalThinkingSwitchOff() {

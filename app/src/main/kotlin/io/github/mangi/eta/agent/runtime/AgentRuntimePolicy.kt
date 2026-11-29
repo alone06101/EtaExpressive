@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.runtime
 
 import android.content.SharedPreferences
 import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentToolProfile
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.ReasoningEffort
 import kotlinx.serialization.json.JsonArray
@@ -99,7 +100,11 @@ internal object AgentRuntimePolicy {
         config: AgentModelClient.ModelConfig,
         permissions: Permissions,
         forceThinkingOff: Boolean = false,
+        toolProfile: AgentToolProfile? = null,
     ): AgentModelClient.ModelConfig {
+        // 工具档只做收窄：用户关掉的工具不会被任何档位打开。
+        val profile = toolProfile ?: Prefs.toolProfile(config.providerId, config.model)
+        val narrowing = profile.narrowing
         val requestedEffort = config.effectiveReasoningEffort
         // 全局「启用思考」关闭时，只对没有显式档位的对话生效。
         //
@@ -114,11 +119,11 @@ internal object AgentRuntimePolicy {
         }
         val thinkingEnabled = effectiveEffort.enablesReasoning
         val constrained = config.copy(
-            terminalTools = config.terminalTools && permissions.terminalTools,
-            browserTools = config.browserTools && permissions.browserTools,
-            screenTools = config.screenTools && permissions.screenTools,
-            deviceTools = config.deviceTools && permissions.deviceTools,
-            personalTools = config.personalTools && permissions.personalTools,
+            terminalTools = config.terminalTools && permissions.terminalTools && narrowing.terminalTools,
+            browserTools = config.browserTools && permissions.browserTools && narrowing.browserTools,
+            screenTools = config.screenTools && permissions.screenTools && narrowing.screenTools,
+            deviceTools = config.deviceTools && permissions.deviceTools && narrowing.deviceTools,
+            personalTools = config.personalTools && permissions.personalTools && narrowing.personalTools,
             thinkingEnabled = thinkingEnabled,
             reasoningEffort = effectiveEffort,
         )
