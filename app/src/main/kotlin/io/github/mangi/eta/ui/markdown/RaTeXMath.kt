@@ -12,6 +12,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import io.ratex.RaTeXSpan
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
+import android.text.Spannable
+import android.text.SpannableStringBuilder
 
 /**
  * 用 RaTeX（纯 Rust 的 KaTeX 兼容引擎）渲染一段公式。
@@ -33,9 +35,15 @@ internal fun RaTeXMath(
     val context = LocalContext.current
     val density = LocalDensity.current
     val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } }
-    // RaTeXSpan.create 是 suspend 函数：必须在本协程里渲染，不能写在 remember 里。
+    // RaTeXSpan 是 ReplacementSpan（不是 CharSequence），必须挂在一个占位字符上，
+    // 由 TextView 在绘制时替换成公式位图；create 又是 suspend，只能在协程里渲染。
     val span by produceState<CharSequence?>(initialValue = null, latex, fontSizePx) {
-        value = runCatching { RaTeXSpan.create(context, latex, fontSizePx) }
+        value = runCatching {
+            val rendered = RaTeXSpan.create(context, latex, fontSizePx)
+            SpannableStringBuilder(ZERO_WIDTH).apply {
+                setSpan(rendered, 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
+            }
+        }
             .onFailure { onError?.invoke(it.message.orEmpty()) }
             .getOrNull()
     }
@@ -54,3 +62,6 @@ internal fun RaTeXMath(
         },
     )
 }
+
+/** 承载 ReplacementSpan 的零宽占位字符。 */
+private const val ZERO_WIDTH = "\u200B"
