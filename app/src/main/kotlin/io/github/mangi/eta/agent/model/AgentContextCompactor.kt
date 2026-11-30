@@ -192,9 +192,7 @@ internal object AgentContextCompactor {
                 AgentConversationCodec.fromJsonObject(it.historyMessages.getJSONObject(index)) == rawPrefix[index]
             }) { "摘要回放与选中历史不一致，未发送请求" }
         }
-        val messagesToCompress = AgentCompressionBoundary.repairDanglingCalls(
-            AgentCompressionBoundary.normalizeOrphanToolResults(rawPrefix),
-        )
+        val messagesToCompress = AgentCompressionBoundary.normalizeOrphanToolResults(rawPrefix)
         // A repaired prefix is text evidence only; never send its orphaned raw tool protocol.
         val summaryReplay = replay.takeIf { messagesToCompress === rawPrefix }
 

@@ -137,14 +137,6 @@ internal object AgentCompressionBoundary {
         val pending = mutableSetOf<String>()
         val cuts = mutableListOf(0)
         history.forEachIndexed { index, message ->
-            // 非严格模式只用来挑压缩范围。一条永远等不到结果的工具声明会把 pending
-            // 永久占住，从那一刻起整段历史再没有切点——长会话于是彻底压不下去，
-            // 只能一路涨到上游拒收。新回合开始时放弃这批死声明，切点落在新回合之前；
-            // 严格模式（balancedCuts）保持 fail-closed，该报的协议错误照旧报。
-            if (!strict && pending.isNotEmpty() && message.role.equals("user", ignoreCase = true)) {
-                pending.clear()
-                if (index > 0) cuts += index
-            }
             if (message.toolCallsJson.isNotBlank()) {
                 val calls = runCatching { org.json.JSONArray(message.toolCallsJson) }.getOrNull()
                 if (calls == null) {

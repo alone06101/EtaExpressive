@@ -3,7 +3,6 @@ package io.github.mangi.eta.agent.model
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -19,7 +18,7 @@ class AgentCompressionDanglingTest {
         AgentModelClient.ConversationMessage(role, content = text, toolCallId = id, toolCallsJson = calls)
 
     @Test
-    fun danglingDeclarationNoLongerBlindsEveryLaterCut() {
+    fun repairingDanglingDeclarationsRestoresLaterCuts() {
         val history = listOf(
             msg("system", "sys"),
             msg("user", "first"),
@@ -28,14 +27,16 @@ class AgentCompressionDanglingTest {
             msg("assistant", "answer"),
             msg("user", "third"),
         )
-        // 严格校验保持 fail-closed：缺结果的批次本身就是协议错误。
-        assertThrows(IllegalArgumentException::class.java) {
-            AgentCompressionBoundary.balancedCuts(history)
-        }
-        // 但挑压缩范围时不能因此只剩 [0]：新回合之前必须留下切点。
-        val cuts = AgentCompressionBoundary.availableCuts(history)
+        // 未修复时：悬空声明把 pending 永久占住，后面再无切点——这就是长会话
+        // 压不下去、一路涨到上游拒收的现场。
+        assertFalse(AgentCompressionBoundary.availableCuts(history).contains(3))
+        // 修复后：声明退化成正文，切点恢复，历史重新可压缩。
+        val repaired = AgentCompressionBoundary.repairDanglingCalls(history)
+        val cuts = AgentCompressionBoundary.availableCuts(repaired)
         assertTrue(cuts.contains(3))
-        assertTrue(cuts.size >= 2)
+        assertTrue(cuts.size >= 3)
+        // 修复后严格校验也能过：不再有悬空批次。
+        assertEquals(repaired.size, AgentCompressionBoundary.balancedCuts(repaired).last())
     }
 
     @Test

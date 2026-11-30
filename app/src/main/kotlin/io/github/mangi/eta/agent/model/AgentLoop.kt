@@ -842,8 +842,31 @@ internal class AgentLoop(
      * 自动压缩在每个请求前及自然结束边界按阈值判断；手动压缩在同一边界消费队列。
      * 工具批次跑完后才会回到这里，因此不会拆掉当前工具循环。
      */
-    private fun historyForCompaction() = (systemCount.coerceIn(0, messages.length()) until messages.length())
-        .map { AgentConversationCodec.fromJsonObject(messages.getJSONObject(it)) }
+    private fun historyForCompaction(): List<AgentModelClient.ConversationMessage> {
+        val start = systemCount.coerceIn(0, messages.length())
+        val history = (start until messages.length())
+            .map { AgentConversationCodec.fromJsonObject(messages.getJSONObject(it)) }
+        // 悬空的工具声明（只有调用、没有结果）会让上游把每次请求判成参数非法，
+        // 也会让压缩切点从那一刻起全部消失：长会话于是既发不出去也压不下去。
+        // 发送前统一退化——保留正文、去掉声明。只删 tool_calls 一个字段，
+        // 不整体重序列化，否则会丢 provider 专有字段（Responses 的 opaque item）。
+        val repaired = AgentCompressionBoundary.repairDanglingCalls(history)
+        if (repaired === history) return history
+        var changed = false
+        for (index in history.indices) {
+            if (repaired[index] === history[index]) continue
+            val row = messages.getJSONObject(start + index)
+            if (row.optString("tool_calls").isNotBlank()) {
+                row.remove("tool_calls")
+                changed = true
+            }
+        }
+        if (changed) {
+            runCatching { io.github.mangi.eta.core.AndroidAgentLogger.warn("历史里存在悬空的工具调用，已退化为正文后再发送") }
+            onHistoryCompacted(true)
+        }
+        return repaired
+    }
 
     private fun selectRoundTools(candidate: JSONArray) {
         currentRoundTools = delegationArgumentRepair.availableTools(candidate)
