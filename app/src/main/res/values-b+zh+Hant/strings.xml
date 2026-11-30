@@ -1613,6 +1613,7 @@
   <string name="provider_context_tag">%1$s 內容脈絡</string>
     <string name="provider_tag_non_text_output">用途未宣告</string>
     <string name="provider_tag_no_tool_call">不支援工具呼叫</string>
+    <string name="provider_tag_usage_unknown">用途未宣告</string>
     <string name="provider_tag_video_input">看視頻</string>
     <string name="provider_tag_image_input">看圖</string>
     <string name="provider_tag_audio_output">語音</string>
