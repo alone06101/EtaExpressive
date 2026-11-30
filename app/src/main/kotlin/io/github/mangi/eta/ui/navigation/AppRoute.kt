@@ -292,6 +292,10 @@ sealed interface AppRoute : NavKey {
      */
     @Serializable
     data object SettingsDetailEmpty : AppRoute
+
+    /** GitHub 账号页：设备码登录、同步终端凭据与解除绑定。 */
+    @Serializable
+    data object GitHubAccount : AppRoute
 }
 
 @Serializable
