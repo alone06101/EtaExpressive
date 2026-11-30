@@ -503,6 +503,14 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.GITHUB_ACCOUNT) {
+                    EtaClickableRow(
+                        title = "GitHub 账号",
+                        leading = { PreferenceIcon(icon = Icons.Rounded.Code) },
+                        onClick = { onNavigate(AppRoute.GitHubAccount) },
+                    )
+                }
+
                 row(key = SettingsKeys.MIJIA_SETTINGS) {
                     EtaClickableRow(
                         title = stringResource(R.string.mijia_title),
