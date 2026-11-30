@@ -25,14 +25,24 @@ class AgentCompressionBoundaryTest {
      * 工具结果写入历史前的限长形态（见 AgentLoop.boundedToolResult）：
      * 超过 8 192 字符只保留头 4 608 / 尾 1 536，中间以省略提示连接。
      */
-    private fun bounded(raw: String): String =
+    /**
+     * 校验「有界预览」的形态：头 4608 / 尾 1536 保留，中间是省略提示。
+     *
+     * 不比对中间提示的完整文本：那里可能带存档引用（context-checkpoint:<uuid>），
+     * 是否存档取决于运行环境，措辞本身由 ToolResultBoundingTest 覆盖。
+     */
+    private fun assertBoundedPreview(raw: String, actual: String) {
         if (raw.length <= 8_192) {
-            raw
-        } else {
-            // 直接调用生产实现，显式传 checkpoint = null 走「无存档」分支：
-            // 这样提示措辞变化时不会再让本测试假失败（措辞本身由 ToolResultBoundingTest 覆盖）。
-            ToolResultBounding.compose(raw, headChars = 4_608, tailChars = 1_536, checkpoint = null)
+            assertEquals(raw, actual)
+            return
         }
+        val head = raw.take(4_608)
+        val tail = raw.takeLast(1_536)
+        val omitted = raw.length - head.length - tail.length
+        assertTrue(actual.startsWith(head))
+        assertTrue(actual.endsWith(tail))
+        assertTrue(actual.contains("省略 $omitted 字符"))
+    }
 
     @Test fun defaultPressureStartsAtEightyPercent() {
         val history = listOf(message("user", "old"), message("assistant", "result"), message("user", "current"))
@@ -194,7 +204,7 @@ class AgentCompressionBoundaryTest {
                 assertEquals("keep", liveCall.getJSONObject("provider_private").getString("opaque"))
                 val result = (0 until request.messages.length()).map { request.messages.getJSONObject(it) }
                     .single { it.optString("role") == "tool" }
-                assertEquals(bounded(toolBody), result.getString("content"))
+                assertBoundedPreview(toolBody, result.getString("content"))
                 JSONObject().put("role", "assistant").put("content", "done").put("finish_reason", "stop")
             }
         }
@@ -283,7 +293,7 @@ class AgentCompressionBoundaryTest {
                     val liveTool = (0 until request.messages.length()).map { request.messages.getJSONObject(it) }
                         .single { it.optString("role") == "tool" }
                     assertEquals("call-2", liveTool.getString("tool_call_id"))
-                    assertEquals(bounded(tail), liveTool.getString("content"))
+                    assertBoundedPreview(tail, liveTool.getString("content"))
                     JSONObject().put("role", "assistant").put("content", "done").put("finish_reason", "stop")
                 }
             }, AgentModelClient.ToolExecutor {
@@ -299,8 +309,8 @@ class AgentCompressionBoundaryTest {
             compactHistory = { history, _ ->
                 summaries++
                 // 旧工具结果在写入历史时已限长，压缩前不再需要额外修剪；被摘要的仍是完整单元。
-                assertEquals(bounded("O".repeat(20_000)), history[2].content)
-                assertEquals(bounded(tail), history.last().content)
+                assertBoundedPreview("O".repeat(20_000), history[2].content)
+                assertBoundedPreview(tail, history.last().content)
                 val cut = AgentCompressionBoundary.selectStart(history, 20_000)
                 assertEquals(3, cut)
                 listOf(message("user", "[Conversation summary]\nfirst step verified")) + history.drop(cut)
@@ -385,8 +395,8 @@ class AgentCompressionBoundaryTest {
                 val encoded = history.joinToString { it.content + it.toolCallsJson }
                 assertFalse(encoded.contains(secret))
                 assertFalse(encoded.contains("/secret.jpg"))
-                assertEquals(bounded(tail), history.last().content)
-                val lastBulk = history.indexOfLast { it.content == bounded(tail) }
+                assertBoundedPreview(tail, history.last().content)
+                val lastBulk = history.indexOfLast { it.content.startsWith(tail.take(4_608)) }
                 val keepFrom = if (lastBulk > 0 && history[lastBulk - 1].toolCallsJson.contains("get_current_context")) {
                     lastBulk - 1
                 } else {
