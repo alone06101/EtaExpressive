@@ -34,6 +34,11 @@ internal object AgentContextCompactionUi {
             message.role.equals("user", ignoreCase = true) &&
                 !AgentContextCompactor.isCompressionSummary(message)
         } + extraKeptUserMessages.coerceAtLeast(0)
+        // 与 keptUserCount 同源，用来按内容逆序对齐标记位置；口径不一致时退回计数。
+        val keptUserContents = keptHistory.filter { message ->
+            message.role.equals("user", ignoreCase = true) &&
+                !AgentContextCompactor.isCompressionSummary(message)
+        }.map { it.content }
         // 圆环不能再用压缩前的窗口账单，但累计用量要留在标记上，供会话/设置统计。
         val preservedUsage = conversationTokenUsage(messages)
         val messagesWithoutOldUsage = messages.map { message ->
@@ -56,6 +61,7 @@ internal object AgentContextCompactionUi {
                 preservedUsage = preservedUsage,
             ),
             keptUserCount = keptUserCount,
+            keptUserContents = keptUserContents,
         ).let(::clearBilledTokenUsage)
     }
 
@@ -95,7 +101,55 @@ internal object AgentContextCompactionUi {
         messages: List<AgentChatMessageUi>,
         marker: ContextCompactedMessageUi,
         keptUserCount: Int,
+        keptUserContents: List<String> = emptyList(),
     ): List<AgentChatMessageUi> {
+        val insertIndex = alignedMarkerIndex(messages, keptUserContents)
+            ?: countMarkerIndex(messages, keptUserCount)
+        val replaceIndex = when {
+            insertIndex > 0 && messages[insertIndex - 1] is ContextCompactedMessageUi ->
+                insertIndex - 1
+            insertIndex < messages.size && messages[insertIndex] is ContextCompactedMessageUi ->
+                insertIndex
+            else -> null
+        }
+        if (replaceIndex != null) {
+            return messages.toMutableList().also { it[replaceIndex] = marker }
+        }
+        return messages.take(insertIndex) + marker + messages.drop(insertIndex)
+    }
+
+    /**
+     * 用「保留下来的 user 消息内容」从尾部逆序对齐，代替纯计数。
+     *
+     * 计数口径只要和模型侧差一条（steering 补充、被修剪的回合、跨端合并），
+     * 标记就插到错误位置，用户点的历史消息与真正在 context 里的那条错开，
+     * 编辑与定位自然找不到目标。内容对不上时返回 null，退回旧计数。
+     */
+    private fun alignedMarkerIndex(
+        messages: List<AgentChatMessageUi>,
+        expected: List<String>,
+    ): Int? {
+        if (expected.isEmpty()) return null
+        var cursor = messages.size
+        for (content in expected.asReversed()) {
+            var found = -1
+            for (index in (0 until cursor).reversed()) {
+                val message = messages[index]
+                if (message is UserMessageUi && message.content == content) {
+                    found = index
+                    break
+                }
+            }
+            if (found < 0) return null
+            cursor = found
+        }
+        return cursor
+    }
+
+    private fun countMarkerIndex(
+        messages: List<AgentChatMessageUi>,
+        keptUserCount: Int,
+    ): Int {
         var insertIndex = messages.size
         var remaining = keptUserCount
         if (remaining > 0) {
@@ -110,16 +164,6 @@ internal object AgentContextCompactionUi {
             }
             if (remaining > 0) insertIndex = 0
         }
-        val replaceIndex = when {
-            insertIndex > 0 && messages[insertIndex - 1] is ContextCompactedMessageUi ->
-                insertIndex - 1
-            insertIndex < messages.size && messages[insertIndex] is ContextCompactedMessageUi ->
-                insertIndex
-            else -> null
-        }
-        if (replaceIndex != null) {
-            return messages.toMutableList().also { it[replaceIndex] = marker }
-        }
-        return messages.take(insertIndex) + marker + messages.drop(insertIndex)
+        return insertIndex
     }
 }

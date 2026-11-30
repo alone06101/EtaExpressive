@@ -267,6 +267,42 @@ class AgentContextCompactionUiTest {
             listOf(msg("user", "old")), listOf(msg("user", "new"))))
     }
 
+    @Test
+    fun markerFollowsKeptUserContentInsteadOfRawCount() {
+        val messages = listOf<AgentChatMessageUi>(
+            UserMessageUi("u1", "first"),
+            AgentMessageUi(id = "a1", content = "answer"),
+            UserMessageUi("u2", "second"),
+        )
+        val marker = ContextCompactedMessageUi("m", compactedCount = 1, summary = "s")
+        // 计数口径说 2（插在 u1 之前），内容对齐说 u2 之前；以内容为准，
+        // 否则标记插错位，用户点的那条历史消息与真正在 context 里的那条错开。
+        val inserted = AgentContextCompactionUi.insertMarker(
+            messages = messages,
+            marker = marker,
+            keptUserCount = 2,
+            keptUserContents = listOf("second"),
+        )
+        assertEquals(2, inserted.indexOf(marker))
+        assertEquals(listOf("u1", "a1"), inserted.take(2).map { it.id })
+    }
+
+    @Test
+    fun markerFallsBackToCountWhenContentCannotBeAligned() {
+        val messages = listOf<AgentChatMessageUi>(
+            UserMessageUi("u1", "first"),
+            UserMessageUi("u2", "second"),
+        )
+        val marker = ContextCompactedMessageUi("m", compactedCount = 1, summary = "s")
+        val inserted = AgentContextCompactionUi.insertMarker(
+            messages = messages,
+            marker = marker,
+            keptUserCount = 1,
+            keptUserContents = listOf("不在历史里的内容"),
+        )
+        assertEquals(1, inserted.indexOf(marker))
+    }
+
     private fun msg(role: String, content: String) =
         AgentModelClient.ConversationMessage(role = role, content = content)
 }
