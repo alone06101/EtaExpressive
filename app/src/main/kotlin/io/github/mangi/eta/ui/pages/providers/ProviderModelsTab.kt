@@ -35,6 +35,7 @@ import androidx.compose.material3.Text as MaterialText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -135,6 +136,10 @@ internal fun ProviderModelsTab(
     val storedModelId by RuntimeConfigRepository.selectedModelIdFlow().collectAsState(initial = null)
     val selectedModelId = currentModelId?.takeIf { it.isNotBlank() } ?: storedModelId
     var isFetching by remember { mutableStateOf(false) }
+    // 数据源整体替换（远端拉取 / 目录补全）后重建 LazyColumn：Compose 1.13-alpha 的
+    // LazyLayout 在节点被回收后仍会拿着旧的 RectList 定位，表现为
+    // IllegalArgumentException: LayoutNode … not found in RectList。
+    var listEpoch by remember { mutableStateOf(0) }
     var isMutatingModel by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     var selectionMode by remember(provider.id) { mutableStateOf(false) }
@@ -163,10 +168,11 @@ internal fun ProviderModelsTab(
     )
 
     Box(modifier = Modifier.fillMaxSize()) {
-        LazyColumn(
-            modifier = Modifier
-                .fillMaxSize()
-                .nestedScroll(scrollConnection),
+        key(listEpoch) {
+            LazyColumn(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .nestedScroll(scrollConnection),
             contentPadding = PaddingValues(
                 start = contentSidePadding,
                 end = contentSidePadding,
@@ -207,6 +213,7 @@ internal fun ProviderModelsTab(
                                         val syncResult = ModelRepository.syncRemoteCatalog(fetchedCatalog)
                                         if (syncResult.applied) {
                                             RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
+                                            listEpoch++
                                         }
                                         message = context.getString(
                                             R.string.provider_models_sync_summary,
@@ -290,6 +297,7 @@ internal fun ProviderModelsTab(
                                     message = null
                                     try {
                                         val added = ProviderRepository.mergeCatalogModels(provider.id)
+                                        if (added > 0) listEpoch++
                                         message = if (added > 0) {
                                             "已从 models.dev 补全 " + added + " 个模型。"
                                         } else {
@@ -473,6 +481,7 @@ internal fun ProviderModelsTab(
             item(key = "bottom_spacer", contentType = "spacer") {
                 // 多选操作栏悬浮在底部时，预留高度避免遮挡最后一个列表项；其余情况与大圆角屏幕下沿保持间距
                 EtaSelectionBottomSpacer(isSelecting = selectionMode)
+            }
             }
         }
 
