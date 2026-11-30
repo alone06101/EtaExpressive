@@ -322,7 +322,7 @@ internal fun ProviderModelsTab(
 
                     // 消息提示落在同组的容器段里（对应参考实现的 SegmentedItemContainer），
                     // 无消息时整段以 spring 动画收起。
-                    item(visible = message != null) {
+                    item(key = "catalog_message", visible = message != null) {
                         ProviderSegmentBody {
                             message?.let {
                                 // M3：官方字阶 + 官方 error / primary 角色色。
@@ -427,13 +427,11 @@ internal fun ProviderModelsTab(
                     ModelListGroupItem(
                         isFirst = index == 0,
                         isLast = index == filteredModels.lastIndex,
-                        // 官方 animateItem（会话管理页同款口径）：批量删除淡出 + 补位弹簧；
-                        // 入场不播动画，避免首屏全列表闪淡入（远端拉取整表替换同受益）。
-                        modifier = Modifier.animateItem(
-                            fadeInSpec = null,
-                            fadeOutSpec = MaterialTheme.motionScheme.defaultEffectsSpec(),
-                            placementSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-                        ),
+                        // 这里原本挂 animateItem（批量删除淡出 + 补位弹簧）。远端整表替换
+                        // 与「从 models.dev 补全」会一次性插入大量条目，LazyLayout 的条目
+                        // 动画在回收节点上仍尝试定位，真机崩溃栈是
+                        // IllegalArgumentException: LayoutNode … not found in RectList。
+                        // 列表本身已用稳定 key(model.id)，去掉动画不影响正确性与排序。
                     ) {
                         ModelListItem(
                             model = model,
