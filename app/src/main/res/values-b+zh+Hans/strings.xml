@@ -1501,8 +1501,14 @@
   <string name="provider_auto_reasoning_supported">自动：支持推理</string>
   <string name="provider_auto_reasoning_unknown">自动：不支持或未知</string>
   <string name="provider_context_tag">%1$s 上下文</string>
-    <string name="provider_tag_non_text_output">非文本输出</string>
+    <string name="provider_tag_non_text_output">用途未声明</string>
     <string name="provider_tag_no_tool_call">不支持工具调用</string>
+    <string name="provider_tag_video_input">看视频</string>
+    <string name="provider_tag_image_input">看图</string>
+    <string name="provider_tag_audio_output">语音</string>
+    <string name="provider_tag_video_output">生视频</string>
+    <string name="provider_tag_image_output">生图</string>
+    <string name="provider_tag_text_output">文本</string>
   <string name="provider_sync_failed">同步失败</string>
   <string name="linux_installing">安装中</string>
   <string name="linux_ready">已就绪</string>

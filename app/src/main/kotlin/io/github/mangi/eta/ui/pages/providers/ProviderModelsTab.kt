@@ -764,12 +764,16 @@ private fun capabilityTags(model: Model): List<String> {
         } ?: context.getString(R.string.page_context_unknown_b6ae7b)
     )
     if (showsReasoningTag(model)) add(context.getString(R.string.ui_support_thinking_5b9e4c))
-    // 目录补全进来的模型不一定真能对话：把已知的不适用原因标出来，而不是让用户踩到再说。
-    if (model.outputModalities.isNotEmpty() &&
-        model.outputModalities.none { it.equals(Model.TEXT_MODALITY, ignoreCase = true) }
-    ) {
-        add(context.getString(R.string.provider_tag_non_text_output))
-    }
+    // 目录只给元数据，用户真正想知道的是「这模型能拿来干嘛」：按输出/输入模态给出用途标签。
+    val outputs = model.outputModalities.map { it.lowercase() }
+    val inputs = model.inputModalities.map { it.lowercase() }
+    if (outputs.isEmpty()) add(context.getString(R.string.provider_tag_usage_unknown))
+    if (Model.TEXT_MODALITY in outputs) add(context.getString(R.string.provider_tag_text_output))
+    if (Model.IMAGE_MODALITY in outputs) add(context.getString(R.string.provider_tag_image_output))
+    if (Model.VIDEO_MODALITY in outputs) add(context.getString(R.string.provider_tag_video_output))
+    if (AUDIO_MODALITY in outputs) add(context.getString(R.string.provider_tag_audio_output))
+    if (Model.IMAGE_MODALITY in inputs) add(context.getString(R.string.provider_tag_image_input))
+    if (Model.VIDEO_MODALITY in inputs) add(context.getString(R.string.provider_tag_video_input))
     if (model.toolCall == false) add(context.getString(R.string.provider_tag_no_tool_call))
     }
 }
@@ -892,3 +896,5 @@ private fun RemoteModelPickDialog(
         }
     }
 }
+
+private const val AUDIO_MODALITY = "audio"

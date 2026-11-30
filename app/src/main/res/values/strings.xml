@@ -1488,8 +1488,14 @@
   <string name="provider_auto_reasoning_supported">Auto: supports reasoning</string>
   <string name="provider_auto_reasoning_unknown">Auto: unsupported or unknown</string>
   <string name="provider_context_tag">%1$s context</string>
-    <string name="provider_tag_non_text_output">Non-text output</string>
+    <string name="provider_tag_non_text_output">Usage unknown</string>
     <string name="provider_tag_no_tool_call">No tool calls</string>
+    <string name="provider_tag_video_input">Video in</string>
+    <string name="provider_tag_image_input">Vision</string>
+    <string name="provider_tag_audio_output">Speech</string>
+    <string name="provider_tag_video_output">Video gen</string>
+    <string name="provider_tag_image_output">Image gen</string>
+    <string name="provider_tag_text_output">Text</string>
   <string name="provider_sync_failed">Sync failed</string>
   <string name="linux_installing">Installing</string>
   <string name="linux_ready">Ready</string>
