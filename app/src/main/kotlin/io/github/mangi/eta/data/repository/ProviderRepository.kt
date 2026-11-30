@@ -308,7 +308,9 @@ internal object ProviderRepository {
         val merged = base + candidates.mapIndexed { index, model ->
             model.copy(sortOrder = base.size + index)
         }
-        updateProvider(provider.withModels(merged))
+        // updateProvider 内部会再取一次 mutationMutex，而 Mutex 不可重入：这里已持锁，
+        // 必须走不取锁的 replaceModels，否则第一次点「补全」就死锁。
+        replaceModels(providerId, merged)
         candidates.size
     }
 
