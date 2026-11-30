@@ -276,6 +276,9 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
             MarkdownText(block, style.code, scope, softWrap = false)
         }
     }
+    // 代码块与下方预览必须显式放进同一个 Column：父级是按块叠放的 Box，
+    // 两条并列的 Composable 会叠在同一位置（真机表现就是预览压在代码块上）。
+    Column(modifier = Modifier.fillMaxWidth()) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = markdownBlockShape(),
@@ -319,6 +322,7 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                 )
             }
         }
+    }
     }
 }
 

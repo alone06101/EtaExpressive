@@ -34,7 +34,9 @@ internal fun RaTeXMath(
 ) {
     val context = LocalContext.current
     val density = LocalDensity.current
-    val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } }
+    // 实测（小米 diting，density 2.75）：传 px 时渲染出的字高约为期望的 2 倍，
+    // 这里按半值传入贴近正文字号；如果换机型后明显偏大/偏小，调整这个系数即可。
+    val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } / 2f }
     // RaTeXSpan 是 ReplacementSpan（不是 CharSequence），必须挂在一个占位字符上，
     // 由 TextView 在绘制时替换成公式位图；create 又是 suspend，只能在协程里渲染。
     val span by produceState<CharSequence?>(initialValue = null, latex, fontSizePx) {
