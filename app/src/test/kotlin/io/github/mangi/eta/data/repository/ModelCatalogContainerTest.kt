@@ -31,7 +31,8 @@ class ModelCatalogContainerTest {
 
     @Test
     fun errorEnvelopeStillFails() {
-        val failure = assertThrows(IllegalStateException::class.java) {
+        // require(...) 抛的是 IllegalArgumentException，不是 error(...) 的 IllegalStateException。
+        val failure = assertThrows(IllegalArgumentException::class.java) {
             RemoteModelFetcher.parseOpenAiModels("""{"error":{"message":"invalid key"}}""")
         }
         assertTrue(failure.message.orEmpty().contains("错误"))
