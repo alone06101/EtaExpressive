@@ -1777,12 +1777,27 @@ internal class AgentLoop(
     private fun boundedToolResult(result: AgentModelClient.ToolResult): AgentModelClient.ToolResult {
         val content = result.content
         if (content.length <= MAX_TOOL_RESULT_CHARS) return result
-        val head = content.take(HISTORY_HEAD_CHARS)
-        val tail = content.takeLast(HISTORY_TAIL_CHARS)
-        val omitted = content.length - head.length - tail.length
+        // 先把完整原文存档，再把它作为「分页读取」的引用交给模型。
+        //
+        // 原来的提示只让模型「用更窄的范围重新调用该工具」——对 shell、grep 这类命令
+        // 意味着重跑一遍：多一次往返、多一份输出，还可能因为状态变化拿不到同样的内容。
+        // 存档之后模型可以直接读回缺的那一段，不用重跑。
+        val checkpoint = compactionArchive?.let { archive ->
+            runCatching {
+                val id = archive.save(
+                    listOf(AgentModelClient.ConversationMessage(role = "tool", content = content)),
+                )
+                archive.record(id, "ready")
+                id
+            }.getOrNull()
+        }
         return result.copy(
-            content = head + "\n\n…[省略 $omitted 字符：工具结果入历史时只保留头 $HISTORY_HEAD_CHARS / " +
-                "尾 $HISTORY_TAIL_CHARS 字符。需要后续内容请用更窄的范围重新调用该工具。]…\n\n" + tail,
+            content = ToolResultBounding.compose(
+                content = content,
+                headChars = HISTORY_HEAD_CHARS,
+                tailChars = HISTORY_TAIL_CHARS,
+                checkpoint = checkpoint,
+            ),
         )
     }
 
