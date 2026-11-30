@@ -1611,6 +1611,8 @@
   <string name="provider_auto_reasoning_supported">自動：支援推理</string>
   <string name="provider_auto_reasoning_unknown">自動：不支援或未知</string>
   <string name="provider_context_tag">%1$s 內容脈絡</string>
+    <string name="provider_tag_non_text_output">非文字輸出</string>
+    <string name="provider_tag_no_tool_call">不支援工具呼叫</string>
   <string name="provider_sync_failed">同步失敗</string>
   <string name="linux_installing">安裝中</string>
   <string name="linux_ready">已就緒</string>

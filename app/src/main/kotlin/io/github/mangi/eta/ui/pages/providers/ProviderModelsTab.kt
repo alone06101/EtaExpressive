@@ -427,50 +427,49 @@ internal fun ProviderModelsTab(
                         )
                     }
                 }
-                itemsIndexed(
-                    items = filteredModels,
-                    key = { _, model -> "model:${model.id}" },
-                    contentType = { _, _ -> "model" },
-                ) { index, model ->
-                    ModelListGroupItem(
-                        isFirst = index == 0,
-                        isLast = index == filteredModels.lastIndex,
-                        // 这里原本挂 animateItem（批量删除淡出 + 补位弹簧）。远端整表替换
-                        // 与「从 models.dev 补全」会一次性插入大量条目，LazyLayout 的条目
-                        // 动画在回收节点上仍尝试定位，真机崩溃栈是
-                        // IllegalArgumentException: LayoutNode … not found in RectList。
-                        // 列表本身已用稳定 key(model.id)，去掉动画不影响正确性与排序。
-                    ) {
-                        ModelListItem(
-                            model = model,
-                            itemIndex = index,
-                            itemCount = filteredModels.size,
-                            enabled = !isFetching && !isMutatingModel,
-                            isSelected = model.id == selectedModelId,
-                            selectionMode = selectionMode,
-                            checked = model.id in selectedModelIds,
-                            onToggleChecked = {
-                                selectedModelIds = if (model.id in selectedModelIds) {
-                                    selectedModelIds - model.id
-                                } else {
-                                    selectedModelIds + model.id
-                                }
-                            },
-                            onEnterSelection = {
-                                selectionMode = true
-                                selectedModelIds = setOf(model.id)
-                            },
-                            onEdit = {
-                                onEditModel?.invoke(model.id, false)
-                            },
-                            onSetCurrent = {
-                                onSelectCurrent?.invoke(model.id)
-                                scope.launch {
-                                    RuntimeConfigRepository.setSelectedModelId(model.id)
-                                    RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
-                                }
-                            },
-                        )
+                item(key = "models_all", contentType = "model_block") {
+                    // 模型行不再各自作为一个 Lazy item：Compose 1.13-alpha 的 LazyLayout
+                    // 在条目回收后仍会拿旧 RectList 给节点定位（LayoutNode … not found in
+                    // RectList），补全后整表上百行时下滑必现。这里用一个 item 承载整块，
+                    // 行本身不再参与回收。
+                    Column {
+                        filteredModels.forEachIndexed { index, model ->
+                            ModelListGroupItem(
+                                isFirst = index == 0,
+                                isLast = index == filteredModels.lastIndex,
+                            ) {
+                                ModelListItem(
+                                    model = model,
+                                    itemIndex = index,
+                                    itemCount = filteredModels.size,
+                                    enabled = !isFetching && !isMutatingModel,
+                                    isSelected = model.id == selectedModelId,
+                                    selectionMode = selectionMode,
+                                    checked = model.id in selectedModelIds,
+                                    onToggleChecked = {
+                                        selectedModelIds = if (model.id in selectedModelIds) {
+                                            selectedModelIds - model.id
+                                        } else {
+                                            selectedModelIds + model.id
+                                        }
+                                    },
+                                    onEnterSelection = {
+                                        selectionMode = true
+                                        selectedModelIds = setOf(model.id)
+                                    },
+                                    onEdit = {
+                                        onEditModel?.invoke(model.id, false)
+                                    },
+                                    onSetCurrent = {
+                                        onSelectCurrent?.invoke(model.id)
+                                        scope.launch {
+                                            RuntimeConfigRepository.setSelectedModelId(model.id)
+                                            RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
+                                        }
+                                    },
+                                )
+                            }
+                        }
                     }
                 }
                 item(key = "models_section_gap", contentType = "spacer") {
@@ -765,6 +764,13 @@ private fun capabilityTags(model: Model): List<String> {
         } ?: context.getString(R.string.page_context_unknown_b6ae7b)
     )
     if (showsReasoningTag(model)) add(context.getString(R.string.ui_support_thinking_5b9e4c))
+    // 目录补全进来的模型不一定真能对话：把已知的不适用原因标出来，而不是让用户踩到再说。
+    if (model.outputModalities.isNotEmpty() &&
+        model.outputModalities.none { it.equals(Model.TEXT_MODALITY, ignoreCase = true) }
+    ) {
+        add(context.getString(R.string.provider_tag_non_text_output))
+    }
+    if (model.toolCall == false) add(context.getString(R.string.provider_tag_no_tool_call))
     }
 }
 
