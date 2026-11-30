@@ -70,6 +70,55 @@ internal object AgentCompressionBoundary {
         return normalized ?: history
     }
 
+    /**
+     * 把「永远等不到结果」的工具调用声明退化成普通 assistant 正文。
+     *
+     * 与导入路径 sanitizeImportedHistory 同一规则：声明清空、正文保留。摘要请求
+     * 里留着一条 assistant tool_calls 却没有对应 tool 结果，上游会直接 400，
+     * 于是压缩每次都失败——这正是长会话卡死的另一半原因。只作用于摘要输入，
+     * 不写回持久化历史，也不放松 balancedCuts 的 fail-closed 判定。
+     */
+    fun repairDanglingCalls(
+        history: List<AgentModelClient.ConversationMessage>,
+    ): List<AgentModelClient.ConversationMessage> {
+        if (history.isEmpty()) return history
+        val open = LinkedHashMap<String, Int>()
+        var repaired: MutableList<AgentModelClient.ConversationMessage>? = null
+
+        fun settle() {
+            if (open.isEmpty()) return
+            val target = repaired ?: history.toMutableList().also { repaired = it }
+            open.values.toSortedSet().forEach { index ->
+                val message = target[index]
+                if (message.toolCallsJson.isNotBlank()) {
+                    target[index] = message.copy(toolCallsJson = "")
+                }
+            }
+            open.clear()
+        }
+
+        history.forEachIndexed { index, message ->
+            if (message.role.equals("user", ignoreCase = true)) settle()
+            if (message.toolCallsJson.isNotBlank()) {
+                // 上一条声明还没等到结果又开了新批次：前一批已经死了。
+                settle()
+                val calls = runCatching { org.json.JSONArray(message.toolCallsJson) }.getOrNull()
+                if (calls != null) {
+                    for (i in 0 until calls.length()) {
+                        val id = calls.optJSONObject(i)?.optString("id").orEmpty()
+                        if (id.isNotBlank()) open[id] = index
+                    }
+                }
+            } else if (message.role == "tool") {
+                val id = message.toolCallId
+                if (id.isNotBlank()) open.remove(id) else open.keys.lastOrNull()?.let(open::remove)
+            }
+        }
+        // 尾部悬空：结果永远补不上，同样退化，否则下一次摘要请求仍然非法。
+        settle()
+        return repaired ?: history
+    }
+
     /** Every cut is between complete tool batches; malformed/orphaned results are not compactable. */
     fun balancedCuts(history: List<AgentModelClient.ConversationMessage>): List<Int> {
         val cuts = collectCuts(history, strict = true)
@@ -88,6 +137,14 @@ internal object AgentCompressionBoundary {
         val pending = mutableSetOf<String>()
         val cuts = mutableListOf(0)
         history.forEachIndexed { index, message ->
+            // 非严格模式只用来挑压缩范围。一条永远等不到结果的工具声明会把 pending
+            // 永久占住，从那一刻起整段历史再没有切点——长会话于是彻底压不下去，
+            // 只能一路涨到上游拒收。新回合开始时放弃这批死声明，切点落在新回合之前；
+            // 严格模式（balancedCuts）保持 fail-closed，该报的协议错误照旧报。
+            if (!strict && pending.isNotEmpty() && message.role.equals("user", ignoreCase = true)) {
+                pending.clear()
+                if (index > 0) cuts += index
+            }
             if (message.toolCallsJson.isNotBlank()) {
                 val calls = runCatching { org.json.JSONArray(message.toolCallsJson) }.getOrNull()
                 if (calls == null) {
