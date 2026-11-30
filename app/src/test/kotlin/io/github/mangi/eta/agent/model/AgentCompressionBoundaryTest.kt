@@ -25,13 +25,14 @@ class AgentCompressionBoundaryTest {
      * 工具结果写入历史前的限长形态（见 AgentLoop.boundedToolResult）：
      * 超过 8 192 字符只保留头 4 608 / 尾 1 536，中间以省略提示连接。
      */
-    private fun bounded(raw: String): String {
-        if (raw.length <= 8_192) return raw
-        val head = raw.take(4_608)
-        val tail = raw.takeLast(1_536)
-        return head + "\n\n…[省略 ${raw.length - head.length - tail.length} 字符：" +
-            "工具结果入历史时只保留头 4608 / 尾 1536 字符。需要后续内容请用更窄的范围重新调用该工具。]…\n\n" + tail
-    }
+    private fun bounded(raw: String): String =
+        if (raw.length <= 8_192) {
+            raw
+        } else {
+            // 直接调用生产实现，显式传 checkpoint = null 走「无存档」分支：
+            // 这样提示措辞变化时不会再让本测试假失败（措辞本身由 ToolResultBoundingTest 覆盖）。
+            ToolResultBounding.compose(raw, headChars = 4_608, tailChars = 1_536, checkpoint = null)
+        }
 
     @Test fun defaultPressureStartsAtEightyPercent() {
         val history = listOf(message("user", "old"), message("assistant", "result"), message("user", "current"))

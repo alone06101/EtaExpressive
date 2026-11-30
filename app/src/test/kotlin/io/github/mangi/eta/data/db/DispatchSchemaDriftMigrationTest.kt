@@ -320,6 +320,9 @@ class DispatchSchemaDriftMigrationTest {
 
         var opened: EtaDatabase? = null
         try {
+            // 与 v38 用例同理：SQLite 连接按路径缓存，种子用过的连接可能让 Room 复用到
+            // 旧视图（现象就是 expected:<41> but was:<5>）。再设一次库名并重开即可。
+            EtaDatabase.databaseNameForTests(dbName)
             opened = EtaDatabase.get(context).also { it.openHelper.writableDatabase }
             assertEquals(ETA_SCHEMA_VERSION, opened.openHelper.readableDatabase.version)
             assertEquals(expectedIdentityHash(context), identityHash(opened))
