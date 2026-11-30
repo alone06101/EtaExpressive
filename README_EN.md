@@ -1,197 +1,224 @@
 # EtaExpressive
 
 <div align="center">
-  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
-" alt="EtaExpressive" width="128" height="128">
+  <img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.png" alt="EtaExpressive" width="128" height="128">
 </div>
 
-[简体中文](README.md)
+**English** | [简体中文](README.md)
 
----
+<p><a href="https://github.com/alone06101/EtaExpressive/releases"><img src="https://img.shields.io/github/downloads/alone06101/EtaExpressive/total?logo=github&label=Downloads&color=1677FF" alt="GitHub Releases downloads"></a> <a href="https://github.com/alone06101/EtaExpressive/stargazers"><img src="https://img.shields.io/github/stars/alone06101/EtaExpressive?logo=github&label=Stars&color=1677FF" alt="GitHub Stars"></a> <img src="https://img.shields.io/badge/minSdk-34-3DDC84?logo=android&logoColor=white" alt="minSdk 34"> <img src="https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&logoColor=white" alt="Kotlin 2.4.20"> <img src="https://img.shields.io/badge/AGP-9.4.0-3DDC84?logo=android&logoColor=white" alt="AGP 9.4.0"> <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-1677FF" alt="GPL-3.0"></a></p>
 
-<p><a href="https://github.com/alone06101/EtaExpressive/releases"><img src="https://img.shields.io/github/downloads/alone06101/EtaExpressive/total?logo=github&amp;label=Downloads&amp;color=1677FF" alt="Total GitHub Releases downloads"></a> <img src="https://img.shields.io/badge/minSdk-34-3DDC84?logo=android&amp;logoColor=white" alt="minSdk 34"> <img src="https://img.shields.io/badge/Kotlin-2.4.20-7F52FF?logo=kotlin&amp;logoColor=white" alt="Kotlin 2.4.20"> <img src="https://img.shields.io/badge/AGP-9.4.0-3DDC84?logo=android&amp;logoColor=white" alt="AGP 9.4.0"> <img src="https://img.shields.io/badge/Assistant%20Integrations-ColorOS%20%26%20HyperOS-1677FF" alt="Assistant integrations for ColorOS and HyperOS"></p>
+**An Android system-level AI assistant and mobile agent that reaches beyond the sandbox.**
 
-## Changes in This Fork
-Built on top of the [Eta upstream](https://github.com/Mangi-11/Eta), this fork primarily redesigns the interface appearance around the **Material Design 3 Expressive (M3E)** visual style and adds a batch of functional improvements. The following lists the core differences compared to the upstream (see commit history for full details):
+EtaExpressive is not just a chat box. Plug in the model of your choice and it can call Android APIs, read the screen and tap through apps, run a terminal and edit code, and search notifications, calendar and photos on the device — all inside one conversation.
 
-### Changes Relative to Sam-Fic/EtaExpressive
+This repository is built on [Mangi-11/Eta](https://github.com/Mangi-11/Eta) and inherits the M3E interface and experience work from [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive). Upstream already provides the Agent Runtime, system entries and tool layer; this fork keeps iterating on the prompt chain, backup and restore, session import, runtime tools and build quality. See [What this fork changes](#what-this-fork-changes).
 
-This repository traces back through [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) to [Mangi-11/Eta](https://github.com/Mangi-11/Eta). On top of the inherited M3E interface and existing improvements, this fork adds:
+- **System-level entry points** — set it as the default digital assistant and long-press the power key for a screen-aware conversation; on supported ROMs it can also route Gemini and unlock Circle to Search.
+- **Personal context** — notifications, SMS codes, calls, calendar, gallery (OCR and visual search), recording summaries, health, clipboard and chat images, plus Breeno Memory and ColorOS aggregated search on ColorOS.
+- **A complete Agent Runtime** — Agent Loop, concurrent subagents, tool calling and run recovery; cross-app tasks can run silently on a trusted background virtual display and hand back to the main screen at checkout.
+- **A development environment on the phone** — Android shell, Alpine / Debian Linux, a touch-friendly PTY console and a private file workspace: clone, build and test without a PC.
 
-- **Restored provider system prompt**: Upstream commit `c0dc9aac` deleted the system-prompt field on the "AI provider" page, on the grounds that the runtime already uses the assistant prompt and the provider field was vestigial. However `ProviderSetting.systemPrompt` and the database `system_prompt` column were never removed, leaving values that could not be seen, edited, or cleared. This fork restores the entry and its full save path (draft state, saved state, three locales). A blank value persists as `null`, equivalent to "never set".
-- **Assistant-side "follow provider" switch**: A new switch on the personality screen (on by default). When enabled and the current provider has a prompt, that prompt becomes the base and the personality is appended after it. When disabled or the provider field is blank, behavior is unchanged.
-- **Unified prompt precedence**: A single merge point, `AssistantPrompt.runtimeBase`, with precedence "provider prompt (when following) -> assistant personality -> built-in default", wired into `buildRuntimeConfig`, external-entry normalization, dispatched work-session fallback, and `AssistantRepository.systemPrompt`. Older profiles decode the missing field to its default, so no database migration is needed.
-- **WebDAV cloud backup**: The backup page gains a cloud channel. Archives are uploaded to your own WebDAV server (Basic Auth), with daily or weekly automatic backups and per-archive restore from the cloud. The password is stored hardware-encrypted via AndroidKeyStore AES-GCM and the key never leaves the TEE; the UI can temporarily reveal the plaintext for verification while everything persisted stays ciphertext. Cloud restore shares the same validation chain as local import (format, schema version, size limits), so archives not produced by this app are rejected outright; uploads and downloads go through cacheDir temp files that are deleted afterwards. Cloud backup shares the same content options as local export (Linux environment, models, etc. follow the on-screen selection), and the WebDAV configuration itself travels in the backup archive.
-- **Conversation copy**: Long-pressing a conversation in the side pane offers "Duplicate conversation", cloning all messages, attachments and model history into an independent conversation. The title gets a " (copy)" suffix and the original folder plus model binding are preserved. The implementation reuses the existing "export analysis -> import as new conversation" path, so message-id and run-id remapping and attachment references are handled by code that is already verified; the model history file is copied too, so the copy can continue the dialogue without losing context.
-- **Automation**: `auto-release.yml` builds and publishes a release after pushes to main according to `versionName` — only when the version changed and the matching tag does not exist; unchanged versions are skipped entirely (checkout must use `fetch-tags: true`, otherwise the tag check always fails, and the release is only created after confirming no release with the same name exists, so the two publishing paths cannot collide). `sync-upstream.yml` compares upstream every day at 02:30 UTC, exits immediately when there is nothing new (no branch, no PR), and otherwise merges into a sync branch and opens a PR, or aborts and files an issue when the merge conflicts.
-- **Capability assist (cross-provider collaboration)**: when the selected model lacks the capability this turn needs, another provider handles the turn in a configurable order and the next turn returns to the selected model. Six dimensions are covered: vision input, video input, image output, video output, tool calling, and context window. The entry sits at the top of the model provider list: a master switch, per-provider participation, and move up/down for priority. Detection is deliberately conservative: ordinary text chats never trigger a switch; nothing is taken over when the selected provider has no credentials (that is a configuration problem); tool capability is taken over only when the model explicitly declares it unsupported (unknown counts as supported); the context-window path only engages when the last measured turn already reached 90% of the current window, and stays out when there is no measured anchor. Speech synthesis is not included: read-aloud is a separate subsystem with its own model setting, and folding it in would conflict with the explicit user choice.
-- **Steering while generating**: content sent during a run is injected into the current run immediately (supplements land at the next turn boundary; mid-stream text interrupts the current request but keeps what was already written) instead of queueing until the turn ends. Previously only attachments, references or the paused state were delivered immediately, and plain text was silently deferred to the next turn.
-- **Analysis file export and import**: imports are gated by file size and message count (64MB / 100k messages / 16M chars per message) before reading, and the read path no longer copies the whole byte array; runtime events in the raw model I/O export are credential-redacted too (previously only the transcript was); imported images are written into the attachment directory and referenced as files, so models can still read historical images after a cross-device import; when a very large conversation cannot encode its model history the checkpoint is dropped instead of failing the whole import; status-type notices from the previous run (runtime_failed / stopped / model_retry / interrupted) are dropped on import so a new conversation does not open in the "can continue disconnected run" state; after importing, a dialog asks whether to keep the exported model and assistant or use the current ones, with every kept field validated for existence; both import and export show a blocking progress dialog (previously only button-level de-duplication, with no visible feedback); the binding-choice dialog is rendered globally, so both import entry points (backup page and the empty-conversation long-press) ask the same question; long-pressing an empty conversation offers "import an analysis file into this conversation", keeping that conversation title and folder and only filling in content (non-empty conversations are excluded to avoid overwriting).
-- **Backup and scheduling robustness**: automatic backups retry on a 15-minute window after a failure instead of waiting a full cycle; uploads are serialized behind a mutex and use randomly named temp files, so a scheduled run and an immediate "save then back up" cannot corrupt the same archive; an unencryptable password is reported instead of silently keeping the old ciphertext; a failed password decryption now surfaces an error instead of pretending the cloud is empty; connectivity checks only require INTERNET capability, so captive-portal Wi-Fi and corporate networks are no longer treated as offline; changing only the interval or content options just reschedules the alarm instead of re-uploading a full archive. Cloning a copy no longer stacks additional " (copy)" suffixes.
-- **Pre-compile static checks**: `tools/preflight.py` runs before the build and verifies that DAO annotations are immediately followed by their declarations, that doc comments are not split (code inserted between a comment and its declaration), that icon and withContext imports exist, that business files do not instantiate progress indicators directly, high-frequency cross-package symbols are imported, `@Query` `:name` bindings match the function parameters, and the three locale files share the same key set — failing in seconds instead of after an 8-minute build. Failure modes and handling steps are recorded in [docs/engineering-failure-modes.md](docs/engineering-failure-modes.md).
-- **Imports are no longer gated on runtime recovery**: recovery makes cross-process calls that can block uninterruptibly when the runtime service is unreachable, and it only refreshes external run state of existing conversations — no data conflict with importing a new one, so it is no longer a precondition. Only genuinely conflicting states still block: a streaming reply, context compression, running sub-agents, a model switch, or a pending manual compression.
-- **Token-saving tool profiles**: narrow the local tools per task — all / chat only / coding / phone control — remembered per provider+model, narrowing only (a tool you turned off can never be reopened by a profile).
-- **Default thinking depth**: pick the initial effort for new conversations (OFF stays with the "thinking enabled by default" switch); also fixes "picking high/max inside a conversation does nothing after turning the default switch off" — the global switch now only decides the fallback for unspecified depth.
-- **Native math rendering (RaTeX)**: block formulas (a formula occupying its own paragraph) and code blocks tagged `latex`/`tex` get a "formula preview" underneath, rendered by RaTeX (pure-Rust KaTeX-compatible engine, no WebView); the color follows the body text (no black formulas in dark mode), oversized formulas scale down and only clip past a floor, and an unclosed formula during streaming stays as text. Inline `$x^2$` is deliberately not rendered: the model strips the delimiters in practice, so it never triggers while costing that paragraph its reveal animation.
-- **Long tool output is archived instead of rerun**: results over 8192 chars keep the first 8000 and last 2000, the full text is saved to the compaction archive first, and the hint now hands the model a `context-checkpoint` reference to read back via `read_compacted_history` — the old hint asked it to re-call the tool with a narrower range, which for shell/grep meant running the command again.
-- **MCP tools are no longer silently truncated**: tool cap 128→512, page cap 8→24, new 512 KB catalog budget; a truncated refresh now says "possibly incomplete", and a server that keeps returning the same cursor stops immediately instead of spinning until the page limit.
-- **Runtime-recovery lock fallback**: startup recovery, the recovery pump and the re-pump inside its finally block now all have timeouts, plus a 60-second watchdog that force-releases the lock — a stuck recovery can no longer block import/export/backup restore with "recovering the previous run".
-- **Imported history self-consistency**: an exported model history may carry orphan `tool` rows or `tool_calls` declarations without results; after import every send is rejected with HTTP 400 (shown as a reconnect failure). Imports now normalize first: orphan `tool` rows are dropped and dangling declarations are cleared while keeping their text, on both import paths.
-- **Crash fix**: skill-view cleanup (`revokeRunSkills` / `pruneRunSkills`) asserted the delete result with `check()`, so a directory that could not be removed threw and killed the process (on device: random crashes when opening a conversation, with only "cannot revoke skill directory" as the message). It now logs and skips — a failed cleanup only means the entry survives this round, while the safety boundary is still enforced inside the delete helper by its out-of-root check.
-- **Test stability**: `DispatchSchemaDriftMigrationTest` and `EtaDatabaseIdentityRecoveryTest` verify how the production entry opens the fixed database name `eta.db`, while Robolectric makes every test class in the same JVM share the app private directory. SQLite connections left by other test classes are outside the singleton, so after clearing the database they can still checkpoint an older version back to the same path, which showed up on CI as different cases failing at random. `DatabaseTestRetryRule` adds a deterministic retry (up to 3 attempts, backing off and closing the singleton), so only persistent failures turn red.
-- **Build chain fixes**: Corrected the Compose AAR version downloaded by the `build-debug` workflow (aligned to `1.13.0-alpha01` with `ComposeSemanticsAarTransform.VERSION` and `libs.versions.toml`), stale version assertions in `buildSrc`, and an outdated expectation in the traversal patch test; the signature check now verifies this repository's own certificate.
+Runs on **ARM64 (arm64-v8a) devices with Android 14 or newer**; APKs ship ARM64 native libraries only. Any brand works and basic features need no Root. Root and LSPosed unlock the background virtual display, deeper personal data and system entry points.
 
-> Prompt behavior is identical to upstream whenever the provider system prompt is left blank.
+[Download APK](https://github.com/alone06101/EtaExpressive/releases/latest) · [What you can ask](#what-you-can-just-ask-it-to-do) · [Core capabilities](#core-capabilities) · [Permissions](#permissions-and-device-support) · [Quick start](#quick-start) · [Fork changes](#what-this-fork-changes)
 
-### Appearance and UI
-- **Material Design 3 Expressive (M3E) Adaptation**: Chat bubbles, cards, buttons, and transition animations have been redesigned referencing the example specifications of [Material Design 3 Expressive](https://m3.material.io), making the overall visual style closer to Google's latest Material expressive design.
-- **Detail Polish**: Details are continuously being refined. You are welcome to try it out. If you have any suggestions, please feel free to submit an issue or pull request.
+## What you can just ask it to do
 
-### Functional Improvements
-- **MCP Self-Configuration**: Added the `eta_configure_mcp` tool, allowing the Agent to configure MCP servers (add, remove, update, query, refresh discovery, enable/disable tools) directly through conversation; configurations take effect from the next turn of conversation.
-- **Local Skill Installation**: Added the `skills_install_local` tool, supporting direct installation of Skills from local phone directories (e.g., download folders, extracted ZIPs, Linux workspace paths); it automatically validates whether the directory contains only a single Skill and supports overwriting existing versions.
-- **CI and Test Stability**: Fixed timing-sensitive assertions and lint errors in multiple unit tests, ensuring the `verify` job passes stably in GitHub Actions.
-- **Release Workflow**: Aligned with the actual release process, adding automatic generation of bilingual (Chinese/English) changelogs and Release Assets uploads.
+- **Screen-aware help from the power key** — *long-press the power key and ask about the current screen, or let it fill in a form and submit it in place.*
+- **Facts buried in the phone** — *"Turn this week's notifications, calendar and travel receipts into next week's plan, write it to the calendar and set an alarm for departure day."*
+- **Silent cross-app flows** — *"Switch my seat to a window one in the flight app. I'm watching a video, don't disturb me — hand back at the confirmation page."*
+- **Vibe coding on the phone** — *"Clone this repo in Linux, run the tests and fix the two that fail."*
+- **Diagnosis and forensics** — *"My battery drains and notifications are silent lately. Check the system state, pull recent logcat and tell me why."*
+- **Turn material into output** — *"Read the whiteboard photos in my gallery and save a meeting note as a file."*
+- **An assistant with a personality** — *"Talk to me in this tone from now on, and read tomorrow's schedule."*
 
-For a complete list of new features, please refer to this repository's [Releases](https://github.com/alone06101/EtaExpressive/releases) and [commit history](https://github.com/alone06101/EtaExpressive/commits/main).
+## Screenshots
 
-## About This Project
-
-**A System-Level Android AI Assistant That Steps Beyond the Sandbox**
-
-EtaExpressive is more than just a chat box. Connect your own model to your phone: it can call system APIs, see the screen, run a terminal, read and write files, and retrieve on-device information such as notifications, calendars, and photos. Asking questions and getting things done can happen seamlessly within the same conversation.
-
-It is based on [Eta](https://github.com/Mangi-11/Eta). The upstream project has built the Agent Runtime, system entry points, and tool layer; this project continues to improve daily usability: compression strategies, backup and restore, open-with actions, vision models, the browser, and the Linux environment. You choose the model and provider, and **you must supply your own API Key (BYOK)**.
-
-**What it can actually reach:**
-- **System:** Alarms, volume, media, and device status directly via Android APIs, without navigating through UI menus step by step.
-- **Screen:** An accessibility-based GUI Agent for tapping, scrolling, and typing; you can stop or take over at any time.
-- **Terminal:** Android Shell and Alpine / Debian Linux, capable of running files, scripts, and daemon tasks.
-- **On-device data:** Notifications, photos, calendars, SMS, etc.; some sources require Root, as well as a matching ROM and app.
-- **System entry points:** With LSPosed, it can take over the power button, Breeno, and Super XiaoAI, routing tasks from the original assistant entry points to EtaExpressive.
-
-Requires **Android 14 or later on ARM64 (arm64-v8a) devices**. The APK only packages ARM64 native libraries and does not provide 32-bit ARM or x86 builds. The app itself is not brand-locked, and core features do not require Root. Root and LSPosed can further unlock system access and assistant entry points, depending on authorization and ROM support.
-
-[Download APK](https://github.com/alone06101/EtaExpressive/releases/latest) · [Getting Started](#getting-started)
-
-## Interface Preview
-| GUI Agent | Using as a System Voice Assistant |
+| GUI Agent | Used as the system voice assistant |
 | :-------: | :-----------: |
-| ![EtaExpressive GUI Agent Execution Demo](docs/Screenshots/demo_gui_agent.gif) | ![Initiating EtaExpressive Tasks from Breeno Assistant Entry](docs/Screenshots/demo_tools.gif) |
+| ![EtaExpressive GUI Agent demo](docs/Screenshots/demo_gui_agent.gif) | ![Starting a task from the Breeno entry](docs/Screenshots/demo_tools.gif) |
 
-More interfaces: Chat, Device Tools, and Settings
-| Chat Home | Calling Subagents | System API Calls |
-| :-----------------------------------------: | :------------------------------------------------------------: | :-------------------------------------------------------: |
-| ![Chat Home](docs/Screenshots/chat_home.jpg) | ![Calling Subagents](docs/Screenshots/call_subagents.jpg) | ![System API Calls](docs/Screenshots/chat_device_direct.jpg) |
-| Using Decision Model | Custom Tool Capabilities | Skills |
-| :------------------------------------: | :-------------------------------------: | :------------------------------------: |
-| ![Decision Model](docs/Screenshots/decision_model.jpg) | ![Tool Capabilities](docs/Screenshots/tools.jpg) | ![Skills](docs/Screenshots/skills.jpg) |
+More screens: chat, device tools and settings
 
-## Core Capabilities
-### Execution Tools
-- **System API Calls**: Set alarms, control media, adjust volume, and read device status via Android APIs and system intents, without step-by-step UI navigation.
-- **GUI Agent**: Combines accessibility UI trees, control targeting, and on-demand screenshots to execute taps, scrolls, and inputs; displays execution status via an overlay, supporting stopping and takeover.
-- **Built-in Browser**: Loads pages via WebView, extracts main text, manipulates the DOM, and captures screenshots; supports desktop/mobile modes. You can also open the same browser session to take control.
-- **Terminal and Files**: Android user/root Shell, Alpine / Debian Linux, file reading/writing, and script execution, supporting sessions, asynchronous commands, and daemon tasks.
+| Chat home | Calling subagents | Native system API calls |
+| :---: | :---: | :---: |
+| ![Chat home](docs/Screenshots/chat_home.jpg) | ![Calling subagents](docs/Screenshots/call_subagents.jpg) | ![Native system API calls](docs/Screenshots/chat_device_direct.jpg) |
+| Decision model | Custom tools | Skills |
+| :---: | :---: | :---: |
+| ![Decision model](docs/Screenshots/decision_model.jpg) | ![Custom tools](docs/Screenshots/tools.jpg) | ![Skills](docs/Screenshots/skills.jpg) |
 
-A single task can combine multiple tools: for example, reading web materials first, then organizing files with a script; or finding order clues in notifications, then opening the app to confirm the status.
+## Core capabilities
 
-### Context and Extensions
-- **Personal Context**: Retrieve notifications, app usage, and location on demand. Dedicated retrieval for photos, calendars, SMS, recordings, health summaries, and chat images requires Root, and some sources also require corresponding ROM and app support.
-- **Long-term Memory**: Uses the local `MEMORY.md` to save cross-conversation context. Core content is added to the context within budget, and the rest is read on demand; supports editing, clearing, and disabling.
-- **Skills**: Load task methods, reference materials, and script resources on demand. Supports installation from public GitHub repositories and local ZIP import; installation does not execute scripts or grant additional permissions.
-- **MCP**: Connects to remote tools via Streamable HTTP, supporting Bearer Token; tools are enabled individually and participate in tasks alongside local tools.
+### System assistant and personal ecosystem
+
+- **Full personal context**: on-demand access to notification history, app usage, location, SMS codes, calls and contacts, calendar, gallery (OCR and visual search), recording summaries, health summaries, clipboard and chat images. On ColorOS it also connects **Breeno Memory** and the **aggregated search service (DMP)**, exposing flash notes, saved article and video summaries, memos, memory collections, bills, trips, deliveries and saved places to the model. Deep sources need Root and, for some, matching ROM and app support.
+- **Native system and first-party operations**: read and write the calendar, manage alarms and timers, edit notes, and control brightness, volume, Do Not Disturb, flashlight, Wi-Fi, Bluetooth, hotspot, NFC and app freezing through Android and first-party APIs instead of tapping through UI.
+- **Native digital assistant and system entry points**: set EtaExpressive as the default digital assistant to long-press the power key with screen context; Android 16+ Live Updates (Fluid Cloud) are supported; on adapted ROMs the power key can route to EtaExpressive or Gemini, and Circle to Search can be unlocked (long-press the gesture bar or two-finger press).
+- **GUI agent and background virtual display**: accessibility trees plus raw screenshots drive cross-app actions, with in-place takeover on the main screen. With Root or LSPosed, cross-app tasks default to a trusted background virtual display, with a live thumbnail capsule and takeover at any time.
+
+### Execution tools
+
+- **System API calls**: alarms, media control, volume and device state through Android APIs and intents, with no step-by-step UI automation.
+- **GUI agent**: accessibility tree, widget targeting and on-demand screenshots for taps, scrolling and typing; an overlay shows progress and supports stop or takeover.
+- **Built-in browser**: load pages in WebView, extract readable text, manipulate the DOM and take screenshots, in desktop or mobile mode; you can take over the same browser session manually.
+- **Terminal and files**: Android user and root shell, Alpine / Debian Linux, file reads and writes, script execution, persistent sessions, async commands and daemons.
+
+Tools compose: read the web, then shape the result with a script; or find an order clue in notifications and confirm its state in the app.
+
+### Context and extensions
+
+- **Long-term memory**: a local `MEMORY.md` holds cross-conversation background; the core is budgeted into context and the rest is read on demand, with edit, clear and disable controls.
+- **Skills**: load task methods, references and scripts on demand, installable from public GitHub repositories or local ZIPs without executing scripts or granting extra permissions. The agent can also install a Skill from a local directory with `skills_install_local`.
+- **MCP**: Streamable HTTP remote tools with Bearer Token support, enabled per tool; the agent can add, edit, remove and refresh servers and tools through `eta_configure_mcp`, effective next turn.
 
 ### Agent Runtime
-The Agent Runtime runs inside the EtaExpressive App. Requests from the chat page and system assistants share the same Agent Loop. The model selects tools via Tool Calling, execution results return to the context, and it decides the next step. Tool calls are validated against JSON Schema, and permissions are checked before execution. The Hook process is only responsible for the entry point and result return.
 
-The Runtime also manages streaming events, steering, cancellation, and incremental transcripts. Appended instructions enter the next turn after the current turn completes. Sessions and results are archived locally; after an interruption, it attempts to recover existing records without automatically replaying actions. For detailed design, see [Agent Runtime](docs/AGENT_RUNTIME.md).
+The runtime lives inside the app; chat and system-assistant requests share one Agent Loop. The model picks tools through Tool Calling, results return to context and drive the next step. Calls are validated against JSON Schema and permissions are re-checked before execution; the hook process only intercepts entries and returns results.
 
-## A Terminal Redesigned for Mobile Devices
-The terminal in EtaExpressive can be invoked by the Agent or operated directly by you. Multiple sessions retain their respective working directories and environments; compact mode displays input and output by command, while the PTY console supports TUI, shortcuts, and ANSI rendering. Asynchronous commands and daemon tasks can have their logs viewed and be actively stopped.
+The runtime also manages streaming events, steering, cancellation and an incremental transcript. Follow-up instructions enter the next turn after the current one ends; sessions and results are archived locally and recovery resumes records without replaying actions. See [Agent Runtime](docs/AGENT_RUNTIME.md).
 
-- **Linux Environment**: Optional Alpine or Debian. Ordinary devices use PRoot, while Rooted devices can also choose chroot. The two backends are installed independently and do not automatically migrate data; simulated root in PRoot does not provide Android system privileges.
-- **Development Tools**: Python, Node.js, SSH, APK analysis, and Kimi Code can be installed on demand.
-- **File Management**: Private workspaces support import and export; authorized Android directories can be shared to `/workspace/mounts/` in Linux, and Linux files can also be browsed within the App.
+### Models and BYOK
 
-EtaExpressive itself can read projects, modify code, run commands, and verify results. If you want to continue programming work on your phone, [Kimi Code](https://github.com/MoonshotAI/kimi-code)'s **Kimi Web** provides a Web UI better suited for mobile devices, allowing you to continue conversations, view code modifications, and check execution results in the browser, enjoying a complete Coding Agent workflow for Vibe Coding anytime, anywhere.
+AI features use your own **API key**. The provider layer supports OpenAI-compatible Chat Completions, the Responses API and Anthropic Messages, covering SSE, tool calling, image input, video cover frames and reasoning content. Service URLs, headers and bodies are configurable, as are context length and thinking levels. Vision support is inferred from the model ID and can be overridden; text models never receive images by default. There is no hosted service — keys and settings stay in your own backups.
 
-After installing Linux, Node.js, and Kimi Code in EtaExpressive, you can launch Kimi Web with one click from the home page, or run `kimi` in the terminal. Kimi uses independent model configurations and sessions, requiring separate login or configuration; you can return to continue using it after leaving the page, or actively stop it from EtaExpressive.
+- **Subscription sign-in**: besides API keys, Codex (ChatGPT) and Grok subscriptions are supported.
+- **Connection diagnostics**: "Test connection" uses unsaved settings. Custom headers are collapsed by default and apply to both model listing and chat requests once saved. Connections to the official OpenCode endpoint automatically carry a stable `x-opencode-session`; the default client identifier stays `Eta`.
+- **Capability assist (this fork)**: when the preferred model lacks a capability, the turn is temporarily handed to another provider in a configurable order and returns to the preferred model afterwards. Six dimensions are covered: vision input, video input, image output, video output, tool calling and context window.
+- **Prompt chain (this fork)**: the provider system prompt, assistant persona and built-in default merge into a single base, `AssistantPrompt.runtimeBase`, with a "follow provider" switch; when the provider field is empty, behaviour matches upstream.
 
-## Models and BYOK
-Using EtaExpressive's AI features requires your own model service **API Key**. You can add OpenAI-compatible, Anthropic Messages, or other custom services, or pull/manual add models. There are no built-in providers; keys and configurations are in your own backup.
+## A terminal redesigned for mobile
 
-The Provider layer supports OpenAI-compatible Chat Completions, Responses API, and Anthropic Messages, including SSE, Tool Calling, image input, video cover frames, and reasoning content. You can customize service addresses, request headers, and request bodies, and adjust context length and reasoning tiers. Vision capabilities are automatically determined by model ID, or can be manually overridden when editing the model; text models do not send images by default.
+The terminal is callable by the agent and usable by you. Sessions keep their own working directory and environment; a compact mode shows command input and output, and the PTY console renders TUIs, shortcuts and ANSI. Async commands and daemons expose logs and can be stopped.
 
-"Custom Request Headers" in the provider configuration are collapsed by default, allowing you to add, edit, and delete name/value pairs, which are saved and used for model lists and conversation requests; "Test Connection" will use the unsaved configuration. Supports overriding `User-Agent`, while authentication and transport request headers are still managed by EtaExpressive. When connecting to the official OpenCode endpoint, EtaExpressive automatically sends a stable `x-opencode-session` for each conversation segment, eliminating the need for manual entry; the default client identifier remains `Eta`.
+- **Linux environments**: Alpine or Debian. Regular devices use PRoot; Root devices can also use chroot. The two backends install independently and never migrate data; simulated root inside PRoot grants no Android privileges.
+- **Developer tooling**: Python, Node.js, SSH, APK analysis and Kimi Code can be installed on demand.
+- **File management**: the private workspace supports import and export; authorized Android directories can be shared into Linux at `/workspace/mounts/`, and Linux files are browsable in the app.
 
-## System Assistant Entry Points
-- **Long-press Power Button**: Choose to wake up the system default assistant, Gemini, or EtaExpressive.
-- **EtaExpressive System Assistant**: Open the EtaExpressive text conversation panel from the power button entry, supporting screen context and continuous follow-up questions.
-- **Breeno / Super XiaoAI Takeover**: Retain the OEM assistant's power button entry point, but route requests to EtaExpressive using your own configured model.
+For longer programming sessions, **Kimi Web** from [Kimi Code](https://github.com/MoonshotAI/kimi-code) offers a mobile-friendly web UI to keep chatting, review diffs and read results. After installing Linux, Node.js and Kimi Code, launch it from the home screen or run `kimi` in the terminal.
 
-Power button takeover requires LSPosed and corresponding system support.
+## System assistant entry and system enhancements
 
-## Unlocking Gemini and Circle to Search
-- **Gemini Unlock**: Completes Gemini system assistant capabilities, supporting systematic Google App integration, lock screen and screen-on voice input, and screen-off hotword compensation.
-- **Circle to Search**: Unlocks Circle to Search, triggered by long-pressing the gesture bar or two-finger screen recognition.
+- **Long-press the power key**: choose the system default assistant, Gemini or EtaExpressive.
+- **EtaExpressive system assistant**: a text conversation panel opened from the power key, with screen context and follow-ups.
+- **Breeno and Super XiaoAi takeover**: keep the vendor entry point and route requests to EtaExpressive with your own model.
+- **Gemini unlock**: completes Gemini assistant support, including making Google the system app, voice input on the lock and wake screens, and hotword wake compensation while the screen is off.
+- **Circle to Search**: triggered by long-pressing the gesture bar or a two-finger press.
+- **Live Updates**: task progress on Android 16+ Live Updates / Fluid Cloud.
 
-Requires LSPosed and corresponding system support. For specific functionality and adaptation instructions, see [Technical Implementation](docs/TECHNICAL.md).
+Takeover and unlocking need LSPosed and matching system support; requirements and verification boundaries are in [HyperOS system entry](docs/HYPEROS_SYSTEM_ENTRY.md) and [Technical details](docs/TECHNICAL.md).
 
-## Permissions and Data Boundaries
-System tools, sensitive reads, sensitive operations, terminal and files, web browsing, and memory have independent switches, currently enabled by default. The Runtime rechecks permissions before execution; revoking permissions or disconnecting will not overwrite saved configurations.
+## Permissions and device support
 
-- **Data Destination**: Conversation, images, and tool results required for tasks will be sent to the configured model service; a local Runtime does not imply local inference. Custom HTTP addresses will transmit API Keys and request content in plaintext.
-- **Local Records**: Raw parameters and results of sensitive tools and MCP are not written to persistent sessions, though model replies are still saved. Notification history saves the last 7 days, up to 1,000 entries, after authorization; MCP authentication tokens are saved encrypted.
-- **Sessions and Backups**: Supports message copying, editing, deleting from a specific turn, and reply regeneration. Backups are in ZIP format, which can overwrite conversations, assistants, skills, MCP, settings, chat attachments, and optionally the complete Linux environment; backups include API Keys.
-- **Execution Boundaries**: Tasks can be stopped or taken over. Background execution is subject to Android and OEM process management; manual startup is required after a force stop or reboot; system and app updates may also require Hook re-adaptation.
+- **Regular devices (no Root)**: full chat and models, main-screen GUI agent, calendar / notifications / location / app usage, memory / Skills / MCP, browser, plain terminal with PRoot Linux, file workspace and the native assistant entry.
+- **Root devices**: background virtual display, system switches and first-party operations (alarms, notes), app management, deep personal data (SMS / calls / gallery search / health / chat images), root shell and chroot.
+- **LSPosed with an adapted ROM**: background virtual display, ColorOS / HyperOS power-key routing, direct Breeno Memory queries and Circle to Search.
 
-## Getting Started
-1. Download the APK from [Releases](https://github.com/alone06101/EtaExpressive/releases/latest). After installation, fill in your API Key and select a model in "Model Provider". Task execution requires Tool Calling, and understanding images requires the model to support image input.
-2. Configure tool switches and permissions as needed: GUI Agent requires accessibility services; notifications and app usage require separate authorization; location tools require "Allow all the time". The tools page shows the available capabilities of the current device.
-3. Start a conversation. When Linux is needed, install the distribution, base tools, and required development tools in "Linux Tool Environment"; for system entry points, refer to [System Assistant Entry Points](#system-assistant-entry-points).
-- **Ordinary Devices**: Android 14+ ARM64 devices can use chat, browser, memory, Skills, MCP, ordinary terminal, and private workspaces; GUI and on-device information retrieval require on-demand authorization. Linux supports corresponding 64-bit devices.
-- **Rooted Devices**: Further opens system setting modifications, app management, protected files, dedicated personal data retrieval, Root Shell, and chroot.
-- **LSPosed and Adapted ROMs**: Opens OEM assistant takeover, system shortcut entries, and Google capability enhancements; some features additionally require Root.
+System tools, sensitive reads, sensitive writes, terminal and files, web browsing and memory each have their own switch. The runtime re-checks permissions before every execution; revoking access or disconnecting does not overwrite saved settings. Full conditions are in [Device support and permission boundaries](docs/ROOTLESS_SUPPORT.md).
 
-Dedicated retrieval for contacts, SMS, and calendars currently still requires Root. For full conditions and validation scope, see [Device Support Instructions](docs/ROOTLESS_SUPPORT.md).
+- **Where data goes**: the conversation, images and tool results a task needs are sent to the configured model service; a local runtime is not local inference. Custom HTTP endpoints transmit the API key and request body in clear text.
+- **Local records**: raw arguments and results of sensitive tools and MCP are not persisted into conversations, while model replies are saved. Notification history keeps 7 days and up to 1000 entries after authorization; MCP tokens are stored encrypted.
+- **Sessions and backups**: messages can be copied, edited, deleted from a given turn and regenerated. Backups are ZIP archives covering conversations, assistants, skills, MCP, settings, chat attachments and optionally the full Linux environment; they contain API keys, so keep them safe.
+- **Run boundaries**: tasks can be stopped or taken over at any time. Background execution depends on Android and vendor process management; after a force stop or reboot, runs must be started again. System and app updates may require hook re-adaptation.
 
-## Deep Dive
-- [Device Support and Permission Boundaries](docs/ROOTLESS_SUPPORT.md): Ordinary devices, Root, file workspaces, and background execution.
-- [Technical Implementation](docs/TECHNICAL.md): Device tools, data retrieval, browser, terminal, and system integration.
-- [Agent Runtime](docs/AGENT_RUNTIME.md): Agent Loop, Provider, steering, transcript, and result recovery.
-- [HyperOS System Entry Points](docs/HYPEROS_SYSTEM_ENTRY.md): Adaptation conditions and validation boundaries for power button and Circle to Search.
-- [Native Terminal Components](docs/TERMINAL_NATIVE.md): PTY, PRoot, and build methods for bundled source code.
+## What this fork changes
 
-## References and Acknowledgements
-- [Eta](https://github.com/Mangi-11/Eta): The upstream project this project is based on.
-- [y2485871697/Eta](https://github.com/y2485871697/Eta): Reference repository; many practical features come from this branch.
-- [Number444/Eta](https://github.com/Number444/Eta): Reference branch, source of Xiaomi Super Island implementation: official protocol for focus notification param_v2, dual-channel island expansion mechanism (expands only on first post, auto-dismisses in 8 seconds), and full-link on-device measurement documentation.
-- [liyunkkk/Eta](https://github.com/liyunkkk/Eta): Reference branch, source of Dynamic Island thought stream implementation: streaming preview of thinking/output, semantic tool labeling, and notification card breathing chronometer.
-- [NatumRagnag/Eta](https://github.com/NatumRagnag/Eta): Reference branch, source of Xiaomi host bridging implementation: HyperOS 4 UIAgent tool bridge, internal ToolsBridge, and vision / external Agent services.
-- [yooma1/Eta666](https://github.com/yooma1/Eta666): Reference branch, source of Mijia direct-control support: the Mijia cloud client (OAuth2 login / device sync / property read-write / actions), MIoT spec parsing, and Chinese voice matching were ported as-is, with the `mijia_control` tool catalog adopted unchanged; the settings UI was rewritten in this repo's M3 segmented-list style.
-- [badnng/Hyper-pick-up-code](https://github.com/badnng/Hyper-pick-up-code): Implementation reference for pickup-code recognition. The core recognition and rule-engine logic is ported from this project (AGPL-3.0-only); attribution and licensing notes are in the [third-party notices](docs/THIRD_PARTY_NOTICES.md).
-- [Pi Coding Agent](https://github.com/earendil-works/pi): Core reference for Agent Runtime, including Agent Loop, Tool Calling, steering, and transcript state management.
-- [dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype): Open-source proactive agent research prototype by DeepSeek. Source of the "Dispatch Agent" concept: main Session only routes and assesses, ticket/authorization/admission pipeline, and behavioral disciplines like structured questioning and truthful reporting.
-- [TaiJi](https://github.com/zhushanwen321/tai-ji): AI Agent desktop workspace. Reference for the "Dispatch Console" session form and mechanism: restricted tool whitelist dispatch mode, self-contained briefs, notify-once completion notification claims, and anti-injection discipline.
-- [OmniBot](https://github.com/omnimind-ai/OmniBot): Reference project for Android AI Agent direction.
-- [opencode](https://github.com/sst/opencode): Terminal AI coding agent. Protocol reference for remote OpenCode integration; the second protocol wire was verified from its serve implementation (v2.2.5).
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) / [sherpa-ncnn](https://github.com/k2-fsa/sherpa-ncnn): offline speech runtime. The Kotlin JNI bindings of both projects are bundled (Apache-2.0), powering local speech recognition, synthesis, and VAD.
-- [OpenMinis](https://github.com/OpenMinis/OpenMinis): adapted source of the built-in browser. The browser code is adapted from this project (GPL-3.0) with package/resource isolation, Linux guest path mapping, cookie offload, and user takeover; see `third_party/openminis-browser/NOTICE.md`.
-- [lzhhhhc/imagine](https://github.com/lzhhhhc/imagine): image-generation protocol reference. Reference-image/mask editing, size tiers, and the JSON edit protocol were verified against its ApiModels and ImageRepository implementations.
-- [st-chatu8](https://github.com/damoshen123/st-chatu8): a SillyTavern plugin and the design inspiration for the NovelAI workbench; no source was copied, only its public interface behavior as the compatibility target.
-- [libxposed API](https://github.com/libxposed/api): Modern Xposed API.
-- [miuix](https://github.com/compose-miuix-ui/miuix): Page transition dedicated library — NavDisplay navigation container provides stack transition animations and system screen corner adaptation; the UI components themselves are Material Design 3 Expressive, not using miuix components.
-- [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer): Markdown rendering library for chat messages and overlay content, with Compose multiplatform rendering and Material 3 styling.
-- [Zafiro](https://github.com/niki914/zafiro): Style reference for user conversation bubbles. Its bubble design is highly similar to Google Material Design 3 Expressive example bubbles, hence adopted and adapted into this project.
-- [Material Design 3 Expressive](https://m3.material.io): Official Google Material Design 3 Expressive site; the program's interface design language and visual style are referenced from its examples and specifications.
-- [KernelSU](https://github.com/tiann/KernelSU): Design reference for this app's "Appearance and Theme" sub-settings page.
-- vd-preview-gateway: local preview gateway for development-time forensics (MIT, copyright AcidGr, full text in `tools/vd-preview-gateway/LICENSE`); not distributed with the APK.
-- Additionally, thanks to all open-source models deployed and run locally on phones—including speech synthesis and recognition models, Embedding models, etc.—they enable EtaExpressive to complete voice interaction, semantic retrieval, and local inference without relying on the cloud.
+Lineage: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive) → [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) → [Mangi-11/Eta](https://github.com/Mangi-11/Eta). Beyond the inherited M3E interface and earlier fixes, the changes are grouped below; per-change details live in [Releases](https://github.com/alone06101/EtaExpressive/releases), the [commit history](https://github.com/alone06101/EtaExpressive/commits/main) and [engineering failure modes](docs/engineering-failure-modes.md).
+
+**Prompt chain**
+
+- Restored the system-prompt field on the provider page and its full save path. Upstream commit `c0dc9aac` removed the input while `ProviderSetting.systemPrompt` and the `system_prompt` column stayed, leaving values invisible, uneditable and unclearable; an empty string now persists as `null`, which equals "never set".
+- Added a "follow provider" switch on the assistant persona page (on by default): a non-empty provider prompt becomes the base with the persona appended; off, or an empty provider field, behaves exactly like upstream.
+- Added the single merge point `AssistantPrompt.runtimeBase` with the order "provider prompt (when following) → persona → built-in default", wired into runtime config, external entry normalization, dispatched work-session fallback and `AssistantRepository.systemPrompt`. Old profiles decode missing fields by default with no database migration.
+
+**Backup and restore**
+
+- **WebDAV cloud backup**: upload backup archives to your own WebDAV server (Basic Auth) with daily or weekly automation and per-item cloud restore. Passwords use AndroidKeyStore AES-GCM hardware encryption, keys never leave the TEE, and the UI can show a temporary plaintext view while everything written to disk stays encrypted. Cloud restore shares the local import validation chain (format, schema version, size limits); transfers use cacheDir temp files that are deleted afterwards.
+- Failed automatic backups retry within 15 minutes instead of waiting a full period; uploads are mutex-guarded and temp files use random names so alarms and "backup right after save" cannot corrupt the same archive.
+- Encryption unavailability is reported instead of silently reusing an old ciphertext; cloud list decryption failures are errors rather than "no backups"; network detection only checks INTERNET capability so captive portals and enterprise Wi-Fi are no longer misread as offline; changing only the period or content options reschedules alarms without re-uploading.
+
+**Sessions, import and export**
+
+- **Conversation copies**: long-press a session in the sidebar to clone it with all messages, attachments and model history, suffixed "copy" and keeping its category and model binding; repeated clones do not stack suffixes. It reuses the verified "export analysis → import as new session" path for id and run-id remapping and attachment references, so copies keep full context.
+- **Analysis import and export**: gates on size and message count (64MB / 100k messages / 16M characters per message) without copying whole byte arrays; raw model I/O export redacts runtime event credentials; imported images are written into the attachment directory and referenced as files; oversized sessions degrade to a checkpoint-free history instead of failing the import; stale run-state notifications are dropped; a dialog then chooses between the exported and the current model and assistant, validating each item.
+- **Self-consistent import history**: orphaned `tool` lines or dangling `tool_calls` in exported files made upstream reject every request with HTTP 400 ("reconnect failed"). Import now drops orphaned lines and clears dangling declarations while keeping the body, on both import entry points.
+- **Import no longer blocked by run recovery**: recovery only refreshes the external state of existing runs and does not conflict with writing a new session, so it is no longer a precondition. Genuine conflicts — generating, compacting, subagent running, model switching, manual compaction pending — are still blocked.
+- **Recovery lock fallback**: startup recovery, the recovery pump and recursive re-pumping all have timeouts plus a 60-second watchdog, so import, export and restore cannot be blocked forever by "recovering the previous run".
+
+**Runtime and tools**
+
+- **Capability assist**: cross-provider capability fill (see Models and BYOK), deliberately conservative — normal chat never triggers, a preferred provider without its own key is never overridden, tool assist only when a model explicitly lacks tool support, and window assist only when the previous round measurably hit 90% of the window. Speech synthesis is excluded to avoid fighting the dedicated read-aloud model setting.
+- **Mid-run interjection**: content sent while generating is injected as steering into the current run (queued at turn boundaries, interrupting streaming text while keeping what was written) instead of silently waiting for the next turn.
+- **Token-saving tool profiles**: narrow local tools per task (all / chat only / code troubleshooting / phone operations), remembered per provider and model, narrowing only — tools the user disabled cannot be re-enabled by a profile.
+- **Long tool output as archived recall**: results over 8192 characters keep head 8000 / tail 2000, the full text goes into the compaction archive, and the prompt hands back a `context-checkpoint` reference for `read_compacted_history` instead of re-running shell or grep.
+- **MCP no longer truncates silently**: tool cap 128 → 512, page size 8 → 24 and a 512KB directory budget; over-limit results say they may be incomplete, and a non-advancing cursor stops immediately.
+- **MCP self-configuration and local Skill install**: see Context and extensions.
+
+**Interaction and rendering**
+
+- **Default thinking depth**: the initial level for new sessions is configurable (OFF stays with the "enable thinking by default" switch), fixing the case where high / max could not be selected in-chat after turning the default off.
+- **Real math typesetting (RaTeX)**: block formulas and `latex` / `tex` code blocks gain a formula preview rendered by RaTeX (pure Rust, KaTeX-compatible, no WebView); colours follow the text, wide formulas scale down, and unclosed formulas during streaming stay as source.
+- **Material Design 3 Expressive**: bubbles, cards, buttons and transitions follow [Material Design 3 Expressive](https://m3.material.io), with page transitions provided by miuix NavDisplay while components remain M3.
+
+**Build and quality**
+
+- **Static preflight**: `tools/preflight.py` runs before the build and checks DAO annotations for detached declarations, comments split by inserted code, missing icon and `withContext` imports, direct loading indicators in feature files, missing cross-package imports, `@Query` bindings versus function parameters, three-locale string key parity, and **a changed `versionName` without a README update**. It fails in seconds instead of after an 8-minute build; failure modes are documented in [engineering failure modes](docs/engineering-failure-modes.md).
+- **Crash fix**: skill-view cleanup (`revokeRunSkills` / `pruneRunSkills`) no longer asserts deletions with `check()` — a busy directory threw and killed the process (random crashes when opening a session on device). It now logs and skips; the delete function's own bounds checks keep the safety boundary.
+- **Test stability**: `DispatchSchemaDriftMigrationTest` and `EtaDatabaseIdentityRecoveryTest` share Robolectric's app-private directory, and connections left by other tests could write an old checkpoint back to the same path. `DatabaseTestRetryRule` adds deterministic retries (up to three, with backoff and singleton shutdown) so only persistent failures turn red.
+- **Build chain**: aligned the Compose AAR version downloaded by `build-debug` with `ComposeSemanticsAarTransform.VERSION` and `libs.versions.toml`, fixed the `buildSrc` version assertion and stale traversal-patch expectations, and switched signature verification to this repository's own certificate fingerprint. The release workflow publishes by `versionName` and checks for an existing release first, avoiding collisions with the tag path.
+
+> Prompt behaviour: with an empty provider prompt, behaviour matches upstream exactly.
+
+## Quick start
+
+1. Download the APK from [Releases](https://github.com/alone06101/EtaExpressive/releases/latest), open "Model providers", enter an API key (or sign in with a Codex / Grok subscription) and add a model. Tasks need tool calling; image understanding needs a vision-capable model.
+2. Open the permissions page and grant system and tool permissions as needed, then enable autostart and background locking for EtaExpressive in system settings.
+3. (Optional) Install a distribution, base tools and any developer tooling in the Linux environment page.
+4. (Optional, Root / LSPosed) Grant root, enable the module in the LSPosed manager, select its scopes and reboot.
+
+## Further reading
+
+- [Technical details](docs/TECHNICAL.md): device tools, data retrieval, browser, terminal and system integration.
+- [Agent Runtime](docs/AGENT_RUNTIME.md): Agent Loop, providers, steering, transcript and recovery.
+- [Device support and permission boundaries](docs/ROOTLESS_SUPPORT.md): no-Root / Root / LSPosed capabilities and background behaviour.
+- [HyperOS system entry](docs/HYPEROS_SYSTEM_ENTRY.md): power key and Circle to Search requirements.
+- [Terminal native components](docs/TERMINAL_NATIVE.md): PTY, PRoot and building the bundled sources.
+- [Engineering failure modes](docs/engineering-failure-modes.md): what preflight catches, why, and how to fix it.
+- [Decision model routing](docs/decision-model-routing.md), [semantic media search](docs/media-semantic-search.md), [third-party notices](docs/THIRD_PARTY_NOTICES.md).
+
+## Credits
+
+- [Eta](https://github.com/Mangi-11/Eta): the upstream project this repository is based on.
+- [y2485871697/Eta](https://github.com/y2485871697/Eta): reference repository; many practical features originate here.
+- [Number444/Eta](https://github.com/Number444/Eta): source of the Xiaomi Super Island implementation — focus-notification `param_v2` protocol, dual-channel expansion and on-device test documentation.
+- [liyunkkk/Eta](https://github.com/liyunkkk/Eta): source of the Dynamic Island thought stream — streaming preview of reasoning and output, semantic tool labels and breathing notification cards.
+- [NatumRagnag/Eta](https://github.com/NatumRagnag/Eta): source of the Xiaomi host bridge — HyperOS 4 UIAgent tool bridge, internal ToolsBridge and Vision / external agent services.
+- [yooma1/Eta666](https://github.com/yooma1/Eta666): source of the Mijia direct connection — mijia cloud client (OAuth2, device sync, property read/write, actions), MIoT spec parsing and Chinese voice matching ported unchanged; the settings UI was rewritten for this repo's M3 list layout.
+- [badnng/Hyper-pick-up-code](https://github.com/badnng/Hyper-pick-up-code): reference for pickup-code recognition, whose recognition and rule engine were ported (AGPL-3.0-only) — see [third-party notices](docs/THIRD_PARTY_NOTICES.md).
+- [Pi Coding Agent](https://github.com/earendil-works/pi): core reference for the Agent Runtime — Agent Loop, tool calling, steering and transcript state.
+- [dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype): proactive agent research prototype and origin of the dispatcher idea.
+- [TaiJi](https://github.com/zhushanwen321/tai-ji): AI agent desktop workspace; reference for the dispatcher session shape and mechanisms.
+- [OmniBot](https://github.com/omnimind-ai/OmniBot): an Android AI agent reference project.
+- [opencode](https://github.com/sst/opencode): terminal AI coding agent; protocol reference for remote access (second-generation wire format verified against its serve implementation).
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) / [sherpa-ncnn](https://github.com/k2-fsa/sherpa-ncnn): offline speech runtimes; Kotlin JNI bindings are bundled as-is (Apache-2.0) for local recognition, synthesis and VAD.
+- [OpenMinis](https://github.com/OpenMinis/OpenMinis): origin of the adapted built-in browser (GPL-3.0), with package and asset isolation, Linux guest path mapping, cookie offloading and user takeover.
+- [lzhhhhc/imagine](https://github.com/lzhhhhc/imagine): image generation protocol reference for reference-image and mask editing, size presets and the JSON editing protocol.
+- [st-chatu8](https://github.com/damoshen123/st-chatu8): SillyTavern plugin; design inspiration for the NovelAI workspace, with no source copied.
+- [libxposed API](https://github.com/libxposed/api): modern Xposed API.
+- [miuix](https://github.com/compose-miuix-ui/miuix): navigation and transition library only; UI components themselves are Material Design 3 Expressive.
+- [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer): Markdown rendering for messages and overlays.
+- [Zafiro](https://github.com/niki914/zafiro): style reference for user message bubbles.
+- [Material Design 3 Expressive](https://m3.material.io): the design language and visual reference.
+- [KernelSU](https://github.com/tiann/KernelSU): design reference for the appearance and theme sub-settings page.
+- vd-preview-gateway: a development-time local preview gateway (MIT, copyright AcidGr, see `tools/vd-preview-gateway/LICENSE`), not shipped in the APK.
+- And every open model that runs locally on phones — speech synthesis and recognition, embeddings and more — which lets EtaExpressive handle voice interaction, semantic search and local inference without a cloud.
 
 ## Community
-- Feedback: [GitHub Issues](https://github.com/alone06101/EtaExpressive/issues)
-- Source Code and Releases: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive)
+
+- Bugs and feedback: [GitHub Issues](https://github.com/alone06101/EtaExpressive/issues) with version, device and reproduction steps.
+- Feature ideas: open an issue describing the scenario and expected behaviour; it is picked up faster than a PR.
+- Source and releases: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive).
 
 ## License
-This project, like the upstream Eta, is open-sourced under [GPL-3.0](LICENSE). See [LICENSE](LICENSE) for details.
+
+Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICENSE). Upstream copyright belongs to [Mangi-11](https://github.com/Mangi-11).
