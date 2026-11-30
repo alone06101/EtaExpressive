@@ -157,7 +157,7 @@ Lineage: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive)
 - **MCP self-configuration and local Skill install**: see Context and extensions.
 - **Scenario presets**: seven built-in presets (default / concise / coding / life / research / rigorous / technical); the assistant editor applies the matching append instructions to the persona in one tap. They are plain JSON assets and can be added to.
 - **models.dev catalog**: a bundled models.dev snapshot seeds models for built-in providers when the official list is empty — context window, modalities, tool calling and reasoning flags — without overwriting a hand-maintained list.
-- **GitHub sign-in and terminal credential sync**: device-code sign-in writes credentials into the Linux environment (`~/.git-credentials`, the `.gitconfig` credential helper and `gh hosts.yml`) so `git` and `gh` work in the terminal; the account page can revoke it at any time.
+- **GitHub sign-in and terminal credential sync**: device-code sign-in writes credentials into the Linux environment (`~/.git-credentials`, the `.gitconfig` credential helper and `gh hosts.yml`) so `git` and `gh` work in the terminal; the entry lives under Settings → Context extensions and the account page can revoke it at any time.
 - **Per-conversation memory pin**: the memory context is cached per conversation (revision + window) and reused while nothing external changed it, so rebuilding the system prefix no longer throws away a long session's cache. It also keeps the built-in system prompt byte-stable.
 
 **Interaction and rendering**
