@@ -114,7 +114,26 @@ agent_compress_reasoning_effort_json : "provider|deepseek-flash" : off
 - 单元测试要覆盖「写进去能不能读回来」——只测纯函数收窄会漏掉这类断链；
 - 诊断日志不要只在「值非默认」时打印：最需要的一次恰好是读回默认值（第一版日志就是这样把自己过滤掉的）。
 
-## 10. 提交前自检清单
+## 10. 看起来像渲染问题，其实是组装问题
+
+**背景**：给消息里的块公式接原生排版（RaTeX），连续六版才真正跑通，其中四次是我自己引入的。
+
+| 版 | 我以为 | 实际是 |
+|---|---|---|
+| 1 | 正则写错 | 加在了死代码路径：解析层已把块公式转成 isMath 代码块，MarkdownText 根本收不到 |
+| 2 | 找不到公式 | 入口错，应该在 MarkdownCodeBlock |
+| 3-4 | 尺寸或约束算错 | RaTeXView.onMeasure 恒返回 0，clipToBounds 与 heightIn 都无效 |
+| 5 | — | 换 RaTeXSpan + TextView，渲染成功但与代码块重叠 |
+| 6 | — | 代码块与预览是 Box 作用域里的并列语句，画在了同一位置 |
+
+**教训**：
+
+- 改渲染前先问「这个分支真的会被走到吗」，用 grep 确认调用点：本次那个正则在被解析层接管后就是死代码。
+- 第三方 View 包进 Compose 前先看它是否依赖外部给尺寸；onMeasure 返回 0 的组件不适合 AndroidView。
+- 库有多个 API 时读源码确认语义（RaTeXSpan 是 ReplacementSpan，必须挂到占位字符上，且 create 是 suspend）。
+- 同一个 Composable 里并列写两个 UI 块，先确认父级是 Column 还是 Box：Box 会叠放。
+
+## 11. 提交前自检清单
 
 1. `python3 tools/preflight.py`
 2. 改 DAO：确认注解与声明相邻
