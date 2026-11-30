@@ -10,6 +10,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.viewinterop.AndroidView
 import io.ratex.RaTeXSpan
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 
 /**
  * 用 RaTeX（纯 Rust 的 KaTeX 兼容引擎）渲染一段公式。
@@ -31,8 +33,9 @@ internal fun RaTeXMath(
     val context = LocalContext.current
     val density = LocalDensity.current
     val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } }
-    val span = remember(latex, fontSizePx) {
-        runCatching { RaTeXSpan.create(context, latex, fontSizePx) }
+    // RaTeXSpan.create 是 suspend 函数：必须在本协程里渲染，不能写在 remember 里。
+    val span by produceState<CharSequence?>(initialValue = null, latex, fontSizePx) {
+        value = runCatching { RaTeXSpan.create(context, latex, fontSizePx) }
             .onFailure { onError?.invoke(it.message.orEmpty()) }
             .getOrNull()
     }
