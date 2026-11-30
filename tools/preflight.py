@@ -8,12 +8,17 @@
 #  2. 缺 import：新增代码引用跨包符号时凭记忆写，编译期才报 Unresolved reference。
 #  3. @Query 的 :param 与函数参数不一致。
 #  4. 三语文案 key 不一致。
+#  5. 改了 versionName 但 README 没跟着改：用户点进来看到的还是上一版的
+#     版本号与说明，发版包名对不上文档。
 #
 # 只做静态文本检查，不需要 Android SDK。
 
 import glob
 import io
+import json
+import os
 import re
+import subprocess
 import sys
 
 DAO_ANNOTATIONS = ('@Query', '@Insert', '@Update', '@Delete', '@Upsert', '@RawQuery')
@@ -255,6 +260,173 @@ def check_strings_locales():
             problems.append(name + ' 多出 ' + str(len(only_locale)) + ' 个 key，例如：' + ', '.join(sorted(only_locale)[:5]))
 
 
+GRADLE_FILE = 'app/build.gradle.kts'
+README_FILE = 'README.md'
+README_COMPANION = 'README_EN.md'
+# 与 auto-release.yml 里解析版本号的正则同源：versionName = "1.2.3"
+VERSION_NAME_PATTERN = re.compile(r'^\s*versionName\s*=\s*"([^"]+)"', re.MULTILINE)
+
+
+def _git(*args):
+    """执行一条 git 子命令；git 不可用或命令失败时返回 None。"""
+    try:
+        result = subprocess.run(
+            ('git',) + args,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+        )
+    except OSError:
+        return None
+    if result.returncode != 0:
+        return None
+    return result.stdout.decode('utf-8', 'replace')
+
+
+def _version_name_in(text):
+    match = VERSION_NAME_PATTERN.search(text or '')
+    return match.group(1) if match else ''
+
+
+def _compare_base():
+    """
+    选出「和谁比」的基准提交，返回 (人类可读标签, git 可用的 rev)。
+
+    优先级：PREFLIGHT_BASE_REF 显式指定 > GitHub Actions 事件 > 本地 HEAD。
+
+    - push 事件取 before：那就是本次推送前的上一版提交，发版提交与它比正好
+      能看出 versionName 与 README 有没有一起动。
+    - PR 事件取 base.sha：PR 里改版本号也要带上 README。
+    - 本地开发没有事件，退回 HEAD：未提交的 versionName 改动比的是 HEAD 里的旧值。
+    浅克隆拿不到 before 时由调用方降级为 warning，不误伤 CI。
+    """
+    explicit = os.environ.get('PREFLIGHT_BASE_REF', '').strip()
+    if explicit:
+        return ('PREFLIGHT_BASE_REF=' + explicit, explicit)
+
+    event_path = os.environ.get('GITHUB_EVENT_PATH', '').strip()
+    event_name = os.environ.get('GITHUB_EVENT_NAME', '').strip()
+    if event_path and os.path.exists(event_path):
+        try:
+            event = json.loads(read(event_path))
+        except (OSError, ValueError):
+            event = {}
+        if not isinstance(event, dict):
+            event = {}
+        before = str(event.get('before') or '').strip()
+        if event_name == 'push' and before and set(before) != {'0'}:
+            return ('推送前提交 ' + before[:12], before)
+        pull_request = event.get('pull_request')
+        if isinstance(pull_request, dict):
+            base = pull_request.get('base')
+            if isinstance(base, dict):
+                base_sha = str(base.get('sha') or '').strip()
+                if base_sha:
+                    return ('PR 基线 ' + base_sha[:12], base_sha)
+
+    base_ref = os.environ.get('GITHUB_BASE_REF', '').strip()
+    if base_ref:
+        for candidate in ('origin/' + base_ref, base_ref):
+            if _git('rev-parse', '-q', '--verify', candidate + '^{commit}') is not None:
+                return ('GITHUB_BASE_REF=' + candidate, candidate)
+
+    return ('HEAD', 'HEAD')
+
+
+def _changed_paths(base_rev, path):
+    """
+    返回 path 相对 base_rev 的改动路径集合（含未提交改动与未跟踪的新文件）。
+
+    git diff 只看已跟踪文件，README 被删了重建或首次新增时只有 git status
+    能看到，两种形态一起收，避免「明明改了却查不到」。
+    """
+    diff = _git('diff', '--name-only', base_rev, '--', path)
+    if diff is None:
+        return None
+    changed = set(item.strip() for item in diff.split(chr(10)) if item.strip())
+    status = _git('status', '--porcelain', '--', path)
+    if status:
+        for line in status.split(chr(10)):
+            if not line.strip():
+                continue
+            name = line[3:].strip()
+            if ' -> ' in name:
+                name = name.split(' -> ', 1)[1].strip()
+            if name:
+                changed.add(name)
+    return changed
+
+
+def _has_substantive_edit(base_rev):
+    """README 的改动里是否有非空行增删；只调空行等于没写说明。"""
+    diff = _git('diff', '-U0', base_rev, '--', README_FILE)
+    if diff is None:
+        return False
+    for line in diff.split(chr(10)):
+        if not line or line[0] not in ('+', '-'):
+            continue
+        if line.startswith('+++') or line.startswith('---'):
+            continue
+        if line[1:].strip():
+            return True
+    return False
+
+
+def check_readme_follows_version_bump():
+    """
+    versionName 变了就必须同时改 README。
+
+    为什么要这条：README 的版本号、功能说明和下载按钮说明是发版后用户唯一
+    会读的东西；改了 versionName 只发 APK，文档会停在上一版，用户以为装的是
+    旧包。规则只约束「变没变」，不改版本号的普通提交不受影响。
+    """
+    try:
+        current_text = read(GRADLE_FILE)
+    except OSError:
+        warnings.append('缺少 ' + GRADLE_FILE + '，跳过 versionName 与 README 联动检查')
+        return
+    current_version = _version_name_in(current_text)
+    if not current_version:
+        warnings.append(GRADLE_FILE + ' 里没找到 versionName，跳过 versionName 与 README 联动检查')
+        return
+
+    base_label, base_rev = _compare_base()
+    base_text = _git('show', base_rev + ':' + GRADLE_FILE)
+    if base_text is None:
+        # 拿不到旧值就判断不了「变没变」，浅克隆下按 warning 处理，不误伤发版。
+        warnings.append(
+            '读不到 ' + base_label + ' 里的 ' + GRADLE_FILE
+            + '（浅克隆或基准提交不可达），跳过 versionName 与 README 联动检查；'
+            + 'CI 需要 checkout 时加 fetch-depth: 0')
+        return
+    base_version = _version_name_in(base_text)
+    if not base_version or base_version == current_version:
+        return
+
+    touched = _changed_paths(base_rev, README_FILE)
+    if touched is None:
+        warnings.append('无法对比 ' + base_label + ' 与工作区的 ' + README_FILE
+                        + '，跳过 versionName 与 README 联动检查')
+        return
+    if README_FILE not in touched:
+        problems.append(
+            'versionName 从 ' + base_version + ' 变成 ' + current_version
+            + '，但 ' + README_FILE + ' 没有同时改动。发版提交必须带上 README 改动'
+            + '（版本号、本次更新说明或下载说明），否则用户读到的是上一版文档。')
+        return
+    if not os.path.exists(README_FILE):
+        problems.append(README_FILE + ' 在改动 versionName（' + base_version + ' → '
+                        + current_version + '）的同时被删除，README 必须保留并更新说明')
+        return
+    if not _has_substantive_edit(base_rev):
+        problems.append(
+            'versionName 从 ' + base_version + ' 变成 ' + current_version
+            + '，但 ' + README_FILE + ' 只有空行或空白改动，等同于没写更新说明。')
+        return
+
+    if os.path.exists(README_COMPANION) and README_COMPANION not in touched:
+        warnings.append(README_COMPANION + ' 没跟着改，双语 README 的内容会不一致')
+
+
 def check_icon_imports(path):
     """
     用到的 Icons.Rounded.X 必须已 import。
@@ -308,6 +480,7 @@ def main():
         check_known_symbol_usage(path)
         check_loading_indicator_wrappers(path)
     check_strings_locales()
+    check_readme_follows_version_bump()
 
     for item in warnings:
         print('warning: ' + item)

@@ -45,6 +45,8 @@ gh secret set ETA_RELEASE_KEY_PASSWORD
 ## 发版步骤
 
 正式发布前先更新 `versionCode` 和 `versionName`，再创建与 `versionName` 一致的标签。
+改 `versionName` 的这次提交必须同时带上 README 改动（版本号、本次更新说明或下载说明），
+`tools/preflight.py` 的静态预检会拦住只改版本号、不动 README 的发版提交。
 工作流会校验标签与构建产物的 `versionName` 是否一致，不一致直接失败。
 
 `versionCode` 规则是 `yyyyMMdd + 当日两位序号`（见 `app/build.gradle.kts`），发版时随 `versionName` 一起手动递增。
