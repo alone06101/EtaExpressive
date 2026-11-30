@@ -34,6 +34,7 @@ import io.github.mangi.eta.agent.skill.SkillIndexEntry
 import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.data.model.AssistantPrompt
+import io.github.mangi.eta.data.model.PromptPresets
 import io.github.mangi.eta.data.repository.AgentMemoryRepository
 import io.github.mangi.eta.data.repository.AgentMemoryStore
 import io.github.mangi.eta.data.repository.AssistantRepository
@@ -55,7 +56,10 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text as M3Text
 
@@ -90,6 +94,7 @@ internal fun AssistantEditScreen(
     var installedSkills by remember(assistantId) { mutableStateOf<List<SkillIndexEntry>>(emptyList()) }
     var cropBitmap by remember { mutableStateOf<Bitmap?>(null) }
     var saving by remember { mutableStateOf(false) }
+    var showPresetPicker by remember { mutableStateOf(false) }
     val avatarBitmap = rememberAssistantAvatarBitmap(assistantId, avatarFileName)
     val memoryBytes = remember(memoryDraft) { memoryDraft.toByteArray(Charsets.UTF_8).size }
     val memoryOverLimit = memoryBytes > AgentMemoryStore.MAX_FILE_BYTES
@@ -202,6 +207,41 @@ internal fun AssistantEditScreen(
         }
     }
 
+    if (showPresetPicker) {
+        val presets = remember { PromptPresets.load(context) }
+        AlertDialog(
+            onDismissRequest = { showPresetPicker = false },
+            title = { M3Text(text = "场景预设") },
+            text = {
+                Column {
+                    presets.forEach { preset ->
+                        TextButton(
+                            onClick = {
+                                prompt = preset.appliedTo(original.copy(prompt = prompt)).prompt
+                                showPresetPicker = false
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth()) {
+                                M3Text(text = preset.name, style = MaterialTheme.typography.bodyLarge)
+                                if (preset.description.isNotBlank()) {
+                                    M3Text(
+                                        text = preset.description,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showPresetPicker = false }) { M3Text(text = "取消") }
+            },
+        )
+    }
+
     val saveEnabled = dirty && !saving && !memoryOverLimit
     EtaScaffoldPage(
         title = stringResource(R.string.assistant_edit_title),
@@ -278,6 +318,30 @@ internal fun AssistantEditScreen(
                         onCheckedChange = { followProviderPrompt = it },
                         enabled = !saving,
                     )
+                }
+                item {
+                    EtaSegmentedItemContainer {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().clickable { showPresetPicker = true }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                M3Text(text = "场景预设", style = MaterialTheme.typography.bodyLarge)
+                                M3Text(
+                                    text = "编码 / 生活 / 研究 / 严谨……把对应追加指令套进人格",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            M3Text(
+                                text = "选择",
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MaterialTheme.colorScheme.primary,
+                            )
+                        }
+                    }
                 }
                 item(surface = false) {
                     AssistantField(
