@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import android.text.Spannable
 import android.text.SpannableStringBuilder
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 
 /**
  * 用 RaTeX（纯 Rust 的 KaTeX 兼容引擎）渲染一段公式。
@@ -30,6 +32,8 @@ internal fun RaTeXMath(
     latex: String,
     fontSize: TextUnit,
     modifier: Modifier = Modifier,
+    color: Color = Color.Unspecified,
+    displayMode: Boolean = true,
     onError: ((String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
@@ -39,9 +43,16 @@ internal fun RaTeXMath(
     val fontSizePx = remember(fontSize, density) { with(density) { fontSize.toPx() } / 2f }
     // RaTeXSpan 是 ReplacementSpan（不是 CharSequence），必须挂在一个占位字符上，
     // 由 TextView 在绘制时替换成公式位图；create 又是 suspend，只能在协程里渲染。
-    val span by produceState<CharSequence?>(initialValue = null, latex, fontSizePx) {
+    val span by produceState<CharSequence?>(initialValue = null, latex, fontSizePx, color, displayMode) {
+        val argb = color.takeIf { it != Color.Unspecified }?.toArgb()
         value = runCatching {
-            val rendered = RaTeXSpan.create(context, latex, fontSizePx)
+            // color 跟随主题（暗色模式不会出现黑公式）；displayMode 让块公式按
+            // 独立成行渲染，分式的上下结构才不会挤在一起。
+            val rendered = if (argb != null) {
+                RaTeXSpan.create(context, latex, fontSizePx, color = argb, displayMode = displayMode)
+            } else {
+                RaTeXSpan.create(context, latex, fontSizePx, displayMode = displayMode)
+            }
             SpannableStringBuilder(ZERO_WIDTH).apply {
                 setSpan(rendered, 0, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
             }

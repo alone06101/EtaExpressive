@@ -319,6 +319,9 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                     latex = mathLatex,
                     fontSize = BlockMathFallbackSize,
                     modifier = Modifier.wrapContentWidth(),
+                    // 跟随正文颜色：暗色主题下不会出现一块黑公式。
+                    color = style.body.color,
+                    displayMode = true,
                 )
             }
         }
