@@ -101,10 +101,15 @@ internal object RemoteModelFetcher {
 
     internal fun parseCodexModels(body: String): List<Model> = CodexModelCatalog.parse(modelArray(body, "models"))
 
-    internal fun parseGrokModels(body: String, onUnsupportedProtocols: (Int) -> Unit = {}): List<Model> =
+    internal fun parseGrokModels(
+        body: String,
+        allowedBackends: Set<String> = setOf(GrokModelCatalog.CHAT_COMPLETIONS_BACKEND),
+        onUnsupportedProtocols: (Int) -> Unit = {},
+    ): List<Model> =
         GrokModelCatalog.parse(
             entries = modelArray(body, "data"),
             decode = { requireNotNull(it.toModel(defaultOwnedBy = "xai")) },
+            allowedBackends = allowedBackends,
             onUnsupportedProtocols = onUnsupportedProtocols,
         )
 
@@ -155,10 +160,20 @@ internal object RemoteModelFetcher {
         val body = executeJson(request, provider, controller, client, credentials)
         return when (profile) {
             ProviderConnectionProfile.OPENAI_CODEX -> parseCodexModels(body)
-            ProviderConnectionProfile.XAI_GROK -> parseGrokModels(body) { count ->
+            ProviderConnectionProfile.XAI_GROK -> parseGrokModels(body, grokAllowedBackends(provider)) { count ->
                 AndroidAgentLogger.info("Provider catalog skipped unsupported protocols: count=$count")
             }
             else -> OfficialModelCatalog.enrich(provider, parseOpenAiModels(body))
+        }
+    }
+
+    /** 订阅连接用什么协议，就允许目录声明什么协议：Responses 连接不该被 chat_completions 的判定挡住。 */
+    private fun grokAllowedBackends(provider: ProviderSetting): Set<String> {
+        val mode = (provider as? io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting)?.endpointMode
+        return if (mode == io.github.mangi.eta.data.model.OpenAiEndpointMode.RESPONSES) {
+            GrokModelCatalog.RESPONSES_BACKENDS
+        } else {
+            setOf(GrokModelCatalog.CHAT_COMPLETIONS_BACKEND)
         }
     }
 
