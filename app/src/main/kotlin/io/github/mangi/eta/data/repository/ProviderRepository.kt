@@ -291,6 +291,29 @@ internal object ProviderRepository {
         )
     }
 
+    /**
+     * 把 models.dev 目录里「本地还没有」的模型补进该服务商。
+     *
+     * 与 [seedOfficialModelsIfEmpty] 的区别：那个只在列表为空时播种，用户删掉的模型不会
+     * 自己回来；这个是显式动作（模型页的「从目录补全」），按 modelId 去重，只增不改，
+     * 已有模型的名字、窗口覆盖与开关都原样保留。
+     */
+    suspend fun mergeCatalogModels(providerId: String): Int = mutationMutex.withLock {
+        val provider = providerById(providerId) ?: return@withLock 0
+        val existingIds = provider.models.map { it.modelId.trim().lowercase() }.toSet()
+        val candidates = ModelsDevCatalog.modelsForProvider(context(), provider)
+            .filter { it.modelId.trim().lowercase() !in existingIds }
+        if (candidates.isEmpty()) return@withLock 0
+        val base = provider.models
+        val merged = base + candidates.mapIndexed { index, model ->
+            model.copy(sortOrder = base.size + index)
+        }
+        // updateProvider 内部会再取一次 mutationMutex，而 Mutex 不可重入：这里已持锁，
+        // 必须走不取锁的 replaceModels，否则第一次点「补全」就死锁。
+        replaceModels(providerId, merged)
+        candidates.size
+    }
+
     private fun seedOfficialModelsIfEmpty(provider: ProviderSetting): ProviderSetting {
         if (provider.models.isNotEmpty() || ProviderAuthModes.isOAuth(provider.authMode)) return provider
         val seededModels = OfficialModelCatalog.modelsForProvider(provider)

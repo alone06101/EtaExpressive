@@ -60,6 +60,7 @@ import io.github.mangi.eta.data.model.ProviderAuthModes
 import io.github.mangi.eta.data.model.ProviderSourceTypes
 import io.github.mangi.eta.data.provider.ReasoningCapabilityResolver
 import io.github.mangi.eta.data.repository.ModelRepository
+import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RemoteModelFetcher
 import io.github.mangi.eta.data.model.SpeechSynthesisModels
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
@@ -192,6 +193,7 @@ internal fun ProviderModelsTab(
                             scope.launch {
                                 isFetching = true
                                 message = null
+                                var skippedProtocols = 0
                                 try {
                                     val fetchedCatalog = RemoteModelFetcher.fetchCatalog(provider).getOrElse { throwable ->
                                         message = context.getString(
@@ -200,6 +202,7 @@ internal fun ProviderModelsTab(
                                         )
                                         return@launch
                                     }
+                                    skippedProtocols = fetchedCatalog.skippedProtocols
                                     if (ProviderAuthModes.isOAuth(provider.authMode)) {
                                         val syncResult = ModelRepository.syncRemoteCatalog(fetchedCatalog)
                                         if (syncResult.applied) {
@@ -259,10 +262,47 @@ internal fun ProviderModelsTab(
                                     )
                                 } finally {
                                     isFetching = false
+                                    if (skippedProtocols > 0) {
+                                        message = listOfNotNull(
+                                            message,
+                                            "另有 " + skippedProtocols + " 个模型声明的协议与当前连接不一致，已跳过；" +
+                                                "如需导入，请把该服务商的 OpenAI 端点模式切到对应协议后再拉取。",
+                                        ).joinToString("\n")
+                                    }
                                 }
                             }
                         },
                     )
+                    }
+
+                    item {
+                        ProviderClickableRow(
+                            title = "从 models.dev 补全",
+                            summary = "把目录里本地还没有的模型补进来，只增不改，已有配置保留。",
+                            enabled = !isFetching && !isMutatingModel,
+                            showChevron = false,
+                            leading = {
+                                Icon(imageVector = Icons.Rounded.CloudDownload, contentDescription = null)
+                            },
+                            onClick = {
+                                scope.launch {
+                                    isFetching = true
+                                    message = null
+                                    try {
+                                        val added = ProviderRepository.mergeCatalogModels(provider.id)
+                                        message = if (added > 0) {
+                                            "已从 models.dev 补全 " + added + " 个模型。"
+                                        } else {
+                                            "目录里没有可补全的模型。"
+                                        }
+                                    } catch (throwable: Throwable) {
+                                        message = throwable.message ?: "补全失败"
+                                    } finally {
+                                        isFetching = false
+                                    }
+                                }
+                            },
+                        )
                     }
 
                     item {

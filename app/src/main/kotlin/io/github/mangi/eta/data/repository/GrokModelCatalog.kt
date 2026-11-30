@@ -13,24 +13,32 @@ import kotlinx.serialization.json.intOrNull
 
 /** Grok 目录中的展示标识、推理标识和协议声明独立于通用 OpenAI 模型目录。 */
 internal object GrokModelCatalog {
+    const val CHAT_COMPLETIONS_BACKEND = "chat_completions"
+
+    /** Responses 连接的目录可能声明这些值；只要目录用的是我们正在跑的协议就允许导入。 */
+    val RESPONSES_BACKENDS: Set<String> = setOf("responses", "openai_responses", CHAT_COMPLETIONS_BACKEND)
     fun parse(
         entries: JsonArray,
         decode: (JsonObject) -> Model,
+        allowedBackends: Set<String> = setOf(CHAT_COMPLETIONS_BACKEND),
         onUnsupportedProtocols: (Int) -> Unit = {},
     ): List<Model> {
         var unsupported = 0
         var visible = 0
+        val declaredBackends = linkedSetOf<String>()
         val models = entries.mapIndexedNotNull { index, element ->
             val item = element.jsonObjectOrNull() ?: error("Grok 模型目录包含无效模型项")
             val meta = item["_meta"]?.jsonObjectOrNull()
             if ((item.boolean("hidden") ?: meta?.boolean("hidden")) == true) return@mapIndexedNotNull null
             visible++
             val backend = item["apiBackend"] ?: item["api_backend"]
-            if (backend != null && backend != JsonNull &&
-                (backend as? JsonPrimitive)?.takeIf { it.isString }?.content != "chat_completions"
-            ) {
-                unsupported++
-                return@mapIndexedNotNull null
+            if (backend != null && backend != JsonNull) {
+                val declared = (backend as? JsonPrimitive)?.takeIf { it.isString }?.content
+                if (declared == null || declared !in allowedBackends) {
+                    unsupported++
+                    declaredBackends += declared ?: "unknown"
+                    return@mapIndexedNotNull null
+                }
             }
             val id = item.nonBlankString("model", "modelId", "id")
                 ?: meta?.nonBlankString("model", "modelId")
@@ -49,7 +57,10 @@ internal object GrokModelCatalog {
         }
         if (unsupported > 0) onUnsupportedProtocols(unsupported)
         require(visible == 0 || unsupported != visible) {
-            "当前订阅连接不使用目录指定的模型协议，无法导入这些模型"
+            "当前订阅连接不使用目录指定的模型协议（目录声明：" +
+                declaredBackends.joinToString(" / ") +
+                "；当前连接允许：" + allowedBackends.joinToString(" / ") +
+                "），无法导入这些模型"
         }
         return models
     }

@@ -33,6 +33,7 @@ internal object ModelsDevCatalog {
         ProviderSourceTypes.SILICONFLOW -> "siliconflow"
         ProviderSourceTypes.OPENROUTER -> "openrouter"
         ProviderSourceTypes.BAILIAN -> "alibaba"
+        ProviderSourceTypes.MIMO -> "xiaomi"
         else -> null
     }
 
