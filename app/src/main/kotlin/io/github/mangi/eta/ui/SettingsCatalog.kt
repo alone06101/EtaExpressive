@@ -72,6 +72,7 @@ internal object SettingsKeys {
     const val AUXILIARY_VISION = "auxiliary_vision"
     const val TITLE_MODEL = "title_model"
     const val ERROR_RECONNECT = "error_reconnect"
+    const val GITHUB_ACCOUNT = "github_account"
     const val WEB_TOOLS_SETTINGS = "web_tools_settings"
     const val MIJIA_SETTINGS = "mijia_settings"
     const val THINKING_DEFAULT = "thinking_default"
@@ -255,6 +256,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = Icons.Rounded.AutoAwesome,
                 group = groupModelFeatures,
                 destination = SettingsDestination.Route(AppRoute.TitleModel),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.GITHUB_ACCOUNT,
+                title = "GitHub 账号",
+                summary = null,
+                keywords = "github git gh 令牌 token 登录 同步 终端",
+                icon = Icons.Rounded.Hub,
+                group = groupContextExtensions,
+                destination = SettingsDestination.Route(AppRoute.GitHubAccount),
             ),
         )
         add(

@@ -29,6 +29,7 @@ private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.SystemEnhance::class,
     AppRoute.Settings::class,
     AppRoute.SettingsDetailEmpty::class,
+    AppRoute.GitHubAccount::class,
     AppRoute.SettingsSearch::class,
     AppRoute.SystemTakeover::class,
     AppRoute.About::class,

@@ -294,6 +294,7 @@ internal object ProviderRepository {
     private fun seedOfficialModelsIfEmpty(provider: ProviderSetting): ProviderSetting {
         if (provider.models.isNotEmpty() || ProviderAuthModes.isOAuth(provider.authMode)) return provider
         val seededModels = OfficialModelCatalog.modelsForProvider(provider)
+            .ifEmpty { ModelsDevCatalog.modelsForProvider(context(), provider) }
         return if (seededModels.isEmpty()) provider else provider.withModels(seededModels)
     }
 

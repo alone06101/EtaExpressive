@@ -96,6 +96,7 @@ import io.github.mangi.eta.ui.components.LocalShellTopBarInset
 import io.github.mangi.eta.ui.screens.virtualdisplay.VirtualDisplayScreen
 import io.github.mangi.eta.ui.HapticsSettingsScreen
 import io.github.mangi.eta.ui.ErrorReconnectSettingsScreen
+import io.github.mangi.eta.ui.GitHubAccountSettingsScreen
 import io.github.mangi.eta.ui.LiveActivitySettingsScreen
 import io.github.mangi.eta.ui.ContextCompressionSettingsScreen
 import io.github.mangi.eta.ui.DecisionModelSettingsScreen
@@ -1843,6 +1844,9 @@ fun AgentAppRoot(
             }
             entry<AppRoute.ErrorReconnectSettings>(swipeDismiss = navSwipeDismiss) {
                 ErrorReconnectSettingsScreen(onBack = ::popRoute)
+            }
+            entry<AppRoute.GitHubAccount>(swipeDismiss = navSwipeDismiss) {
+                GitHubAccountSettingsScreen(onBack = ::popRoute)
             }
             entry<AppRoute.LiveActivitySettings>(swipeDismiss = navSwipeDismiss) {
                 LiveActivitySettingsScreen(onBack = ::popRoute)

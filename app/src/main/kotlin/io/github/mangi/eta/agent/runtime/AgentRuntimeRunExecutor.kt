@@ -173,7 +173,7 @@ internal class AgentRuntimeRunExecutor(
             // 调度工具是调度台身份的专属能力：闸门在身份，不在全局开关。
             val dispatchEnabled = assistant.id == io.github.mangi.eta.data.model.AssistantPrompt.DISPATCHER_ID
             val memoryContext = if (memoryEnabled) runCatching {
-                AgentMemoryContextBuilder.build(AgentMemoryRepository.snapshot(assistant.id), request.config.contextWindow)
+                io.github.mangi.eta.agent.memory.ConversationMemoryPins.contextFor(request.effectiveModelSessionId, AgentMemoryRepository.snapshot(assistant.id), request.config.contextWindow)
             }.getOrElse { throwable ->
                 AndroidAgentLogger.warnThrottled("agent_memory_context_failed") { "Agent memory context unavailable: type=${throwable.safeLogType()}" }
                 AgentMemoryContextBuilder.empty(request.config.contextWindow)
@@ -852,7 +852,7 @@ internal class AgentRuntimeRunExecutor(
                 memoryContextProvider = {
                     val current = requireNotNull(AssistantRepository.currentProfile(assistant.id)) { "任务所属助手已删除" }
                     if (!AgentMemoryRepository.isEnabled(current.id)) AgentMemoryContext.DISABLED
-                    else runCatching { AgentMemoryContextBuilder.build(AgentMemoryRepository.snapshot(current.id), request.config.contextWindow) }
+                    else runCatching { io.github.mangi.eta.agent.memory.ConversationMemoryPins.contextFor(current.id, AgentMemoryRepository.snapshot(current.id), request.config.contextWindow) }
                         .getOrElse { AgentMemoryContextBuilder.empty(request.config.contextWindow) }
                 },
                 additionalTools = mcpTools,
