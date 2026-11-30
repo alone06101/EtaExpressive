@@ -13,6 +13,8 @@ internal class RemoteModelCatalog(
     val models: List<Model>,
     val connection: ProviderSetting,
     val accountBinding: ProviderCredentialBinding?,
+    /** 目录里声明了别的协议、这次没导入的模型数量；0 表示没有丢弃。 */
+    val skippedProtocols: Int = 0,
 ) {
     fun matches(provider: ProviderSetting): Boolean =
         connection.id == provider.id && connection.authMode == provider.authMode &&

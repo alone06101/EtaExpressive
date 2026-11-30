@@ -192,6 +192,7 @@ internal fun ProviderModelsTab(
                             scope.launch {
                                 isFetching = true
                                 message = null
+                                var skippedProtocols = 0
                                 try {
                                     val fetchedCatalog = RemoteModelFetcher.fetchCatalog(provider).getOrElse { throwable ->
                                         message = context.getString(
@@ -200,6 +201,7 @@ internal fun ProviderModelsTab(
                                         )
                                         return@launch
                                     }
+                                    skippedProtocols = fetchedCatalog.skippedProtocols
                                     if (ProviderAuthModes.isOAuth(provider.authMode)) {
                                         val syncResult = ModelRepository.syncRemoteCatalog(fetchedCatalog)
                                         if (syncResult.applied) {
@@ -259,6 +261,13 @@ internal fun ProviderModelsTab(
                                     )
                                 } finally {
                                     isFetching = false
+                                    if (skippedProtocols > 0) {
+                                        message = listOfNotNull(
+                                            message,
+                                            "另有 " + skippedProtocols + " 个模型声明的协议与当前连接不一致，已跳过；" +
+                                                "如需导入，请把该服务商的 OpenAI 端点模式切到对应协议后再拉取。",
+                                        ).joinToString("\n")
+                                    }
                                 }
                             }
                         },

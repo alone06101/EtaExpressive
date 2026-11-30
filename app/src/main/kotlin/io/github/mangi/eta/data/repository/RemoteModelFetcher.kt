@@ -59,17 +59,20 @@ internal object RemoteModelFetcher {
                 controller.throwIfCancelled()
                 val profile = ProviderConnectionProfile.forAuthMode(provider.authMode)
                 val binding = profile?.let { credentials.binding(provider.id, provider.authMode) }
+                var skippedProtocols = 0
                 val fetched = if (profile == null && provider is AnthropicProviderSetting) {
                     fetchAnthropic(provider, controller, client, credentials)
                 } else {
-                    fetchOpenAiCompatible(provider, controller, client, credentials)
+                    fetchOpenAiCompatible(provider, controller, client, credentials) { skipped ->
+                        skippedProtocols = skipped
+                    }
                 }
                 val models = if (profile == ProviderConnectionProfile.OPENAI_CODEX) fetched else fetched.filter(::isChatCapableModel)
                 controller.throwIfCancelled()
                 if (binding != null && !credentials.isCurrent(binding)) {
                     throw ProviderAuthException("oauth_session_changed", "登录账号已变更，请重新拉取模型")
                 }
-                continuation.resume(Result.success(RemoteModelCatalog(models, provider, binding)))
+                continuation.resume(Result.success(RemoteModelCatalog(models, provider, binding, skippedProtocols)))
             } catch (cancelled: CancellationException) {
                 continuation.cancel(cancelled)
             } catch (cancelled: AgentRunCancelledException) {
@@ -120,16 +123,23 @@ internal object RemoteModelFetcher {
         }
 
     private fun modelArray(body: String, field: String): JsonArray {
-        val root = try {
-            json.parseToJsonElement(body).jsonObjectOrNull()
+        val parsed = try {
+            json.parseToJsonElement(body)
         } catch (_: SerializationException) {
             error("服务商模型目录不是有效的 JSON")
         }
-            ?: error("服务商模型目录格式无效")
-        require(root["error"] == null || root["error"] == JsonNull) {
-            "服务商返回了模型目录错误"
+        val root = parsed.jsonObjectOrNull()
+        if (root != null) {
+            require(root["error"] == null || root["error"] == JsonNull) {
+                "服务商返回了模型目录错误"
+            }
         }
-        return root[field]?.jsonArrayOrNull() ?: error("服务商模型目录缺少 $field 列表")
+        // 容器字段各家用得不一样：OpenAI 是 data，Codex 是 models，也有中转直接返回数组。
+        return root?.get(field)?.jsonArrayOrNull()
+            ?: root?.get("data")?.jsonArrayOrNull()
+            ?: root?.get("models")?.jsonArrayOrNull()
+            ?: parsed.jsonArrayOrNull()
+            ?: error("服务商模型目录缺少 $field 列表")
     }
 
     private fun fetchOpenAiCompatible(
@@ -137,6 +147,7 @@ internal object RemoteModelFetcher {
         controller: AgentRunController,
         client: OkHttpClient,
         credentials: Credentials,
+        onSkippedProtocols: (Int) -> Unit = {},
     ): List<Model> {
         val profile = ProviderConnectionProfile.forAuthMode(provider.authMode)
         val baseUrl = profile?.baseUrl ?: provider.baseUrl
@@ -162,6 +173,7 @@ internal object RemoteModelFetcher {
             ProviderConnectionProfile.OPENAI_CODEX -> parseCodexModels(body)
             ProviderConnectionProfile.XAI_GROK -> parseGrokModels(body, grokAllowedBackends(provider)) { count ->
                 AndroidAgentLogger.info("Provider catalog skipped unsupported protocols: count=$count")
+                onSkippedProtocols(count)
             }
             else -> OfficialModelCatalog.enrich(provider, parseOpenAiModels(body))
         }
