@@ -152,6 +152,8 @@ Lineage: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive)
 - **Token-saving tool profiles**: narrow local tools per task (all / chat only / code troubleshooting / phone operations), remembered per provider and model, narrowing only — tools the user disabled cannot be re-enabled by a profile.
 - **Long tool output as archived recall**: results over 8192 characters keep head 8000 / tail 2000, the full text goes into the compaction archive, and the prompt hands back a `context-checkpoint` reference for `read_compacted_history` instead of re-running shell or grep.
 - **MCP no longer truncates silently**: tool cap 128 → 512, page size 8 → 24 and a 512KB directory budget; over-limit results say they may be incomplete, and a non-advancing cursor stops immediately.
+- **Dangling tool declarations no longer lock a long session**: when a tool is killed mid-run, the assistant's call declarations never receive results, so upstream rejects every later request as invalid ("reconnect failed") and the compaction cut points disappear for good. Before sending, those declarations are degraded to plain text (content kept, only the call field dropped); complete batches are untouched and strict validation stays fail-closed.
+- **Compaction marker aligns by content**: the marker no longer guesses its position by counting back N user messages; it aligns against the retained user contents, so editing and jumping to a history entry cannot be thrown off by a single off-by-one.
 - **MCP self-configuration and local Skill install**: see Context and extensions.
 
 **Interaction and rendering**

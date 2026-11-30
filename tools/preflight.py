@@ -423,8 +423,12 @@ def check_readme_follows_version_bump():
             + '，但 ' + README_FILE + ' 只有空行或空白改动，等同于没写更新说明。')
         return
 
-    if os.path.exists(README_COMPANION) and README_COMPANION not in touched:
-        warnings.append(README_COMPANION + ' 没跟着改，双语 README 的内容会不一致')
+    if os.path.exists(README_COMPANION):
+        # 双语检查必须单独对比 companion 自己的改动；touched 只装了 README.md，
+        # 拿它判断会永远提示「没跟着改」。
+        companion_touched = _changed_paths(base_rev, README_COMPANION)
+        if companion_touched is not None and README_COMPANION not in companion_touched:
+            warnings.append(README_COMPANION + ' 没跟着改，双语 README 的内容会不一致')
 
 
 def check_icon_imports(path):
