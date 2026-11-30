@@ -411,6 +411,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.Browser -> stringResource(R.string.route_browser)
     is AppRoute.Terminal -> stringResource(R.string.route_terminal)
     is AppRoute.TerminalDaemonTasks -> stringResource(R.string.terminal_daemon_tasks)
+    is AppRoute.GitHubAccount -> "GitHub账号"
     is AppRoute.Tools -> stringResource(R.string.route_tools)
     is AppRoute.AgentTaskPreference -> stringResource(R.string.agent_task_surface_title)
     is AppRoute.VirtualDisplay -> stringResource(R.string.vd_screen_title)
