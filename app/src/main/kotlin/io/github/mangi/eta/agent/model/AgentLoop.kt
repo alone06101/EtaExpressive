@@ -72,6 +72,21 @@ internal class AgentLoop(
      */
     private val maxRounds: Int = Int.MAX_VALUE,
 ) {
+    init {
+        // 发送前把「后面没有紧跟工具结果」的 tool_calls 降级成正文：同一条 assistant
+        // 被写两遍时，第一条声明会让上游一直判 400（An assistant message with
+        // 'tool_calls' must be followed by tool messages），界面上表现为重连失败。
+        // 只删字段、不动消息数量与顺序，UI 的定位与编辑不受影响。
+        val clearedDeclarations = AgentHistoryRepair.apply(messages, systemCountProvider())
+        if (clearedDeclarations > 0) {
+            runCatching {
+                io.github.mangi.eta.core.AndroidAgentLogger.warn(
+                    "历史中有 " + clearedDeclarations + " 条悬空的工具声明，已在发送前退化为正文",
+                )
+            }
+            onHistoryCompacted(true)
+        }
+    }
     data class CompactPolicy(
         val enabled: Boolean,
         val contextWindow: Int,
