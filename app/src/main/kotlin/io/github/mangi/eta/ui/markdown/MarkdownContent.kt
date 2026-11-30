@@ -240,6 +240,15 @@ private fun DocumentText(
     softWrap: Boolean = true, onTextLayout: (androidx.compose.ui.text.TextLayoutResult) -> Unit = {},
 ) {
     val hasLinks = remember(text) { text.getLinkAnnotations(0, text.length).isNotEmpty() }
+    // 行内公式：段内有成对的 $...$ 时整段交给 TextView + RaTeXSpan。
+    // 含链接的段落不处理（链接的点击拖选依赖 Compose 这条路径）。
+    val mathRanges = remember(text, hasLinks) {
+        if (hasLinks) emptyList() else inlineMathRanges(text.text)
+    }
+    if (mathRanges.isNotEmpty()) {
+        InlineMathText(text = text.text, ranges = mathRanges, style = style, modifier = modifier)
+        return
+    }
     if (hasLinks) ChatSelectableText(text, style, modifier, onTextLayout, softWrap)
     else Text(text = text, style = style, modifier = modifier, softWrap = softWrap, onTextLayout = onTextLayout)
 }
