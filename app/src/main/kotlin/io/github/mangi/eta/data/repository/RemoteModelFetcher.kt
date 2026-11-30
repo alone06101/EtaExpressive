@@ -174,7 +174,8 @@ internal object RemoteModelFetcher {
             ProviderConnectionProfile.XAI_GROK -> parseGrokModels(body, grokAllowedBackends(provider)) { count ->
                 AndroidAgentLogger.info("Provider catalog skipped unsupported protocols: count=$count")
                 onSkippedProtocols(count)
-            }
+                // 订阅目录常常不给上下文窗口，用官方目录补一次，避免模型窗口为空拖累压缩阈值。
+            }.let { OfficialModelCatalog.enrich(provider, it) }
             else -> OfficialModelCatalog.enrich(provider, parseOpenAiModels(body))
         }
     }
