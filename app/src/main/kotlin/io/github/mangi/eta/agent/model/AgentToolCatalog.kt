@@ -166,6 +166,7 @@ internal object AgentToolCatalog {
         }
         if (memoryTools) AgentMemoryToolCatalog.appendTo(emitted)
         if (dispatchTools) AgentDispatchToolCatalog.appendTo(emitted)
+        ScheduledTaskToolCatalog.appendManageTool(emitted)
         if (extensionsTools) {
             AgentSelfSettingsToolCatalog.appendTo(emitted, recipesViaCall = suffixMode)
         }

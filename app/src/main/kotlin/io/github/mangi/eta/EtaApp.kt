@@ -80,6 +80,13 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
         if (!AppProcessPolicy.shouldInitializeFullRuntime(Application.getProcessName(), packageName)) {
             return
         }
+        // 定时任务：进程重启后清理残留 running 状态、补齐排期并重排主闹钟。
+        applicationScope.launch {
+            runCatching {
+                io.github.mangi.eta.data.repository.ScheduledTaskRepository
+                    .reconcileAfterRestartOrClockChange(context = this@EtaApp)
+            }
+        }
         // 本机语音模型只在完整运行时进程常驻；子进程不预加载，避免每进程各占一份内存。
         io.github.mangi.eta.agent.voice.offline.OfflineSpeechPrewarm.install(this)
         TerminalRuntime.initialize(this)

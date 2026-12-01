@@ -15,6 +15,8 @@ import io.github.mangi.eta.agent.dispatch.AgentDispatchPayload
 import io.github.mangi.eta.agent.dispatch.AgentDispatchRuntime
 import io.github.mangi.eta.agent.model.AgentCalendarIntent
 import io.github.mangi.eta.agent.model.AgentDispatchToolCatalog
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolExecutor
 import io.github.mangi.eta.agent.model.AgentScreenIntent
 import io.github.mangi.eta.agent.model.AgentToolCatalog
 import io.github.mangi.eta.agent.model.AgentToolGroups
@@ -701,6 +703,9 @@ internal class AgentRuntimeRunExecutor(
                         AgentChildTaskGroups.execute(childSessionId, groupGeneration, call,
                             currentRunId = request.runId, replacementGeneration = replacementGeneration)
                     }
+                } else if (call.name in ScheduledTaskToolCatalog.manageNames) {
+                    // 定时任务管理族：由排期/通知/执行器自己处理，不进通用工具表。
+                    ScheduledTaskToolExecutor.executeManage(call)
                 } else if (call.name in AgentDispatchToolCatalog.TOOL_NAMES) {
                     // 调度台派发族：不进 AgentLocalTools，直接走协调器（只调度、不执行）。
                     val coordinator = AgentDispatchRuntime.coordinator

@@ -440,6 +440,29 @@
             android:name=".ui.components.ScheduledSendReceiver"
             android:exported="false" />
 
+        <!-- 定时任务：主闹钟到点触发，以及通知里的「立即运行」动作。 -->
+        <receiver
+            android:name=".agent.scheduler.ScheduledTaskAlarmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="io.github.mangi.eta.action.SCHEDULED_TASK_ALARM" />
+                <action android:name="io.github.mangi.eta.action.RUN_SCHEDULED_TASK_NOW" />
+            </intent-filter>
+        </receiver>
+
+        <!-- 定时任务：重启、改时间、换时区、覆盖安装、精确闹钟授权变化后重建调度。 -->
+        <receiver
+            android:name=".agent.scheduler.ScheduledTaskSystemReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- 取码提醒的「标记完成/已取」动作（原生通知与超级岛岛面按钮共用）：按码值
              完成记录并撤掉提醒；仅应用自建 PendingIntent 显式送达，不对外。 -->
         <receiver
