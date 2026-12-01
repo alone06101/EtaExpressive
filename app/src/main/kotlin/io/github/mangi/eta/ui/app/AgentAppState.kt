@@ -6362,11 +6362,23 @@ internal class AgentAppState(
     private fun showRevisionHistoryUnavailableNotice(detail: String = "") {
         // 定位失败有三种原因（目标消息找不到 / 映射不到历史 / 历史前缀不完整），
         // 提示文案对用户是同一句，排查时必须把现场写进文件。
+        // 八处调用点大多没有可用的局部变量，这里自动取调用行号，避免漏记来源。
         runCatching {
+            if (!io.github.mangi.eta.config.Prefs.isEnabled(io.github.mangi.eta.config.Prefs.Keys.SCHEDULED_RUN_DIAG)) {
+                return@runCatching
+            }
             val file = java.io.File(appContext.filesDir, "revision_locate.log")
+            if (file.length() > 256 * 1024) {
+                val previous = java.io.File(appContext.filesDir, "revision_locate.log.1")
+                if (previous.exists()) previous.delete()
+                file.renameTo(previous)
+            }
+            val caller = Throwable().stackTrace.firstOrNull {
+                it.className.endsWith("AgentAppState")
+            }?.lineNumber ?: -1
             val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
                 .format(java.util.Date())
-            file.appendText("$stamp $detail\n")
+            file.appendText("$stamp line=$caller conversation=${selectedConversationId} $detail\n")
         }
         Toast.makeText(appContext, R.string.revision_history_unavailable, Toast.LENGTH_LONG).show()
     }

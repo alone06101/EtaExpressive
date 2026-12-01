@@ -176,6 +176,25 @@ internal object ScheduledTaskRunner {
             return false
         }
 
+        // 进程被杀会留下磁盘上的 RUNNING：内存表已清空，这里再按磁盘兜一层，
+        // 避免同一定时任务真的并发跑两份（后台触发路径没有进列表的机会去对账）。
+        if (triggerSource != ScheduledTaskTriggerSource.MANUAL) {
+            val stored = ScheduledTaskRepository.getTask(task.id, context)
+            val staleRunning = stored?.lastStatus == ScheduledTaskRunStatus.RUNNING &&
+                System.currentTimeMillis() - (stored.lastRunAt ?: 0L) < RUNTIME_WAIT_LIMIT_MS + 60_000L
+            if (staleRunning) {
+                recordSkippedAndAdvance(
+                    context = context,
+                    task = task,
+                    triggerSource = triggerSource,
+                    scheduledForAt = scheduledForAt,
+                    reason = context.getString(R.string.scheduled_skip_overlap_running),
+                )
+                diag(context, "skip stale running task=${task.id} run=$runId")
+                return false
+            }
+        }
+
         // 锁屏状态下保护物理主屏 GUI 任务：非手动触发、开启 GUI、无后台虚拟屏且锁屏时不硬闯。
         if (triggerSource != ScheduledTaskTriggerSource.MANUAL &&
             task.capabilities.guiTools &&

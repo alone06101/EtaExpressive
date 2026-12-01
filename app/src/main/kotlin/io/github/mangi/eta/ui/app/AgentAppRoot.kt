@@ -188,6 +188,9 @@ fun AgentAppRoot(
     liveTargetConversationId: String? = null,
     /** 取码通知点击请求令牌；列表落地后由 [onOpenPickupCodesRequestConsumed] 复位。 */
     openPickupCodesRequest: Int = 0,
+    /** 定时任务通知点击：要打开的任务 id；导航后由 [onOpenScheduledTaskConsumed] 复位。 */
+    openScheduledTaskRequest: String? = null,
+    onOpenScheduledTaskConsumed: () -> Unit = {},
     /** 助手浮窗口述「去配置」请求令牌；语音设置页落地后由 [onVoiceSettingsRequestConsumed] 复位。 */
     openVoiceSettingsRequest: Int = 0,
     inboundShareUris: List<String> = emptyList(),
@@ -200,6 +203,14 @@ fun AgentAppRoot(
 ) {
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
+    // 通知点击进入任务详情：只消费一次，避免重组时重复入栈。
+    LaunchedEffect(openScheduledTaskRequest) {
+        val target = openScheduledTaskRequest
+        if (!target.isNullOrBlank()) {
+            pushRoute(AppRoute.ScheduledTaskDetail(target))
+            onOpenScheduledTaskConsumed()
+        }
+    }
     // miuix 返回栈：SnapshotStateList<NavKey>，由 rememberSaveable 做多态序列化持久化。
     // 起点固定 Home；所有入栈操作只接受 AppRoute（见 AgentNavigator）。
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)

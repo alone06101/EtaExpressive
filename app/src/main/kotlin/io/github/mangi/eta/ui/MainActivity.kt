@@ -51,6 +51,15 @@ class MainActivity : ComponentActivity() {
         const val EXTRA_CONVERSATION_KEY = "io.github.mangi.eta.extra.CONVERSATION_KEY"
         const val EXTRA_SCHEDULED_TASK_ID = "io.github.mangi.eta.extra.SCHEDULED_TASK_ID"
 
+        /** 定时任务通知点击后要打开的任务 id；由 Compose 侧消费后清空。 */
+        private val pendingScheduledTaskId = androidx.compose.runtime.mutableStateOf<String?>(null)
+        internal var openScheduledTaskRequest by pendingScheduledTaskId
+            private set
+
+        internal fun consumeScheduledTaskRequest() {
+            openScheduledTaskRequest = null
+        }
+
         /** 主应用（本 Activity）是否在前台：助手唤醒据此决定应用内响应还是弹浮窗。 */
         @Volatile
         var isForeground = false
@@ -125,6 +134,8 @@ class MainActivity : ComponentActivity() {
                         openVoiceSettingsRequest = openVoiceSettingsRequest,
                         liveTargetConversationId = liveTargetConversationId,
                         openPickupCodesRequest = openPickupCodesRequest,
+                        openScheduledTaskRequest = openScheduledTaskRequest,
+                        onOpenScheduledTaskConsumed = { consumeScheduledTaskRequest() },
                         inboundShareUris = inboundShareUris,
                         onInboundShareConsumed = { inboundShareUris = emptyList() },
                         onLiveTargetConsumed = { liveTargetConversationId = null },
@@ -262,6 +273,14 @@ class MainActivity : ComponentActivity() {
         val openPickupCodes = intent.getBooleanExtra(PickupCodeNotifier.EXTRA_OPEN_PICKUP_CODES, false)
         intent.removeExtra(PickupCodeNotifier.EXTRA_OPEN_PICKUP_CODES)
         if (openPickupCodes) openPickupCodesRequest++
+
+        // 定时任务通知：把任务 id 交给 Compose 侧导航到详情页。
+        if (intent.action == ACTION_OPEN_SCHEDULED_TASK_DETAIL) {
+            intent.getStringExtra(EXTRA_SCHEDULED_TASK_ID)?.takeIf { it.isNotBlank() }?.let { taskId ->
+                openScheduledTaskRequest = taskId
+            }
+            intent.action = null
+        }
     }
 
     private fun updateSystemBars(isDark: Boolean) {

@@ -9,6 +9,7 @@ import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskRun
 import io.github.mangi.eta.data.model.ScheduledTaskRunStatus
 import io.github.mangi.eta.data.model.ScheduledTaskTriggerKind
+import io.github.mangi.eta.data.model.ScheduledTaskTriggerSource
 import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -234,7 +235,9 @@ internal object ScheduledTaskRepository {
 
         val nextFailures = when {
             run.status.isSuccess -> 0
-            run.status.countsAsFailure -> current.consecutiveFailures + 1
+            // 手动「立即试跑」是用户在验证，不该消耗熔断名额：否则连点几次失败就把任务停用。
+            run.status.countsAsFailure && run.triggerSource != ScheduledTaskTriggerSource.MANUAL ->
+                current.consecutiveFailures + 1
             else -> current.consecutiveFailures
         }
         val autoDisabled = run.status.countsAsFailure &&
