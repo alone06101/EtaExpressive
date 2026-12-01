@@ -57,8 +57,40 @@ internal object ScheduledTaskRepository {
         stored
     }
 
-    suspend fun saveTask(task: ScheduledTask, context: Context? = null): ScheduledTask =
-        upsert(requireContext(context), task)
+    /**
+     * 保存任务并按需重排闹钟。工具层会带 [nowMs] 与 [rescheduleAlarm]，
+     * 与上游签名保持一致。
+     */
+    suspend fun saveTask(
+        task: ScheduledTask,
+        nowMs: Long = System.currentTimeMillis(),
+        defaultZone: ZoneId = ZoneId.systemDefault(),
+        rescheduleAlarm: Boolean = true,
+        context: Context? = null,
+    ): ScheduledTask = withContext(Dispatchers.IO) {
+        val appContext = requireContext(context)
+        val stored = task.copy(
+            createdAt = if (task.createdAt == 0L) nowMs else task.createdAt,
+            updatedAt = nowMs,
+            nextRunAt = if (task.enabled) {
+                ScheduledTaskScheduleCalculator.computeNextRunAt(
+                    schedule = task.schedule,
+                    afterMs = nowMs,
+                    quietHours = task.quietHours,
+                    defaultZone = defaultZone,
+                )
+            } else {
+                null
+            },
+        )
+        val snapshot = ScheduledTaskStore.read(appContext)
+        val next = snapshot.tasks.filterNot { it.id == stored.id } + stored
+        ScheduledTaskStore.write(appContext, snapshot.copy(tasks = next))
+        if (rescheduleAlarm) {
+            ScheduledTaskAlarmScheduler.syncNextAlarm(appContext)
+        }
+        stored
+    }
 
     suspend fun setEnabled(taskId: String, enabled: Boolean, context: Context? = null) =
         withContext(Dispatchers.IO) {
@@ -90,7 +122,11 @@ internal object ScheduledTaskRepository {
             ScheduledTaskAlarmScheduler.syncNextAlarm(appContext)
         }
 
-    suspend fun deleteTask(taskId: String, context: Context? = null) = withContext(Dispatchers.IO) {
+    suspend fun deleteTask(
+        taskId: String,
+        rescheduleAlarm: Boolean = true,
+        context: Context? = null,
+    ) = withContext(Dispatchers.IO) {
         val appContext = requireContext(context)
         val snapshot = ScheduledTaskStore.read(appContext)
         ScheduledTaskStore.write(
@@ -100,6 +136,9 @@ internal object ScheduledTaskRepository {
                 runs = snapshot.runs.filterNot { it.taskId == taskId },
             ),
         )
+        if (rescheduleAlarm) {
+            ScheduledTaskAlarmScheduler.syncNextAlarm(appContext)
+        }
     }
 
     suspend fun delete(context: Context, taskId: String) = deleteTask(taskId, context)
@@ -127,7 +166,8 @@ internal object ScheduledTaskRepository {
             .minOrNull()
     }
 
-    suspend fun updateMemo(taskId: String, memo: String, context: Context? = null) =
+    /** 更新任务小记事本；任务不存在时返回 false（工具层据此回 TASK_NOT_FOUND）。 */
+    suspend fun updateMemo(taskId: String, memo: String, context: Context? = null): Boolean =
         withContext(Dispatchers.IO) {
             val appContext = requireContext(context)
             val snapshot = ScheduledTaskStore.read(appContext)
@@ -143,7 +183,9 @@ internal object ScheduledTaskRepository {
                     task
                 }
             }
+            if (next.none { it.id == taskId }) return@withContext false
             ScheduledTaskStore.write(appContext, snapshot.copy(tasks = next))
+            true
         }
 
     suspend fun recordRunStarted(run: ScheduledTaskRun, context: Context? = null) =
