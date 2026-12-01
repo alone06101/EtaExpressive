@@ -1377,6 +1377,26 @@ fun AgentAppRoot(
             entry<AppRoute.VirtualDisplay>(swipeDismiss = navSwipeDismiss) {
                 VirtualDisplayScreen(onBack = ::popRoute)
             }
+            entry<AppRoute.ScheduledTasks>(swipeDismiss = navSwipeDismiss) {
+                io.github.mangi.eta.ui.screens.scheduled.ScheduledTasksScreen(
+                    onBack = ::popRoute,
+                    onCreate = { pushRoute(AppRoute.ScheduledTaskEditor()) },
+                    onOpenTask = { taskId -> pushRoute(AppRoute.ScheduledTaskDetail(taskId)) },
+                )
+            }
+            entry<AppRoute.ScheduledTaskEditor>(swipeDismiss = navSwipeDismiss) { route ->
+                io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskEditorScreen(
+                    taskId = route.taskId,
+                    onBack = ::popRoute,
+                )
+            }
+            entry<AppRoute.ScheduledTaskDetail>(swipeDismiss = navSwipeDismiss) { route ->
+                io.github.mangi.eta.ui.screens.scheduled.ScheduledTaskDetailScreen(
+                    taskId = route.taskId,
+                    onBack = ::popRoute,
+                    onEdit = { pushRoute(AppRoute.ScheduledTaskEditor(route.taskId)) },
+                )
+            }
             entry<AppRoute.Tools>(swipeDismiss = navSwipeDismiss) {
                 // 工具页状态是快照：进页必须重读一次，否则从设置页改完开关再进来，
                 // 看到的是上次构建时的旧快照（这就是「两处开关不同步」的来源）。
