@@ -274,4 +274,15 @@
     <string name="scheduled_preset_weekly_review_subtitle">Sunday evening summary of weekly app time, storage usage, and memory cleanup</string>
     <string name="scheduled_preset_weekly_review_name">Weekly phone review</string>
     <string name="scheduled_preset_weekly_review_prompt">Create a lightweight weekly review for me:\n1. Summarize this week\'s app usage changes and top time-consuming apps.\n2. Check device storage space and notable large files or unusual usage (if permissions allow).\n3. Suggest 3 concrete, actionable improvements for next week.\nStick strictly to observed facts without speculation.</string>
+    <string name="route_scheduled_tasks">Scheduled Tasks</string>
+    <string name="scheduled_action_run_now">Run now</string>
+    <string name="scheduled_notification_auto_disabled_title">Task paused: %1$s</string>
+    <string name="scheduled_notification_channel_alerts">Scheduled task alerts</string>
+    <string name="scheduled_notification_channel_alerts_desc">Failures, auto-pause alerts, and actions awaiting unlock</string>
+    <string name="scheduled_notification_channel_results">Scheduled task results</string>
+    <string name="scheduled_notification_channel_results_desc">Summaries and updates delivered by Eta scheduled tasks</string>
+    <string name="scheduled_notification_completed_fallback">Scheduled task completed. Tap to view full conversation.</string>
+    <string name="scheduled_notification_failed_fallback">Execution failed. Tap to inspect details.</string>
+    <string name="scheduled_notification_failed_title">Task failed: %1$s</string>
+    <string name="scheduled_notification_gui_ready_title">Ready to run: %1$s</string>
 </resources>

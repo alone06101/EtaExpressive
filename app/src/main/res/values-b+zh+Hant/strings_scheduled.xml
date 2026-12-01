@@ -266,4 +266,15 @@
     <string name="scheduled_preset_weekly_review_subtitle">週日晚間總結本週應用程式時長、儲存空間與記憶整理</string>
     <string name="scheduled_preset_weekly_review_name">每週手機回顧</string>
     <string name="scheduled_preset_weekly_review_prompt">幫我做一次輕量級的本週回顧：\n1. 彙整本週的應用程式使用時長變化與主要耗時應用；\n2. 檢查裝置儲存空間和明顯的大檔案/異常佔用（如目前權限允許）；\n3. 總結 3 條具體、不空泛的下週最佳化建議。\n客觀陳述觀察到的事實，不要過度臆測。</string>
+    <string name="route_scheduled_tasks">排程任務</string>
+    <string name="scheduled_action_run_now">立即試跑</string>
+    <string name="scheduled_notification_auto_disabled_title">排程任務已暫停：%1$s</string>
+    <string name="scheduled_notification_channel_alerts">排程任務告警</string>
+    <string name="scheduled_notification_channel_alerts_desc">任務執行失敗、連續失敗自動暫停及待解鎖提醒</string>
+    <string name="scheduled_notification_channel_results">排程任務結果</string>
+    <string name="scheduled_notification_channel_results_desc">排程任務完成後的簡報與變動提醒</string>
+    <string name="scheduled_notification_completed_fallback">排程任務已完成，點按檢視完整對話。</string>
+    <string name="scheduled_notification_failed_fallback">任務執行失敗，點按檢視詳情。</string>
+    <string name="scheduled_notification_failed_title">排程任務失敗：%1$s</string>
+    <string name="scheduled_notification_gui_ready_title">排程任務就緒：%1$s</string>
 </resources>
