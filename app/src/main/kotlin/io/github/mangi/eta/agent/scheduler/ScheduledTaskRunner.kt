@@ -412,16 +412,15 @@ internal object ScheduledTaskRunner {
         // 运行时调用自身没有内部超时：这里给一个更短的等待上限，超时就当失败返回，
         // 用户不必等满 task.timeoutSeconds 才看到结果。
         val waitLimitMs = minOf(timeoutMs, RUNTIME_WAIT_LIMIT_MS)
+        val deadline = System.currentTimeMillis() + waitLimitMs
         val runResult = try {
-            withTimeoutOrNull(waitLimitMs) {
-                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-                    AgentRuntimeClient(context, AndroidAgentLogger).run(request) { _ -> }
-                }
-            } ?: AgentRuntimeWire.RunResult(
-                runId = runId,
-                ok = false,
-                content = "",
-                error = "运行时在 ${waitLimitMs / 1000} 秒内没有返回结果（执行器已放弃等待）",
+            // 关键：RuntimeClient 的等待是 CountDownLatch + isStopRequested 轮询，
+            // 协程取消/超时中断不了阻塞等待（实测 withTimeoutOrNull 无效），
+            // 必须通过 isStopRequested 到点返回 true，客户端才会走「停止 + grace」路径退出。
+            AgentRuntimeClient(context, AndroidAgentLogger).run(
+                request = request,
+                onEvent = { _ -> },
+                isStopRequested = { System.currentTimeMillis() > deadline },
             )
         } catch (failure: Throwable) {
             Log.w(TAG, "runtime call threw: run=$runId type=${failure.javaClass.simpleName} msg=${failure.message}")
@@ -435,7 +434,8 @@ internal object ScheduledTaskRunner {
         } finally {
             watchdog.cancel()
         }
-        Log.i(TAG, "runtime returned: run=$runId ok=${runResult.ok} err=${(runResult.error ?: "").take(120)}")
+        val pastDeadline = System.currentTimeMillis() >= deadline && !runResult.ok
+        Log.i(TAG, "runtime returned: run=$runId ok=${runResult.ok} pastDeadline=$pastDeadline err=${(runResult.error ?: "").take(120)}")
         diag(context, "returned run=$runId ok=${runResult.ok} err=${(runResult.error ?: "").take(120)}")
 
         val finishedAt = System.currentTimeMillis()
@@ -456,8 +456,13 @@ internal object ScheduledTaskRunner {
             )
             !runResult.ok -> Triple(
                 ScheduledTaskRunStatus.FAILED,
-                runResult.error?.takeIf { it.isNotBlank() }
-                    ?: context.getString(R.string.scheduled_status_failed),
+                (runResult.error?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.scheduled_status_failed)) +
+                    if (pastDeadline) {
+                        "（等待上限 ${waitLimitMs / 1000} 秒）"
+                    } else {
+                        ""
+                    },
                 false,
             )
             task.deliveryMode == ScheduledTaskDeliveryMode.ON_CHANGE &&

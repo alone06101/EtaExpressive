@@ -899,6 +899,14 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         }
     }
 
+    /** 与执行器/客户端共用诊断文件：确认服务端是否真的收到 run。 */
+    private fun diagScheduled(message: String) {
+        runCatching {
+            val file = java.io.File(filesDir, "scheduled_run.log")
+            file.appendText("${System.currentTimeMillis()} service $message\n")
+        }
+    }
+
     private fun startRun(
         incoming: AgentRuntimeWire.RunRequest,
         replyTo: Messenger? = null,
@@ -909,6 +917,7 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
         request: AgentRuntimeWire.RunRequest,
         replyTo: Messenger? = null,
     ) {
+        diagScheduled("startRun runId=${request.runId} source=${request.handoff?.source}")
         // 准入：同 runId 在跑 → 把新客户端挂到现有 run；同会话已有任务 → 拒绝（CONVERSATION_BUSY）；
         // 外部归档替换同会话前任 → 接受并取消前任，由 run 线程等前任排空后再执行。
         lateinit var newSession: AgentRuntimeSession

@@ -35,6 +35,14 @@ internal class AgentRuntimeClient(
     /** 注入宿主桥：仅宿主 UID 可用的翻译与 External Agent 能力。 */
     private val hostBridge: AgentHostBridge? = null,
 ) {
+    /** 与执行器共用同一诊断文件：区分「发不出去 / 服务端收到 / 回了结果」。 */
+    private fun diag(message: String) {
+        runCatching {
+            val file = java.io.File(context.filesDir, "scheduled_run.log")
+            file.appendText("${System.currentTimeMillis()} client $message\n")
+        }
+    }
+
     sealed interface AttachOutcome {
         data class Completed(val result: AgentRuntimeWire.RunResult) : AttachOutcome
         data object NotActive : AttachOutcome
@@ -123,13 +131,17 @@ internal class AgentRuntimeClient(
             preparedHistoryRef.set(preparedHistory)
             msg.data = AgentRuntimeWire.toBundle(effectiveRequest, preparedImages.images, preparedHistory.descriptor)
             serviceMessenger.send(msg)
+            diag("sent runId=${request.runId}")
             if (isStopRequested()) {
                 sendRequestedStop(serviceMessenger, request.runId, mainStopReason())
             }
             if (!awaitRunResult(resultLatch, isStopRequested)) {
+                diag("await gave up runId=${request.runId}")
                 return AgentRuntimeWire.RunResult(request.runId, false, "", "已停止，但运行时未在限期内返回结果")
             }
-            return resultRef.get() ?: AgentRuntimeWire.RunResult("", false, "", "Agent Runtime 未返回结果")
+            val ready = resultRef.get()
+            diag("result runId=${request.runId} ok=${ready?.ok} err=${(ready?.error ?: "").take(80)}")
+            return ready ?: AgentRuntimeWire.RunResult("", false, "", "Agent Runtime 未返回结果")
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             runCatching {
