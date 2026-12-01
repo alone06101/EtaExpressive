@@ -306,4 +306,11 @@
     <string name="scheduled_field_trigger">Trigger</string>
     <string name="scheduled_session_dedicated">Dedicated</string>
     <string name="scheduled_session_isolated">Isolated</string>
+    <string name="scheduled_action_edit">Edit</string>
+    <string name="scheduled_detail_last_run">Last run</string>
+    <string name="scheduled_detail_last_status">Last status</string>
+    <string name="scheduled_detail_last_summary">Last summary</string>
+    <string name="scheduled_detail_next_run">Next run</string>
+    <string name="scheduled_detail_runs">Run history</string>
+    <string name="scheduled_detail_title">Scheduled task</string>
 </resources>

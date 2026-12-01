@@ -298,4 +298,11 @@
     <string name="scheduled_field_trigger">觸發方式</string>
     <string name="scheduled_session_dedicated">專屬會話</string>
     <string name="scheduled_session_isolated">獨立會話</string>
+    <string name="scheduled_action_edit">編輯</string>
+    <string name="scheduled_detail_last_run">上次執行</string>
+    <string name="scheduled_detail_last_status">上次狀態</string>
+    <string name="scheduled_detail_last_summary">上次結論</string>
+    <string name="scheduled_detail_next_run">下次執行</string>
+    <string name="scheduled_detail_runs">執行記錄</string>
+    <string name="scheduled_detail_title">定時任務</string>
 </resources>
