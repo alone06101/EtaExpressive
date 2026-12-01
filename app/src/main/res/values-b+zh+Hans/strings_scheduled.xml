@@ -280,4 +280,22 @@
     <string name="scheduled_action_create">新建定时任务</string>
     <string name="scheduled_empty_title">还没有定时任务</string>
     <string name="scheduled_action_delete">删除任务</string>
+    <string name="scheduled_delivery_always">总是通知</string>
+    <string name="scheduled_delivery_on_change">有变化时</string>
+    <string name="scheduled_delivery_silent">静默</string>
+    <string name="scheduled_edit_title">编辑定时任务</string>
+    <string name="scheduled_error_name_and_prompt_required">名称与提示词都要填</string>
+    <string name="scheduled_field_cron">Cron 表达式</string>
+    <string name="scheduled_field_delivery">交付方式</string>
+    <string name="scheduled_field_enabled">启用</string>
+    <string name="scheduled_field_hour">小时</string>
+    <string name="scheduled_field_interval_minutes">间隔分钟</string>
+    <string name="scheduled_field_minute">分钟</string>
+    <string name="scheduled_field_name">名称</string>
+    <string name="scheduled_field_prompt">提示词</string>
+    <string name="scheduled_field_session">会话归属</string>
+    <string name="scheduled_field_timeout">超时秒数</string>
+    <string name="scheduled_field_trigger">触发方式</string>
+    <string name="scheduled_session_dedicated">专属会话</string>
+    <string name="scheduled_session_isolated">独立会话</string>
 </resources>

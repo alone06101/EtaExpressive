@@ -288,4 +288,22 @@
     <string name="scheduled_action_create">New scheduled task</string>
     <string name="scheduled_empty_title">No scheduled tasks yet</string>
     <string name="scheduled_action_delete">Delete task</string>
+    <string name="scheduled_delivery_always">Always notify</string>
+    <string name="scheduled_delivery_on_change">On change</string>
+    <string name="scheduled_delivery_silent">Silent</string>
+    <string name="scheduled_edit_title">Edit scheduled task</string>
+    <string name="scheduled_error_name_and_prompt_required">Name and prompt are required</string>
+    <string name="scheduled_field_cron">Cron expression</string>
+    <string name="scheduled_field_delivery">Delivery</string>
+    <string name="scheduled_field_enabled">Enabled</string>
+    <string name="scheduled_field_hour">Hour</string>
+    <string name="scheduled_field_interval_minutes">Interval minutes</string>
+    <string name="scheduled_field_minute">Minute</string>
+    <string name="scheduled_field_name">Name</string>
+    <string name="scheduled_field_prompt">Prompt</string>
+    <string name="scheduled_field_session">Session</string>
+    <string name="scheduled_field_timeout">Timeout seconds</string>
+    <string name="scheduled_field_trigger">Trigger</string>
+    <string name="scheduled_session_dedicated">Dedicated</string>
+    <string name="scheduled_session_isolated">Isolated</string>
 </resources>

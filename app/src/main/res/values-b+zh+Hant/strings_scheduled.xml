@@ -280,4 +280,22 @@
     <string name="scheduled_action_create">新增定時任務</string>
     <string name="scheduled_empty_title">還沒有定時任務</string>
     <string name="scheduled_action_delete">刪除任務</string>
+    <string name="scheduled_delivery_always">總是通知</string>
+    <string name="scheduled_delivery_on_change">有變化時</string>
+    <string name="scheduled_delivery_silent">靜默</string>
+    <string name="scheduled_edit_title">編輯定時任務</string>
+    <string name="scheduled_error_name_and_prompt_required">名稱與提示詞都要填</string>
+    <string name="scheduled_field_cron">Cron 表達式</string>
+    <string name="scheduled_field_delivery">交付方式</string>
+    <string name="scheduled_field_enabled">啟用</string>
+    <string name="scheduled_field_hour">小時</string>
+    <string name="scheduled_field_interval_minutes">間隔分鐘</string>
+    <string name="scheduled_field_minute">分鐘</string>
+    <string name="scheduled_field_name">名稱</string>
+    <string name="scheduled_field_prompt">提示詞</string>
+    <string name="scheduled_field_session">會話歸屬</string>
+    <string name="scheduled_field_timeout">逾時秒數</string>
+    <string name="scheduled_field_trigger">觸發方式</string>
+    <string name="scheduled_session_dedicated">專屬會話</string>
+    <string name="scheduled_session_isolated">獨立會話</string>
 </resources>
