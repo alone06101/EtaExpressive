@@ -171,6 +171,7 @@ AI 功能使用自备 **API Key**。Provider 层支持 OpenAI-compatible Chat Co
 
 **构建与质量**
 
+- **崩溃诊断**：崩溃时把版本、机型、线程、场景、完整栈与最近 200 条日志写进 `eta-crash.log`，并随诊断日志一起导出；Release 附带 `mapping.txt`，用 `tools/retrace.sh` 可把混淆栈还原到源码位置。
 - **编译前静态预检**：`tools/preflight.py` 在构建前检查 DAO 注解是否紧跟声明、注释是否被拆开、图标与 `withContext` 是否漏 import、业务文件是否直接实例化进度指示器、高频跨包符号是否已 import、`@Query` 的 `:name` 与函数参数是否一致、三语文案 key 是否齐全，以及**改了 `versionName` 却没同步改 README**；几十秒失败，而不是等一轮 8 分钟构建。失败模式见 [工程失败模式](docs/engineering-failure-modes.md)。
 - **崩溃修复**：技能视图清理（`revokeRunSkills` / `pruneRunSkills`）不再用 `check()` 断言删除结果——目录被占用时那会直接抛异常结束进程（真机表现为打开会话随机闪退）；现在记录日志并跳过，安全边界由删除函数内部的越界检查保证。
 - **测试稳定性**：`DispatchSchemaDriftMigrationTest` 与 `EtaDatabaseIdentityRecoveryTest` 共用 Robolectric 的应用私有目录，别的测试类留下的 SQLite 连接会把旧 checkpoint 写回同一路径；新增 `DatabaseTestRetryRule` 做确定性重试（最多 3 次、失败后退避并关闭单例），只有持续失败才真正变红。
