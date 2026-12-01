@@ -454,15 +454,17 @@ internal object ScheduledTaskRunner {
                 context.getString(R.string.scheduled_run_cancelled_summary),
                 false,
             )
+            !runResult.ok && pastDeadline -> Triple(
+                ScheduledTaskRunStatus.TIMEOUT,
+                runResult.error?.takeIf { it.isNotBlank() }
+                    ?: context.getString(R.string.scheduled_run_timeout_summary, waitLimitMs / 1000),
+                false,
+            )
             !runResult.ok -> Triple(
                 ScheduledTaskRunStatus.FAILED,
                 (runResult.error?.takeIf { it.isNotBlank() }
                     ?: context.getString(R.string.scheduled_status_failed)) +
-                    if (pastDeadline) {
-                        "（等待上限 ${waitLimitMs / 1000} 秒）"
-                    } else {
-                        ""
-                    },
+                    "",
                 false,
             )
             task.deliveryMode == ScheduledTaskDeliveryMode.ON_CHANGE &&
@@ -647,6 +649,9 @@ internal object ScheduledTaskRunner {
 
     /** 执行链诊断：写入 filesDir/scheduled_run.log，绕开 logcat 缓冲滚动与日志级别。 */
     private fun diag(context: Context, message: String) {
+        if (!io.github.mangi.eta.config.Prefs.isEnabled(io.github.mangi.eta.config.Prefs.Keys.SCHEDULED_RUN_DIAG)) {
+            return
+        }
         runCatching {
             val file = java.io.File(context.filesDir, "scheduled_run.log")
             if (file.length() > 512 * 1024) {
@@ -654,7 +659,9 @@ internal object ScheduledTaskRunner {
                 if (previous.exists()) previous.delete()
                 file.renameTo(previous)
             }
-            file.appendText("${System.currentTimeMillis()} $message\n")
+            val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                .format(java.util.Date())
+            file.appendText("$stamp runner $message\n")
         }
     }
 

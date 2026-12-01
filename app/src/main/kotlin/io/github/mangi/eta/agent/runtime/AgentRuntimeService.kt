@@ -901,23 +901,45 @@ internal class AgentRuntimeService : Service(), LifecycleOwner, SavedStateRegist
 
     /** 与执行器/客户端共用诊断文件：确认服务端是否真的收到 run。 */
     private fun diagScheduled(message: String) {
+        if (!Prefs.isEnabled(Prefs.Keys.SCHEDULED_RUN_DIAG)) return
         runCatching {
             val file = java.io.File(filesDir, "scheduled_run.log")
-            file.appendText("${System.currentTimeMillis()} service $message\n")
+            val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                .format(java.util.Date())
+            file.appendText("$stamp service $message\n")
         }
     }
 
     private fun startRun(
         incoming: AgentRuntimeWire.RunRequest,
         replyTo: Messenger? = null,
-    ) = startRunPrepared(incoming.withPlainAssistantForExternalEntry(), replyTo)
+    ) {
+        // binder 线程里的任何异常都必须变成「有回执的失败」，否则客户端会一直等到超时。
+        try {
+            diagScheduled(
+                "startRun runId=${incoming.runId} source=${incoming.handoff?.source} " +
+                    "replyTo=${replyTo != null}",
+            )
+            startRunPrepared(incoming.withPlainAssistantForExternalEntry(), replyTo)
+        } catch (failure: Throwable) {
+            diagScheduled(
+                "startRun threw runId=${incoming.runId} type=${failure.javaClass.simpleName} " +
+                    "msg=${failure.message}",
+            )
+            runCatching {
+                finishWithFailure(
+                    "运行时启动失败：${failure.javaClass.simpleName}",
+                    replyTo,
+                )
+            }
+        }
+    }
 
     /** 实际起跑：入参已按入口归一化（见 [AgentRuntimeWire.RunRequest.withPlainAssistantForExternalEntry]）。 */
     private fun startRunPrepared(
         request: AgentRuntimeWire.RunRequest,
         replyTo: Messenger? = null,
     ) {
-        diagScheduled("startRun runId=${request.runId} source=${request.handoff?.source}")
         // 准入：同 runId 在跑 → 把新客户端挂到现有 run；同会话已有任务 → 拒绝（CONVERSATION_BUSY）；
         // 外部归档替换同会话前任 → 接受并取消前任，由 run 线程等前任排空后再执行。
         lateinit var newSession: AgentRuntimeSession

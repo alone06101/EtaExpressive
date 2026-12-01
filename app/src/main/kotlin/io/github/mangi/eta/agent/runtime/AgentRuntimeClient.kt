@@ -14,6 +14,7 @@ import android.os.Messenger
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.xiaomi.XiaomiToolsBridgeEndpoint
 import io.github.mangi.eta.agent.xiaomi.XiaomiToolsBridgeProtocol
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.AgentLogger
 import io.github.mangi.eta.core.safeLogType
 import java.util.concurrent.CountDownLatch
@@ -37,9 +38,12 @@ internal class AgentRuntimeClient(
 ) {
     /** 与执行器共用同一诊断文件：区分「发不出去 / 服务端收到 / 回了结果」。 */
     private fun diag(message: String) {
+        if (!Prefs.isEnabled(Prefs.Keys.SCHEDULED_RUN_DIAG)) return
         runCatching {
             val file = java.io.File(context.filesDir, "scheduled_run.log")
-            file.appendText("${System.currentTimeMillis()} client $message\n")
+            val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                .format(java.util.Date())
+            file.appendText("$stamp client $message\n")
         }
     }
 
@@ -136,7 +140,10 @@ internal class AgentRuntimeClient(
                 sendRequestedStop(serviceMessenger, request.runId, mainStopReason())
             }
             if (!awaitRunResult(resultLatch, isStopRequested)) {
-                diag("await gave up runId=${request.runId}")
+                // 放弃等待后必须显式通知服务端停止，否则那边会继续跑，
+                // 下一次触发就会被判成「重叠」直接跳过。
+                runCatching { sendRequestedStop(serviceMessenger, request.runId, mainStopReason()) }
+                diag("await gave up runId=${request.runId} stopSent=true")
                 return AgentRuntimeWire.RunResult(request.runId, false, "", "已停止，但运行时未在限期内返回结果")
             }
             val ready = resultRef.get()
