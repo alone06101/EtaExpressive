@@ -182,16 +182,22 @@ internal fun BrowserSheetTopBar(
     navigationIcon: ImageVector = Icons.Rounded.Close,
     navigationContentDescription: String? = null,
     actions: @Composable RowScope.() -> Unit = {},
+    /** 需要把标题替换成可交互内容（地址栏）时传入；为空则显示 [title]。 */
+    titleContent: (@Composable () -> Unit)? = null,
 ) {
     val resolvedNavigationContentDescription =
         navigationContentDescription ?: stringResource(R.string.om_standard_sheet_close)
     TopAppBar(
         title = {
-            Text(
-                text = title,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            if (titleContent != null) {
+                titleContent()
+            } else {
+                Text(
+                    text = title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
         },
         navigationIcon = {
             val dismissDescription = resolvedNavigationContentDescription
@@ -329,6 +335,24 @@ fun BrowserPage(
                 onDismiss = onBack,
                 navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
                 navigationContentDescription = stringResource(R.string.action_back),
+                titleContent = {
+                    BrowserAddressBar(
+                        currentUrl = currentURL,
+                        isLoading = isLoading,
+                        canGoBack = canGoBack,
+                        canGoForward = canGoForward,
+                        enabled = !isAgentBusy,
+                        onGo = { input ->
+                            selectedTab?.manager?.loadURL(normalizeAddressInput(input))
+                        },
+                        onBack = { selectedTab?.manager?.goBack() },
+                        onForward = { selectedTab?.manager?.goForward() },
+                        onRefreshOrStop = {
+                            val manager = selectedTab?.manager
+                            if (isLoading) manager?.stopLoading() else manager?.reload()
+                        },
+                    )
+                },
                 actions = {
                     // 历史与 UA/设置入口都是纯图标且含义不自明，长按补官方 TooltipBox 提示。
                     FooterTooltipBox(
