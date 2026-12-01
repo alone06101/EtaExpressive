@@ -197,6 +197,7 @@ internal object ScheduledTaskRunner {
         val allowBoundFallback = RootAccess.isGranted
         val needForegroundLease = task.showRunningNotification || !canRunSilentlyWithoutForegroundService(context)
         Log.i(TAG, "run start: task=${task.id} run=$runId needFgs=$needForegroundLease rootFallback=$allowBoundFallback")
+        diag(context, "start task=${task.id} run=$runId needFgs=$needForegroundLease root=$allowBoundFallback")
         if (needForegroundLease) {
             val fgsAcquired = AgentExecutionService.acquire(
                 context = context,
@@ -341,6 +342,7 @@ internal object ScheduledTaskRunner {
             .filter { it.isNotBlank() }
             .joinToString(" / ")
 
+        diag(context, "recordRunStarted run=$runId")
         ScheduledTaskRepository.recordRunStarted(
             run = ScheduledTaskRun(
                 id = runId,
@@ -399,15 +401,18 @@ internal object ScheduledTaskRunner {
             }
         }
         Log.i(TAG, "invoking runtime: run=$runId model=${baseModelConfig.model}")
+        diag(context, "invoking run=$runId model=${baseModelConfig.model}")
         val runResult = try {
             AgentRuntimeClient(context, AndroidAgentLogger).run(request) { _ -> }
         } catch (failure: Throwable) {
             Log.w(TAG, "runtime call threw: run=$runId type=${failure.javaClass.simpleName} msg=${failure.message}")
+            diag(context, "threw run=$runId type=${failure.javaClass.simpleName} msg=${failure.message}")
             throw failure
         } finally {
             watchdog.cancel()
         }
         Log.i(TAG, "runtime returned: run=$runId ok=${runResult.ok} err=${(runResult.error ?: "").take(120)}")
+        diag(context, "returned run=$runId ok=${runResult.ok} err=${(runResult.error ?: "").take(120)}")
 
         val finishedAt = System.currentTimeMillis()
         val reported = ScheduledTaskRunReportRegistry.consume(runId)
@@ -610,6 +615,15 @@ internal object ScheduledTaskRunner {
         MainActivity.isForeground ||
             RootAccess.isGranted ||
             ScheduledTaskHealthChecker.inspect(context).ignoringBatteryOptimizations
+
+    /** 执行链诊断：写入 filesDir/scheduled_run.log，绕开 logcat 缓冲滚动与日志级别。 */
+    private fun diag(context: Context, message: String) {
+        runCatching {
+            val file = java.io.File(context.filesDir, "scheduled_run.log")
+            if (file.length() > 512 * 1024) file.delete()
+            file.appendText("${System.currentTimeMillis()} $message\n")
+        }
+    }
 
     private fun acquireBoundedWakeLock(context: Context, timeoutMs: Long): PowerManager.WakeLock? =
         runCatching {
