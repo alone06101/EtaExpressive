@@ -43,6 +43,14 @@ class MainActivity : ComponentActivity() {
     private val refreshRateRequest = Runnable { applyPreferredRefreshRate() }
 
     internal companion object {
+        /** 通知点击后打开归档会话（定时任务结果、后台运行结论）。 */
+        const val ACTION_OPEN_ARCHIVED_CONVERSATION = "io.github.mangi.eta.action.OPEN_ARCHIVED_CONVERSATION"
+        /** 通知点击后打开指定定时任务详情。 */
+        const val ACTION_OPEN_SCHEDULED_TASK_DETAIL = "io.github.mangi.eta.action.OPEN_SCHEDULED_TASK_DETAIL"
+        const val EXTRA_HANDOFF_SOURCE = "io.github.mangi.eta.extra.HANDOFF_SOURCE"
+        const val EXTRA_CONVERSATION_KEY = "io.github.mangi.eta.extra.CONVERSATION_KEY"
+        const val EXTRA_SCHEDULED_TASK_ID = "io.github.mangi.eta.extra.SCHEDULED_TASK_ID"
+
         /** 主应用（本 Activity）是否在前台：助手唤醒据此决定应用内响应还是弹浮窗。 */
         @Volatile
         var isForeground = false

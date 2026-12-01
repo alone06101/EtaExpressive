@@ -1,28 +1,48 @@
 package io.github.mangi.eta.data.repository
 
 import android.content.Context
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskAlarmScheduler
+import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator
+import io.github.mangi.eta.core.AppStrings
 import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskRun
+import io.github.mangi.eta.data.model.ScheduledTaskRunStatus
+import io.github.mangi.eta.data.model.ScheduledTaskTriggerKind
+import java.time.ZoneId
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
  * 定时任务仓库：把 [ScheduledTaskStore] 的整文件读写包成按任务粒度的操作。
  *
- * 所有函数都在 IO 线程执行，调用方不需要自己切线程；读改写之间的互斥由
- * [ScheduledTaskStore] 的同步方法保证。
+ * 与上游的差别只在存储：上游走 Room DAO，这里走独立 JSON 快照；对外的方法名与语义
+ * 保持一致，执行器、通知层、工具层可以原样调用。
  */
 internal object ScheduledTaskRepository {
     /** 每个任务最多保留的运行记录条数，避免长期任务把文件撑大。 */
     private const val MAX_RUNS_PER_TASK = 100
 
+    data class FinishedRunCommit(
+        val task: ScheduledTask,
+        val autoDisabledNow: Boolean,
+    )
+
     suspend fun tasks(context: Context): List<ScheduledTask> = withContext(Dispatchers.IO) {
         ScheduledTaskStore.read(context).tasks.sortedByDescending { it.updatedAt }
     }
 
-    suspend fun getTask(context: Context, taskId: String): ScheduledTask? = withContext(Dispatchers.IO) {
-        ScheduledTaskStore.read(context).tasks.firstOrNull { it.id == taskId }
+    suspend fun allTasks(context: Context? = null): List<ScheduledTask> = withContext(Dispatchers.IO) {
+        val appContext = requireContext(context)
+        ScheduledTaskStore.read(appContext).tasks.sortedByDescending { it.updatedAt }
     }
+
+    suspend fun getTask(taskId: String, context: Context? = null): ScheduledTask? =
+        withContext(Dispatchers.IO) {
+            ScheduledTaskStore.read(requireContext(context)).tasks.firstOrNull { it.id == taskId }
+        }
+
+    suspend fun getTask(context: Context, taskId: String): ScheduledTask? = getTask(taskId, context)
 
     /** 新建或覆盖一个任务；返回落盘后的对象（时间戳已更新）。 */
     suspend fun upsert(context: Context, task: ScheduledTask): ScheduledTask = withContext(Dispatchers.IO) {
@@ -37,10 +57,44 @@ internal object ScheduledTaskRepository {
         stored
     }
 
-    suspend fun delete(context: Context, taskId: String) = withContext(Dispatchers.IO) {
-        val snapshot = ScheduledTaskStore.read(context)
+    suspend fun saveTask(task: ScheduledTask, context: Context? = null): ScheduledTask =
+        upsert(requireContext(context), task)
+
+    suspend fun setEnabled(taskId: String, enabled: Boolean, context: Context? = null) =
+        withContext(Dispatchers.IO) {
+            val appContext = requireContext(context)
+            val snapshot = ScheduledTaskStore.read(appContext)
+            val now = System.currentTimeMillis()
+            val next = snapshot.tasks.map { task ->
+                if (task.id != taskId) {
+                    task
+                } else {
+                    val nextRunAt = if (enabled) {
+                        ScheduledTaskScheduleCalculator.computeNextRunAt(
+                            schedule = task.schedule,
+                            afterMs = now,
+                            quietHours = task.quietHours,
+                        )
+                    } else {
+                        null
+                    }
+                    task.copy(
+                        enabled = enabled,
+                        nextRunAt = nextRunAt,
+                        autoDisabledReason = if (enabled) null else task.autoDisabledReason,
+                        updatedAt = now,
+                    )
+                }
+            }
+            ScheduledTaskStore.write(appContext, snapshot.copy(tasks = next))
+            ScheduledTaskAlarmScheduler.syncNextAlarm(appContext)
+        }
+
+    suspend fun deleteTask(taskId: String, context: Context? = null) = withContext(Dispatchers.IO) {
+        val appContext = requireContext(context)
+        val snapshot = ScheduledTaskStore.read(appContext)
         ScheduledTaskStore.write(
-            context,
+            appContext,
             snapshot.copy(
                 tasks = snapshot.tasks.filterNot { it.id == taskId },
                 runs = snapshot.runs.filterNot { it.taskId == taskId },
@@ -48,14 +102,24 @@ internal object ScheduledTaskRepository {
         )
     }
 
+    suspend fun delete(context: Context, taskId: String) = deleteTask(taskId, context)
+
     /** 到点且启用中的任务；[nowMs] 之后才到期的不会返回。 */
-    suspend fun dueTasks(context: Context, nowMs: Long): List<ScheduledTask> = withContext(Dispatchers.IO) {
-        ScheduledTaskStore.read(context).tasks
-            .filter { it.enabled && (it.nextRunAt ?: Long.MAX_VALUE) <= nowMs }
-            .sortedBy { it.nextRunAt ?: Long.MAX_VALUE }
+    suspend fun dueTasks(nowMs: Long = System.currentTimeMillis(), context: Context? = null): List<ScheduledTask> =
+        withContext(Dispatchers.IO) {
+            ScheduledTaskStore.read(requireContext(context)).tasks
+                .filter { it.enabled && (it.nextRunAt ?: Long.MAX_VALUE) <= nowMs }
+                .sortedBy { it.nextRunAt ?: Long.MAX_VALUE }
+        }
+
+    /** 启用中且已排期的任务里最早到期的一个，供单一主闹钟使用。 */
+    suspend fun nextEnabledTask(context: Context? = null): ScheduledTask? = withContext(Dispatchers.IO) {
+        ScheduledTaskStore.read(requireContext(context)).tasks
+            .filter { it.enabled && it.nextRunAt != null }
+            .minByOrNull { it.nextRunAt ?: Long.MAX_VALUE }
     }
 
-    /** 启用中任务里最早的下一次到期时间，用于同步系统闹钟。 */
+    /** 启用中任务里最早的下一次到期时间。 */
     suspend fun nextDueAt(context: Context): Long? = withContext(Dispatchers.IO) {
         ScheduledTaskStore.read(context).tasks
             .filter { it.enabled }
@@ -63,81 +127,198 @@ internal object ScheduledTaskRepository {
             .minOrNull()
     }
 
-    /** 启用中且已排期的任务里最早到期的一个，供单一主闹钟使用。 */
-    suspend fun nextEnabledTask(context: Context): ScheduledTask? = withContext(Dispatchers.IO) {
-        ScheduledTaskStore.read(context).tasks
-            .filter { it.enabled && it.nextRunAt != null }
-            .minByOrNull { it.nextRunAt ?: Long.MAX_VALUE }
+    suspend fun updateMemo(taskId: String, memo: String, context: Context? = null) =
+        withContext(Dispatchers.IO) {
+            val appContext = requireContext(context)
+            val snapshot = ScheduledTaskStore.read(appContext)
+            val now = System.currentTimeMillis()
+            val next = snapshot.tasks.map { task ->
+                if (task.id == taskId) {
+                    task.copy(
+                        memo = memo.take(ScheduledTask.MAX_MEMO_CHARS),
+                        memoUpdatedAt = now,
+                        updatedAt = now,
+                    )
+                } else {
+                    task
+                }
+            }
+            ScheduledTaskStore.write(appContext, snapshot.copy(tasks = next))
+        }
+
+    suspend fun recordRunStarted(run: ScheduledTaskRun, context: Context? = null) =
+        withContext(Dispatchers.IO) {
+            val appContext = requireContext(context)
+            val snapshot = ScheduledTaskStore.read(appContext)
+            val runs = (snapshot.runs.filterNot { it.id == run.id } + run).sortedByDescending { it.startedAt }
+            val tasks = snapshot.tasks.map { task ->
+                if (task.id == run.taskId) {
+                    task.copy(
+                        lastRunAt = run.startedAt,
+                        lastStatus = ScheduledTaskRunStatus.RUNNING,
+                        updatedAt = run.startedAt,
+                    )
+                } else {
+                    task
+                }
+            }
+            ScheduledTaskStore.write(appContext, snapshot.copy(tasks = tasks, runs = trimPerTask(runs)))
+        }
+
+    /**
+     * 提交单次执行结果：写运行记录、更新任务状态、按需推进下一次触发时间，
+     * 连续失败达阈值时自动熔断停用。返回提交后的任务快照与是否触发了熔断。
+     */
+    suspend fun recordRunFinished(
+        run: ScheduledTaskRun,
+        advanceSchedule: Boolean,
+        nowMs: Long = System.currentTimeMillis(),
+        defaultZone: ZoneId = ZoneId.systemDefault(),
+        rescheduleAlarm: Boolean = true,
+        context: Context? = null,
+    ): FinishedRunCommit? = withContext(Dispatchers.IO) {
+        val appContext = requireContext(context)
+        val snapshot = ScheduledTaskStore.read(appContext)
+        val current = snapshot.tasks.firstOrNull { it.id == run.taskId } ?: return@withContext null
+
+        val nextFailures = when {
+            run.status.isSuccess -> 0
+            run.status.countsAsFailure -> current.consecutiveFailures + 1
+            else -> current.consecutiveFailures
+        }
+        val autoDisabled = run.status.countsAsFailure &&
+            current.enabled &&
+            nextFailures >= ScheduledTask.MAX_CONSECUTIVE_FAILURES
+        val autoDisableReason = when {
+            autoDisabled -> AppStrings.quantity(
+                R.plurals.scheduled_auto_disabled_consecutive_failures,
+                nextFailures,
+                "连续失败 %1\$d 次，已自动暂停以避免反复耗电与重试",
+                "连续失败 %1\$d 次，已自动暂停以避免反复耗电与重试",
+                nextFailures,
+            )
+            run.status.isSuccess -> null
+            else -> current.autoDisabledReason
+        }
+
+        val isOneShotFinished = advanceSchedule &&
+            current.schedule.kind == ScheduledTaskTriggerKind.ONCE &&
+            run.status != ScheduledTaskRunStatus.RUNNING
+        val nextEnabled = !autoDisabled && !isOneShotFinished && current.enabled
+        val nextRunAt = when {
+            !nextEnabled -> null
+            advanceSchedule -> ScheduledTaskScheduleCalculator.computeNextRunAt(
+                schedule = current.schedule,
+                afterMs = maxOf(nowMs, run.scheduledForAt ?: nowMs),
+                quietHours = current.quietHours,
+                defaultZone = defaultZone,
+            )
+            else -> current.nextRunAt
+        }
+        val updatedTask = current.copy(
+            enabled = nextEnabled,
+            nextRunAt = nextRunAt,
+            lastRunAt = run.finishedAt ?: nowMs,
+            lastStatus = run.status,
+            lastSummary = run.summary.take(300),
+            consecutiveFailures = nextFailures,
+            autoDisabledReason = autoDisableReason,
+            updatedAt = nowMs,
+        )
+        val runs = (snapshot.runs.filterNot { it.id == run.id } + run).sortedByDescending { it.startedAt }
+        val tasks = snapshot.tasks.map { if (it.id == updatedTask.id) updatedTask else it }
+        ScheduledTaskStore.write(appContext, snapshot.copy(tasks = tasks, runs = trimPerTask(runs)))
+        if (rescheduleAlarm) {
+            ScheduledTaskAlarmScheduler.syncNextAlarm(appContext)
+        }
+        FinishedRunCommit(task = updatedTask, autoDisabledNow = autoDisabled)
     }
 
-    /** 只改排期/状态字段，避免覆盖运行期被其它入口改过的内容（如 memo）。 */
-    suspend fun updateScheduleState(
-        context: Context,
-        taskId: String,
-        nextRunAt: Long?,
-        lastRunAt: Long? = null,
-        lastStatus: io.github.mangi.eta.data.model.ScheduledTaskRunStatus? = null,
-        lastSummary: String? = null,
-        consecutiveFailures: Int? = null,
-        autoDisabledReason: String? = null,
-        enabled: Boolean? = null,
+    /** 进程重启或系统时间/时区变化：清理残留 running 状态并重算已启用任务的下次触发点。 */
+    suspend fun reconcileAfterRestartOrClockChange(
+        nowMs: Long = System.currentTimeMillis(),
+        defaultZone: ZoneId = ZoneId.systemDefault(),
+        recomputeAllSchedules: Boolean = false,
+        rescheduleAlarm: Boolean = true,
+        context: Context? = null,
     ) = withContext(Dispatchers.IO) {
-        val snapshot = ScheduledTaskStore.read(context)
-        val now = System.currentTimeMillis()
-        val next = snapshot.tasks.map { task ->
-            if (task.id != taskId) {
-                task
-            } else {
-                task.copy(
-                    nextRunAt = nextRunAt,
-                    lastRunAt = lastRunAt ?: task.lastRunAt,
-                    lastStatus = lastStatus ?: task.lastStatus,
-                    lastSummary = lastSummary ?: task.lastSummary,
-                    consecutiveFailures = consecutiveFailures ?: task.consecutiveFailures,
-                    autoDisabledReason = autoDisabledReason,
-                    enabled = enabled ?: task.enabled,
-                    updatedAt = now,
+        val appContext = requireContext(context)
+        val snapshot = ScheduledTaskStore.read(appContext)
+        val interruptedSummary = AppStrings.get(
+            R.string.scheduled_run_interrupted_process_exit,
+            "执行期间应用进程退出，任务已中断",
+        )
+        val runs = snapshot.runs.map { run ->
+            if (run.status == ScheduledTaskRunStatus.RUNNING) {
+                run.copy(
+                    status = ScheduledTaskRunStatus.FAILED,
+                    finishedAt = nowMs,
+                    summary = run.summary.ifBlank { interruptedSummary },
                 )
+            } else {
+                run
             }
         }
-        ScheduledTaskStore.write(context, snapshot.copy(tasks = next))
-    }
-
-    suspend fun updateMemo(context: Context, taskId: String, memo: String) = withContext(Dispatchers.IO) {
-        val snapshot = ScheduledTaskStore.read(context)
-        val now = System.currentTimeMillis()
-        val next = snapshot.tasks.map { task ->
-            if (task.id == taskId) {
+        val tasks = snapshot.tasks.map { task ->
+            val wasRunning = task.lastStatus == ScheduledTaskRunStatus.RUNNING
+            var updated = if (wasRunning) {
                 task.copy(
-                    memo = memo.take(ScheduledTask.MAX_MEMO_CHARS),
-                    memoUpdatedAt = now,
-                    updatedAt = now,
+                    lastStatus = ScheduledTaskRunStatus.FAILED,
+                    lastSummary = task.lastSummary.ifBlank { interruptedSummary },
+                    updatedAt = nowMs,
                 )
             } else {
                 task
             }
+            if (updated.enabled) {
+                val shouldRecompute = recomputeAllSchedules || updated.nextRunAt == null
+                if (shouldRecompute) {
+                    val recomputed = ScheduledTaskScheduleCalculator.computeNextRunAt(
+                        schedule = updated.schedule,
+                        afterMs = nowMs,
+                        quietHours = updated.quietHours,
+                        defaultZone = defaultZone,
+                    )
+                    updated = if (recomputed == null && updated.schedule.kind == ScheduledTaskTriggerKind.ONCE) {
+                        updated.copy(enabled = false, nextRunAt = null, updatedAt = nowMs)
+                    } else {
+                        updated.copy(nextRunAt = recomputed, updatedAt = nowMs)
+                    }
+                }
+            }
+            updated
         }
-        ScheduledTaskStore.write(context, snapshot.copy(tasks = next))
+        ScheduledTaskStore.write(appContext, snapshot.copy(tasks = tasks, runs = runs))
+        if (rescheduleAlarm) {
+            ScheduledTaskAlarmScheduler.syncNextAlarm(appContext)
+        }
     }
 
     suspend fun recordRun(context: Context, run: ScheduledTaskRun) = withContext(Dispatchers.IO) {
         val snapshot = ScheduledTaskStore.read(context)
-        val merged = (snapshot.runs.filterNot { it.id == run.id } + run)
-            .sortedByDescending { it.startedAt }
+        val merged = (snapshot.runs.filterNot { it.id == run.id } + run).sortedByDescending { it.startedAt }
         ScheduledTaskStore.write(context, snapshot.copy(runs = trimPerTask(merged)))
     }
 
-    suspend fun runs(context: Context, taskId: String, limit: Int = 50): List<ScheduledTaskRun> =
+    suspend fun runs(taskId: String, limit: Int = 50, context: Context? = null): List<ScheduledTaskRun> =
         withContext(Dispatchers.IO) {
-            ScheduledTaskStore.read(context).runs
+            ScheduledTaskStore.read(requireContext(context)).runs
                 .filter { it.taskId == taskId }
                 .sortedByDescending { it.startedAt }
                 .take(limit)
         }
 
+    suspend fun getRun(runId: String, context: Context? = null): ScheduledTaskRun? =
+        withContext(Dispatchers.IO) {
+            ScheduledTaskStore.read(requireContext(context)).runs.firstOrNull { it.id == runId }
+        }
+
     suspend fun runningRuns(context: Context): List<ScheduledTaskRun> = withContext(Dispatchers.IO) {
-        ScheduledTaskStore.read(context).runs.filter { it.status.wireValue == "running" }
+        ScheduledTaskStore.read(context).runs.filter { it.status == ScheduledTaskRunStatus.RUNNING }
     }
+
+    private fun requireContext(context: Context?): Context =
+        context?.applicationContext ?: error("scheduled task repository requires a Context")
 
     private fun trimPerTask(runs: List<ScheduledTaskRun>): List<ScheduledTaskRun> {
         val kept = ArrayList<ScheduledTaskRun>(runs.size)

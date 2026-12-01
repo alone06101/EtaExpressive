@@ -510,7 +510,16 @@ internal object ScheduledTaskRunner {
     }
 
     private suspend fun resolveTaskModelConfig(task: ScheduledTask): AgentModelClient.ModelConfig? {
-        val base = RuntimeConfigRepository.runtimeConfigFor(task.modelId) ?: return null
+        // 我们仓没有 runtimeConfigFor(modelId)：显式指定模型时按「当前供应商 + 该模型」构造，
+        // 否则跟随全局当前配置。
+        val providerId = RuntimeConfigRepository.selectedProvider()?.id
+        val requestedModelId = task.modelId?.takeIf { it.isNotBlank() }
+        val explicit = if (providerId != null && requestedModelId != null) {
+            RuntimeConfigRepository.configForProviderAndModel(providerId, requestedModelId)
+        } else {
+            null
+        }
+        val base = explicit ?: RuntimeConfigRepository.currentRuntimeConfig() ?: return null
         return applyTaskPolicyToModelConfig(
             base = base,
             task = task,
@@ -520,7 +529,7 @@ internal object ScheduledTaskRunner {
             globalDeviceDirectTools = Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_DIRECT_TOOLS),
             globalDeviceSensitiveReadTools = Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_READ_TOOLS),
             globalDeviceSensitiveActionTools = Prefs.isEnabled(Prefs.Keys.AGENT_DEVICE_SENSITIVE_ACTION_TOOLS),
-            globalSubagentTools = Prefs.isEnabled(Prefs.Keys.AGENT_SUBAGENT_ENABLED),
+            globalSubagentTools = Prefs.isEnabled(Prefs.Keys.AGENT_SUBAGENT_TOOLS),
         )
     }
 
@@ -557,11 +566,10 @@ internal object ScheduledTaskRunner {
             reasoningEffort = effort,
             browserTools = globalBrowserTools && task.capabilities.browserTools,
             terminalTools = globalTerminalTools && task.capabilities.terminalTools,
-            deviceDirectTools = globalDeviceDirectTools &&
+            // 我们这一版没有 deviceSensitiveRead/Action 与 subagentTools 的独立开关，
+            // 统一落在 deviceTools 上：读或动作任一能力开启即认为设备工具可用。
+            deviceTools = globalDeviceDirectTools &&
                 (task.capabilities.deviceReadTools || task.capabilities.deviceActionTools),
-            deviceSensitiveReadTools = globalDeviceSensitiveReadTools && task.capabilities.deviceReadTools,
-            deviceSensitiveActionTools = globalDeviceSensitiveActionTools && task.capabilities.deviceActionTools,
-            subagentTools = globalSubagentTools,
         )
     }
 
