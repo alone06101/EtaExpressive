@@ -4818,7 +4818,7 @@ internal class AgentAppState(
                 coroutineContext.ensureActive()
                 if (!stillCurrent()) return@launch
                 if (prepared == null) {
-                    showRevisionHistoryUnavailableNotice()
+                    showRevisionHistoryUnavailableNotice("entry=launchConversationRevision")
                     return@launch
                 }
                 publish(conversationId, snapshot, prepared, stillCurrent)
@@ -4835,7 +4835,7 @@ internal class AgentAppState(
                 if (stillCurrent()) {
                     if (failure is BranchArchiveCopyException) Toast.makeText(appContext,
                         appContext.getString(R.string.appst_branch_archive_copy_failed), Toast.LENGTH_LONG).show()
-                    else showRevisionHistoryUnavailableNotice()
+                    else showRevisionHistoryUnavailableNotice("entry=launchConversationRevision")
                 }
             } finally {
                 withContext(NonCancellable + Dispatchers.Main.immediate) { conversationRevisionBusy = false }
@@ -4846,7 +4846,14 @@ internal class AgentAppState(
     fun beginMessageEdit(messageId: String) {
         launchConversationRevision(messageId) { _, snapshot, prepared, _ ->
             val boundary = AgentConversationRevisionReducer.boundary(prepared, messageId) ?: run {
-                showRevisionHistoryUnavailableNotice()
+                // 现场：目标 id 在重建后的消息里出现几次、历史与 turn 规模如何。
+                // hits=0 表示这条消息已不在渲染列表；hits>1 表示 id 重复导致 singleOrNull 失败。
+                val hits = prepared.messages.count { it.id == messageId }
+                val turnIds = prepared.history.mapNotNull { it.turnId }.distinct()
+                showRevisionHistoryUnavailableNotice(
+                    "entry=beginMessageEdit target=$messageId hits=$hits " +
+                        "messages=${prepared.messages.size} history=${prepared.history.size} turns=${turnIds.size}",
+                )
                 return@launchConversationRevision
             }
             applyPreparedMessageEdit(snapshot, prepared, boundary)
@@ -4935,7 +4942,7 @@ internal class AgentAppState(
     fun deleteMessageTurn(messageId: String) {
         launchConversationRevision(messageId) { conversationId, snapshot, prepared, _ ->
             val revised = AgentConversationRevisionReducer.deleteFromTurn(prepared, messageId) ?: run {
-                showRevisionHistoryUnavailableNotice()
+                showRevisionHistoryUnavailableNotice("entry=deleteMessageTurn")
                 return@launchConversationRevision
             }
             applyPreparedMessageDeletion(conversationId, snapshot, revised)
@@ -4997,7 +5004,7 @@ internal class AgentAppState(
         if (isUnfinishedAssistantBranchTarget(messageId)) return
         launchConversationRevision(messageId, allowActiveSource = true) { sourceId, snapshot, prepared, stillCurrent ->
             val prefix = AgentConversationRevisionReducer.branchPrefix(prepared, messageId) ?: run {
-                showRevisionHistoryUnavailableNotice()
+                showRevisionHistoryUnavailableNotice("entry=branchConversation")
                 return@launchConversationRevision
             }
             if (prefix.messages.isEmpty()) return@launchConversationRevision
@@ -5115,7 +5122,7 @@ internal class AgentAppState(
         abortActiveRunForRevision()
         val conversationId = selectedConversationId ?: return
         val boundary = AgentConversationRevisionReducer.boundary(homeState, messageId) ?: run {
-            showRevisionHistoryUnavailableNotice()
+            showRevisionHistoryUnavailableNotice("entry=regenerateMessage")
             return
         }
         val images = boundary.userMessage.images.mapIndexed { index, dataUrl ->
