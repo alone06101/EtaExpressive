@@ -343,7 +343,11 @@ fun BrowserPage(
                         canGoForward = canGoForward,
                         enabled = !isAgentBusy,
                         onGo = { input ->
-                            selectedTab?.manager?.loadURL(normalizeAddressInput(input))
+                            val url = normalizeAddressInput(input)
+                            // 没有任何标签页时 selectedTab 为空，直接 loadURL 会静默成功但什么都不加载；
+                            // selectOrCreateTabForURL 会按 URL 复用或新建标签，保证地址栏总能导航。
+                            val tab = selectedTab ?: tabPool.selectOrCreateTabForURL(url)
+                            tab?.manager?.loadURL(url)
                         },
                         onBack = { selectedTab?.manager?.goBack() },
                         onForward = { selectedTab?.manager?.goForward() },
