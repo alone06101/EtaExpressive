@@ -141,7 +141,7 @@ internal object ScheduledTaskRepository {
         }
     }
 
-    suspend fun delete(context: Context, taskId: String) = deleteTask(taskId, context)
+    suspend fun delete(context: Context, taskId: String) = deleteTask(taskId = taskId, context = context)
 
     /** 到点且启用中的任务；[nowMs] 之后才到期的不会返回。 */
     suspend fun dueTasks(nowMs: Long = System.currentTimeMillis(), context: Context? = null): List<ScheduledTask> =
