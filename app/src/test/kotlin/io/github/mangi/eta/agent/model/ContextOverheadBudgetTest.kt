@@ -164,7 +164,9 @@ class ContextOverheadBudgetTest {
             withDisabledNotice = true,
             openedToolGroups = AgentToolGroups.allIds,
         )
-        assertTrue("all-opened prefix grew to ${allOpened}", allOpened.total <= 42_500)
+        // 42_500 是加定时任务工具之前的实测上限；scheduled_tasks 的 schema 常驻在 extensions 组，
+        // 全组打开时会额外增加约 4–5k token 的 prefix，这里按新工具同步上调。
+        assertTrue("all-opened prefix grew to ${allOpened}", allOpened.total <= 47_500)
     }
 
     @Test
