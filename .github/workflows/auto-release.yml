@@ -187,9 +187,11 @@ jobs:
             exit 0
           fi
           # 混淆栈还原：mapping.txt 跟着 Release 一起发，出问题时不必再要求装包者本地构建。
+          # 原始 mapping 能到 200MB，直接上传既慢又占空间，这里压成 gz（retrace 前解压即可）。
           ASSETS=("$APK_PATH")
           if [ -f "$MAPPING_PATH" ]; then
-            ASSETS+=("$MAPPING_PATH")
+            gzip -9 -c "$MAPPING_PATH" > "$RUNNER_TEMP/mapping.txt.gz"
+            ASSETS+=("$RUNNER_TEMP/mapping.txt.gz")
           else
             echo "::warning::未找到 mapping.txt，Release 将不带混淆映射"
           fi

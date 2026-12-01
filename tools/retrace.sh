@@ -10,6 +10,18 @@ if [ -z "$STACK" ] || [ ! -f "$STACK" ]; then
 fi
 
 MAPPING="${2:-app/build/outputs/mapping/release/mapping.txt}"
+# Release 资产是 mapping.txt.gz，这里自动解压到临时文件
+case "$MAPPING" in
+  *.gz)
+    if [ ! -f "$MAPPING" ]; then
+      echo "找不到 mapping：$MAPPING" >&2
+      exit 2
+    fi
+    TMP_MAPPING="$(mktemp /tmp/eta-mapping.XXXXXX.txt)"
+    gzip -dc "$MAPPING" > "$TMP_MAPPING"
+    MAPPING="$TMP_MAPPING"
+    ;;
+esac
 if [ ! -f "$MAPPING" ]; then
   echo "找不到 mapping：$MAPPING" >&2
   echo "从 Release 资产下载 mapping.txt 后作为第二个参数传入即可。" >&2
