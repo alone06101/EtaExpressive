@@ -6377,7 +6377,7 @@ internal class AgentAppState(
             // 直接取调用栈第 1 层（即真正调用本函数的那个位置）。
             val stack = Throwable().stackTrace
             val caller = stack.getOrNull(1)?.lineNumber ?: -1
-            val callerClass = stack.getOrNull(1)?.className ?: "?
+            val callerClass = stack.getOrNull(1)?.className ?: "?"
             val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
                 .format(java.util.Date())
             file.appendText(
