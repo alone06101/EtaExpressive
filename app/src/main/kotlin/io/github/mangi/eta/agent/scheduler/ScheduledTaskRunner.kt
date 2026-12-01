@@ -6,9 +6,9 @@ import android.os.PowerManager
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.RootAccess
-import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.runtime.AgentExecutionService
-import io.github.mangi.eta.agent.runtime.archive.AgentExternalArchivePayload
+import io.github.mangi.eta.agent.runtime.AgentExternalArchivePayload
 import io.github.mangi.eta.agent.runtime.AgentRuntimeClient
 import io.github.mangi.eta.agent.runtime.AgentRuntimeWire
 import io.github.mangi.eta.config.Prefs
@@ -599,7 +599,7 @@ internal object ScheduledTaskRunner {
      * 处于前台、已授权 Root，或已加入电池优化白名单（Doze 不在 10 秒后切断后台网络）时安全放行。
      */
     internal fun canRunSilentlyWithoutForegroundService(context: Context): Boolean =
-        MainActivity.isInForeground ||
+        MainActivity.isForeground ||
             RootAccess.isGranted ||
             ScheduledTaskHealthChecker.inspect(context).ignoringBatteryOptimizations
 
