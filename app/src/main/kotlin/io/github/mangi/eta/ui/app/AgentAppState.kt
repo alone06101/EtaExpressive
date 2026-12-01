@@ -4457,7 +4457,18 @@ internal class AgentAppState(
         }
         if (edit != null && editBoundary == null) {
             if (submittedText != null) updateCurrentConversation(homeState.copy(input = submittedText))
-            showRevisionHistoryUnavailableNotice()
+            run {
+                val target = edit.targetMessageId
+                val targetHits = homeState.messages.count { it.id == target }
+                val userAnchors = homeState.messages.takeWhile { it.id != target }.count { it is UserMessageUi }
+                val turnIds = homeState.history.mapNotNull { it.turnId }.distinct()
+                showRevisionHistoryUnavailableNotice(
+                    "edit target=$target hits=$targetHits userAnchorsBefore=$userAnchors " +
+                        "messages=${homeState.messages.size} history=${homeState.history.size} " +
+                        "turns=${turnIds.size} prepared=${edit.preparedFromHistory != null} " +
+                        "historyMatchesPrepared=${edit.preparedFromHistory == null || edit.preparedFromHistory == homeState.history}",
+                )
+            }
             return
         }
 
@@ -6348,7 +6359,15 @@ internal class AgentAppState(
         Toast.makeText(appContext, text, Toast.LENGTH_SHORT).show()
     }
 
-    private fun showRevisionHistoryUnavailableNotice() {
+    private fun showRevisionHistoryUnavailableNotice(detail: String = "") {
+        // 定位失败有三种原因（目标消息找不到 / 映射不到历史 / 历史前缀不完整），
+        // 提示文案对用户是同一句，排查时必须把现场写进文件。
+        runCatching {
+            val file = java.io.File(appContext.filesDir, "revision_locate.log")
+            val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                .format(java.util.Date())
+            file.appendText("$stamp $detail\n")
+        }
         Toast.makeText(appContext, R.string.revision_history_unavailable, Toast.LENGTH_LONG).show()
     }
 
