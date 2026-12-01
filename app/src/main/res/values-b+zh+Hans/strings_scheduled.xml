@@ -277,4 +277,7 @@
     <string name="scheduled_notification_failed_fallback">任务执行失败，点按查看详情。</string>
     <string name="scheduled_notification_failed_title">定时任务失败：%1$s</string>
     <string name="scheduled_notification_gui_ready_title">定时任务就绪：%1$s</string>
+    <string name="scheduled_action_create">新建定时任务</string>
+    <string name="scheduled_empty_title">还没有定时任务</string>
+    <string name="scheduled_action_delete">删除任务</string>
 </resources>

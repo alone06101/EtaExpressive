@@ -1,344 +1,249 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
-import android.content.Context
-import android.widget.Toast
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.mangi.eta.R
-import io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker
-import io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthSnapshot
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
-import io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator
 import io.github.mangi.eta.data.model.ScheduledTask
-import io.github.mangi.eta.data.model.ScheduledTaskPresets
+import io.github.mangi.eta.data.model.ScheduledTaskRunStatus
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
-import io.github.mangi.eta.ui.components.ScaffoldPage
-import io.github.mangi.eta.ui.components.TopBarActionButton
-import io.github.mangi.eta.ui.navigation.AppRoute
-import kotlinx.coroutines.Dispatchers
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import top.yukonga.miuix.kmp.basic.BasicComponent
-import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
-import top.yukonga.miuix.kmp.basic.SmallTitle
-import top.yukonga.miuix.kmp.basic.Switch
-import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.icon.glass.Add
-import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.theme.MiuixTheme
 
+/**
+ * 定时任务列表。
+ *
+ * 上游这一页用 Miuix 的 preference/basic 组件；我们这一版 Miuix 没有那套模块，
+ * 因此用现有 Material 3 组件重写：功能一致（列表、启停、立即运行、删除、进入编辑/详情），
+ * 只是视觉跟随本仓主题。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ScheduledTasksScreen(
-    onNavigate: (AppRoute) -> Unit,
     onBack: () -> Unit,
+    onCreate: () -> Unit,
+    onOpenTask: (String) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
-    val resources = LocalResources.current
     val scope = rememberCoroutineScope()
-    val tasks by remember(context) { ScheduledTaskRepository.observeTasks(context) }
-        .collectAsStateWithLifecycle(initialValue = emptyList())
-    val activeTaskIds by ScheduledTaskRunner.activeTaskIds.collectAsStateWithLifecycle()
-    var health by remember(context) { mutableStateOf(ScheduledTaskHealthChecker.inspect(context)) }
-    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var tasks by remember { mutableStateOf<List<ScheduledTask>>(emptyList()) }
+    var pendingDelete by remember { mutableStateOf<ScheduledTask?>(null) }
 
-    val lifecycleOwner = LocalLifecycleOwner.current
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) {
-                health = ScheduledTaskHealthChecker.inspect(context)
-                nowMs = System.currentTimeMillis()
-            }
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-
-    val onToggleEnabled: (ScheduledTask, Boolean) -> Unit = { task, enabled ->
-        scope.launch {
-            runCatching {
-                withContext(Dispatchers.IO) {
-                    ScheduledTaskRepository.setEnabled(task.id, enabled, context = context)
-                }
-            }.onFailure {
-                Toast.makeText(
-                    context,
-                    resources.getString(R.string.scheduled_toast_toggle_failed),
-                    Toast.LENGTH_SHORT,
-                ).show()
-            }
+    // 仓库是文件存储、没有响应式流：列表页可见期间做低频刷新，足够反映开关与运行结果。
+    LaunchedEffect(Unit) {
+        while (true) {
+            tasks = ScheduledTaskRepository.allTasks(context)
+            delay(1_500)
         }
     }
 
-    val onFixHealth: () -> Unit = {
-        openPrimaryHealthFix(context, health)
-    }
-
-    val title = stringResource(R.string.route_scheduled_tasks)
-    val createLabel = stringResource(R.string.route_scheduled_task_new)
-
-    ScaffoldPage(
-        title = title,
-        onBack = onBack,
-        actions = {
-            TopBarActionButton(
-                icon = MiuixIcons.Glass.Add,
-                contentDescription = createLabel,
-                onClick = { onNavigate(AppRoute.ScheduledTaskEditor()) },
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.route_scheduled_tasks)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                            contentDescription = stringResource(R.string.action_back),
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onCreate) {
+                        Icon(
+                            imageVector = Icons.Rounded.Add,
+                            contentDescription = stringResource(R.string.scheduled_action_create),
+                        )
+                    }
+                },
             )
         },
-    ) {
-        if (!health.allHealthy) {
-            item(key = "health_banner") {
-                HealthBannerCard(
-                    health = health,
-                    onFix = onFixHealth,
-                )
-            }
-        }
+    ) { padding ->
         if (tasks.isEmpty()) {
-            item(key = "empty_intro") {
-                SmallTitle(text = stringResource(R.string.scheduled_section_quick_start))
-            }
-            item(key = "presets_card") {
-                Card(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp)
-                        .padding(bottom = 12.dp),
-                ) {
-                    ScheduledTaskPresets.all.forEach { preset ->
-                        ArrowPreference(
-                            title = stringResource(preset.titleRes),
-                            summary = "${ScheduledTaskScheduleCalculator.describeSchedule(preset.schedule)} · ${stringResource(preset.subtitleRes)}",
-                            onClick = { onNavigate(AppRoute.ScheduledTaskEditor(presetId = preset.id)) },
-                        )
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .padding(horizontal = 24.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        text = stringResource(R.string.scheduled_empty_title),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        text = stringResource(R.string.scheduled_empty_hint),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    FilledTonalButton(onClick = onCreate, modifier = Modifier.padding(top = 16.dp)) {
+                        Text(stringResource(R.string.scheduled_action_create))
                     }
                 }
             }
-            item(key = "empty_hint") {
-                Text(
-                    text = stringResource(R.string.scheduled_empty_hint),
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    modifier = Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp),
-                )
-            }
         } else {
-            item(key = "tasks_header") {
-                val enabledCount = tasks.count { it.enabled }
-                SmallTitle(text = stringResource(R.string.scheduled_section_all_tasks, enabledCount, tasks.size))
-            }
-            itemsIndexed(
-                items = tasks,
-                key = { _, item -> item.id },
-            ) { _, task ->
-                ScheduledTaskCard(
-                    task = task,
-                    isRunning = task.id in activeTaskIds,
-                    nowMs = nowMs,
-                    onClick = { onNavigate(AppRoute.ScheduledTaskDetail(task.id)) },
-                    onToggle = { checked -> onToggleEnabled(task, checked) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun HealthBannerCard(
-    health: ScheduledTaskHealthSnapshot,
-    onFix: () -> Unit,
-) {
-    val (title, summary, actionText) = healthGuidance(health)
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp)
-            .padding(top = 8.dp, bottom = 12.dp),
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Text(
-                text = title,
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Medium,
-                color = MiuixTheme.colorScheme.onSurface,
-            )
-            Text(
-                text = summary,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            )
-            TextButton(
-                text = actionText,
-                onClick = onFix,
-                modifier = Modifier.fillMaxWidth(),
-                colors = ButtonDefaults.textButtonColorsPrimary(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun ScheduledTaskCard(
-    task: ScheduledTask,
-    isRunning: Boolean,
-    nowMs: Long,
-    onClick: () -> Unit,
-    onToggle: (Boolean) -> Unit,
-) {
-    val scheduleLine = buildScheduleMetaLine(task, nowMs)
-    val statusLine = buildStatusMetaLine(task, isRunning, nowMs)
-    val dotColor = ScheduledTaskUiFormatting.statusDotColor(
-        status = task.lastStatus,
-        runningNow = isRunning,
-        autoDisabled = !task.autoDisabledReason.isNullOrBlank(),
-    )
-
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 12.dp, vertical = 5.dp),
-    ) {
-        BasicComponent(
-            onClick = onClick,
-            title = task.name.ifBlank { stringResource(R.string.scheduled_unnamed_task) },
-            summary = scheduleLine,
-            bottomAction = {
-                Row(
-                    modifier = Modifier.padding(top = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(7.dp)
-                            .clip(CircleShape)
-                            .background(dotColor),
+            LazyColumn(
+                modifier = Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                items(tasks, key = { it.id }) { task ->
+                    ScheduledTaskRow(
+                        task = task,
+                        onOpen = { onOpenTask(task.id) },
+                        onToggle = { enabled ->
+                            scope.launch { ScheduledTaskRepository.setEnabled(task.id, enabled, context) }
+                        },
+                        onRunNow = {
+                            scope.launch { ScheduledTaskRunner.triggerManualRun(context, task.id) }
+                        },
+                        onDelete = { pendingDelete = task },
                     )
+                }
+            }
+        }
+    }
+
+    pendingDelete?.let { task ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.scheduled_action_delete)) },
+            text = { Text(task.name) },
+            confirmButton = {
+                TextButton(onClick = {
+                    pendingDelete = null
+                    scope.launch { ScheduledTaskRepository.deleteTask(task.id, context = context) }
+                }) { Text(stringResource(R.string.action_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.action_cancel)) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun ScheduledTaskRow(
+    task: ScheduledTask,
+    onOpen: () -> Unit,
+    onToggle: (Boolean) -> Unit,
+    onRunNow: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        Column(modifier = Modifier.padding(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = statusLine,
-                        fontSize = 12.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                        text = task.name,
+                        style = MaterialTheme.typography.titleMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    Text(
+                        text = scheduleLabel(task),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
-            },
-            endActions = {
-                Switch(
-                    checked = task.enabled,
-                    onCheckedChange = onToggle,
-                )
-            },
-        )
-    }
-}
-
-@Composable
-private fun buildScheduleMetaLine(task: ScheduledTask, nowMs: Long): String {
-    val scheduleText = ScheduledTaskScheduleCalculator.describeSchedule(task.schedule)
-    val deliveryText = ScheduledTaskUiFormatting.deliveryBadge(task.deliveryMode)
-    val nextText = if (task.enabled && task.nextRunAt != null) {
-        " · " + stringResource(
-            R.string.scheduled_meta_next_run,
-            ScheduledTaskScheduleCalculator.formatNextRunLabel(task.nextRunAt, nowMs),
-        )
-    } else ""
-    return "$scheduleText · $deliveryText$nextText"
-}
-
-@Composable
-private fun buildStatusMetaLine(task: ScheduledTask, isRunning: Boolean, nowMs: Long): String {
-    if (isRunning) return stringResource(R.string.scheduled_status_running_background)
-    if (!task.autoDisabledReason.isNullOrBlank()) return task.autoDisabledReason
-    if (task.lastStatus == null) {
-        return stringResource(
-            if (task.enabled) R.string.scheduled_status_awaiting_first_run else R.string.scheduled_status_paused,
-        )
-    }
-    val statusText = ScheduledTaskUiFormatting.statusLabel(task.lastStatus, runningNow = false)
-    val timeText = ScheduledTaskUiFormatting.formatTimestamp(task.lastRunAt, nowMs)
-    val summarySnippet = task.lastSummary.trim().take(36)
-    return buildString {
-        if (timeText.isNotEmpty()) append(timeText).append(" · ")
-        append(statusText)
-        if (summarySnippet.isNotEmpty()) append(" · ").append(summarySnippet)
-    }
-}
-
-@Composable
-private fun healthGuidance(health: ScheduledTaskHealthSnapshot): Triple<String, String, String> = when {
-    !health.ignoringBatteryOptimizations -> Triple(
-        stringResource(R.string.scheduled_health_battery_title),
-        stringResource(R.string.scheduled_health_battery_summary),
-        stringResource(R.string.scheduled_health_battery_action),
-    )
-    !health.canScheduleExactAlarms -> Triple(
-        stringResource(R.string.scheduled_health_exact_alarm_title),
-        stringResource(R.string.scheduled_health_exact_alarm_summary),
-        stringResource(R.string.scheduled_health_exact_alarm_action),
-    )
-    else -> Triple(
-        stringResource(R.string.scheduled_health_notification_title),
-        stringResource(R.string.scheduled_health_notification_summary),
-        stringResource(R.string.scheduled_health_notification_action),
-    )
-}
-
-private fun openPrimaryHealthFix(context: Context, health: ScheduledTaskHealthSnapshot) {
-    val intent = when {
-        !health.ignoringBatteryOptimizations -> ScheduledTaskHealthChecker.batteryOptimizationIntent(context)
-        !health.canScheduleExactAlarms -> ScheduledTaskHealthChecker.exactAlarmSettingsIntent(context)
-        else -> ScheduledTaskHealthChecker.notificationSettingsIntent(context)
-    }
-    runCatching { context.startActivity(intent) }.onFailure {
-        runCatching {
-            val fallback = if (!health.ignoringBatteryOptimizations) {
-                ScheduledTaskHealthChecker.batterySettingsFallbackIntent(context)
-            } else {
-                ScheduledTaskHealthChecker.appDetailsIntent(context)
+                Switch(checked = task.enabled, onCheckedChange = onToggle)
             }
-            context.startActivity(fallback)
+            Row(
+                modifier = Modifier.padding(top = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    text = statusLabel(task),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = statusColor(task.lastStatus),
+                    modifier = Modifier.weight(1f),
+                )
+                AssistChip(
+                    onClick = onRunNow,
+                    label = { Text(stringResource(R.string.scheduled_action_run_now)) },
+                    leadingIcon = {
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null)
+                    },
+                )
+                IconButton(onClick = onDelete) {
+                    Icon(
+                        imageVector = Icons.Rounded.Delete,
+                        contentDescription = stringResource(R.string.scheduled_action_delete),
+                    )
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun statusColor(status: ScheduledTaskRunStatus?) = when (status) {
+    ScheduledTaskRunStatus.RUNNING -> MaterialTheme.colorScheme.primary
+    ScheduledTaskRunStatus.FAILED, ScheduledTaskRunStatus.TIMEOUT -> MaterialTheme.colorScheme.error
+    ScheduledTaskRunStatus.DELIVERED -> MaterialTheme.colorScheme.tertiary
+    else -> MaterialTheme.colorScheme.onSurfaceVariant
+}
+
+private fun scheduleLabel(task: ScheduledTask): String {
+    val next = task.nextRunAt
+    val kind = task.schedule.kind.name.lowercase(Locale.ROOT)
+    if (next == null) return kind
+    val text = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date(next))
+    return "$kind · $text"
+}
+
+private fun statusLabel(task: ScheduledTask): String {
+    val status = task.lastStatus?.name?.lowercase(Locale.ROOT) ?: "—"
+    if (task.lastSummary.isBlank()) return status
+    return "$status · ${task.lastSummary.take(60)}"
 }

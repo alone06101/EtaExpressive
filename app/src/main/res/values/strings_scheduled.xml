@@ -285,4 +285,7 @@
     <string name="scheduled_notification_failed_fallback">Execution failed. Tap to inspect details.</string>
     <string name="scheduled_notification_failed_title">Task failed: %1$s</string>
     <string name="scheduled_notification_gui_ready_title">Ready to run: %1$s</string>
+    <string name="scheduled_action_create">New scheduled task</string>
+    <string name="scheduled_empty_title">No scheduled tasks yet</string>
+    <string name="scheduled_action_delete">Delete task</string>
 </resources>
