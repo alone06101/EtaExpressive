@@ -690,15 +690,6 @@ fun AgentAppRoot(
         else -> true
     }
 
-    // 通知点击进入任务详情：pushRoute 在下方定义，effect 必须放在它之后才能解析。
-    LaunchedEffect(openScheduledTaskRequest) {
-        val target = openScheduledTaskRequest
-        if (!target.isNullOrBlank()) {
-            pushRoute(AppRoute.ScheduledTaskDetail(target))
-            onOpenScheduledTaskConsumed()
-        }
-    }
-
     fun pushRoute(route: AppRoute) {
         if (route == AppRoute.Browser) {
             focusManager.clearFocus(force = true)
@@ -803,6 +794,15 @@ fun AgentAppRoot(
         if (navigator.pop()) {
             exitGuard.reset()
             lastPopAtMs = SystemClock.uptimeMillis()
+        }
+    }
+
+    // 通知点击进入任务详情：必须放在 pushRoute 定义之后（局部函数先声明后用）。
+    LaunchedEffect(openScheduledTaskRequest) {
+        val target = openScheduledTaskRequest
+        if (!target.isNullOrBlank()) {
+            pushRoute(AppRoute.ScheduledTaskDetail(target))
+            onOpenScheduledTaskConsumed()
         }
     }
 
