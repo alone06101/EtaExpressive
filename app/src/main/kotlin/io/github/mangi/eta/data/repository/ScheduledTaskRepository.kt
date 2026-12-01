@@ -63,6 +63,13 @@ internal object ScheduledTaskRepository {
             .minOrNull()
     }
 
+    /** 启用中且已排期的任务里最早到期的一个，供单一主闹钟使用。 */
+    suspend fun nextEnabledTask(context: Context): ScheduledTask? = withContext(Dispatchers.IO) {
+        ScheduledTaskStore.read(context).tasks
+            .filter { it.enabled && it.nextRunAt != null }
+            .minByOrNull { it.nextRunAt ?: Long.MAX_VALUE }
+    }
+
     /** 只改排期/状态字段，避免覆盖运行期被其它入口改过的内容（如 memo）。 */
     suspend fun updateScheduleState(
         context: Context,

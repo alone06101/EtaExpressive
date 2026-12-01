@@ -69,6 +69,9 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
     override fun onCreate() {
         super.onCreate()
         Prefs.initLocal(this)
+        // 非 Compose 层（定时任务格式化、Runtime、通知等）按当前应用语言取文案；
+        // 必须在任何早退分支之前绑定，否则子进程里会退回 fallback 模板。
+        io.github.mangi.eta.core.AppStrings.init(this)
         io.github.mangi.eta.agent.tool.RetiredScheduleChannels.cleanup(this)
         io.github.mangi.eta.ui.haptics.AppForeground.install(this)
         // 远程 agent 的局域网客户端要查网络才能把 socket 绑到 Wi-Fi 上；
