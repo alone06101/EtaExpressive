@@ -149,6 +149,7 @@ enum class ScheduledTaskTriggerSource(val wireValue: String) {
 }
 
 /** 定时任务领域模型。 */
+@Serializable
 data class ScheduledTask(
     val id: String,
     val name: String,
@@ -195,6 +196,7 @@ data class ScheduledTask(
 }
 
 /** 单次定时任务运行记录。 */
+@Serializable
 data class ScheduledTaskRun(
     val id: String,
     val taskId: String,
