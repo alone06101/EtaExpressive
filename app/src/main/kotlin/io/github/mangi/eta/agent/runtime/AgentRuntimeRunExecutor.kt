@@ -705,7 +705,7 @@ internal class AgentRuntimeRunExecutor(
                     }
                 } else if (call.name in ScheduledTaskToolCatalog.manageNames) {
                     // 定时任务管理族：由排期/通知/执行器自己处理，不进通用工具表。
-                    ScheduledTaskToolExecutor.executeManage(call)
+                    ScheduledTaskToolExecutor(appContext).executeManage(call)
                 } else if (call.name in AgentDispatchToolCatalog.TOOL_NAMES) {
                     // 调度台派发族：不进 AgentLocalTools，直接走协调器（只调度、不执行）。
                     val coordinator = AgentDispatchRuntime.coordinator
