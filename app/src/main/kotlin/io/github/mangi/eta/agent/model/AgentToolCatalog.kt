@@ -167,7 +167,10 @@ internal object AgentToolCatalog {
         }
         if (memoryTools) AgentMemoryToolCatalog.appendTo(emitted)
         if (dispatchTools) AgentDispatchToolCatalog.appendTo(emitted)
-        ScheduledTaskToolCatalog.appendManageTool(emitted)
+        // 定时任务工具属于扩展组：跟扩展组开关一起下发，否则会绕过工具箱开关无条件常驻。
+        if (extensionsTools) {
+            ScheduledTaskToolCatalog.appendManageTool(emitted)
+        }
         if (extensionsTools) {
             AgentSelfSettingsToolCatalog.appendTo(emitted, recipesViaCall = suffixMode)
         }
