@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.scheduler
 
 import android.app.KeyguardManager
+import android.util.Log
 import android.content.Context
 import android.os.PowerManager
 import io.github.mangi.eta.EtaApp
@@ -48,6 +49,7 @@ import kotlinx.coroutines.launch
  *   单次硬超时守护、连续失败熔断与结果通知。
  */
 internal object ScheduledTaskRunner {
+    private const val TAG = "ScheduledTask"
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private data class ActiveExecution(
@@ -194,6 +196,7 @@ internal object ScheduledTaskRunner {
         val executionJobHolder = arrayOfNulls<ActiveExecution>(1)
         val allowBoundFallback = RootAccess.isGranted
         val needForegroundLease = task.showRunningNotification || !canRunSilentlyWithoutForegroundService(context)
+        Log.i(TAG, "run start: task=${task.id} run=$runId needFgs=$needForegroundLease rootFallback=$allowBoundFallback")
         if (needForegroundLease) {
             val fgsAcquired = AgentExecutionService.acquire(
                 context = context,
@@ -395,11 +398,16 @@ internal object ScheduledTaskRunner {
                 AgentRuntimeClient(context, AndroidAgentLogger).cancelRun(runId)
             }
         }
+        Log.i(TAG, "invoking runtime: run=$runId model=${baseModelConfig.model}")
         val runResult = try {
             AgentRuntimeClient(context, AndroidAgentLogger).run(request) { _ -> }
+        } catch (failure: Throwable) {
+            Log.w(TAG, "runtime call threw: run=$runId type=${failure.javaClass.simpleName} msg=${failure.message}")
+            throw failure
         } finally {
             watchdog.cancel()
         }
+        Log.i(TAG, "runtime returned: run=$runId ok=${runResult.ok} err=${(runResult.error ?: "").take(120)}")
 
         val finishedAt = System.currentTimeMillis()
         val reported = ScheduledTaskRunReportRegistry.consume(runId)
