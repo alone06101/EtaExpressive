@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
 import androidx.compose.material.icons.rounded.Search
@@ -618,6 +619,14 @@ internal fun SettingsScreen(
                 highlightedKey = highlightedKey,
                 selectedKey = selectedKey,
             ) {
+                row(key = SettingsKeys.SCHEDULED_TASKS) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.route_scheduled_tasks),
+                        summary = stringResource(R.string.settings_scheduled_tasks_summary),
+                        leading = { PreferenceIcon(Icons.Rounded.Schedule) },
+                        onClick = { onNavigate(AppRoute.ScheduledTasks) },
+                    )
+                }
                 row(key = SettingsKeys.TOOLS) {
                     EtaClickableRow(
                         title = stringResource(R.string.settings_tools_list),

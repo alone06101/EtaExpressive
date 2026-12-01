@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AutoAwesome
@@ -62,6 +63,9 @@ import io.github.mangi.eta.ui.navigation.AppRoute
  * 两侧共用常量，改一处即可，不会像分开硬编码那样悄悄对不上。
  */
 internal object SettingsKeys {
+    // 定时任务
+    const val SCHEDULED_TASKS = "scheduled_tasks"
+
     // LLM 提供商
     const val MODEL_PROVIDER = "model_provider"
     const val MOBILE_ACTIONS = "mobile_actions"
@@ -508,6 +512,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = Icons.Rounded.Dashboard,
                 group = groupToolCapabilities,
                 destination = SettingsDestination.Route(AppRoute.Tools),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SCHEDULED_TASKS,
+                title = stringResource(R.string.route_scheduled_tasks),
+                summary = stringResource(R.string.settings_scheduled_tasks_summary),
+                keywords = "scheduled task 定时 任务 计划 每天 定时执行 自动 cron 提醒 briefing",
+                icon = Icons.Rounded.Schedule,
+                group = groupToolCapabilities,
+                destination = SettingsDestination.Route(AppRoute.ScheduledTasks),
             ),
         )
         add(

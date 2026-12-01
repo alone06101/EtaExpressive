@@ -313,4 +313,5 @@
     <string name="scheduled_detail_next_run">Next run</string>
     <string name="scheduled_detail_runs">Run history</string>
     <string name="scheduled_detail_title">Scheduled task</string>
+    <string name="settings_scheduled_tasks_summary">Scheduled prompts that run in the background on a schedule</string>
 </resources>

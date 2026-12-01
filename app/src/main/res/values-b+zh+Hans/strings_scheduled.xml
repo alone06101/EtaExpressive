@@ -305,4 +305,5 @@
     <string name="scheduled_detail_next_run">下次运行</string>
     <string name="scheduled_detail_runs">运行记录</string>
     <string name="scheduled_detail_title">定时任务</string>
+    <string name="settings_scheduled_tasks_summary">按计划在后台自动执行提示词</string>
 </resources>
