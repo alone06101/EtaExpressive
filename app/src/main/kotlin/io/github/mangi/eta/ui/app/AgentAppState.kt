@@ -6373,12 +6373,17 @@ internal class AgentAppState(
                 if (previous.exists()) previous.delete()
                 file.renameTo(previous)
             }
-            val caller = Throwable().stackTrace.firstOrNull {
-                it.className.endsWith("AgentAppState")
-            }?.lineNumber ?: -1
+            // release 包类名会被 R8 混淆，按类名匹配行号会一直是 -1：
+            // 直接取调用栈第 1 层（即真正调用本函数的那个位置）。
+            val stack = Throwable().stackTrace
+            val caller = stack.getOrNull(1)?.lineNumber ?: -1
+            val callerClass = stack.getOrNull(1)?.className ?: "?
             val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
                 .format(java.util.Date())
-            file.appendText("$stamp line=$caller conversation=${selectedConversationId} $detail\n")
+            file.appendText(
+                "$stamp class=$callerClass line=$caller conversation=${selectedConversationId} " +
+                    (detail.ifBlank { "detail=absent" }) + "\n",
+            )
         }
         Toast.makeText(appContext, R.string.revision_history_unavailable, Toast.LENGTH_LONG).show()
     }
