@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import android.widget.Toast
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -36,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -43,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.ui.adaptive.EtaLoadingSlot
 import io.github.mangi.eta.agent.scheduler.ScheduledTaskRunner
 import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskRunStatus
@@ -72,6 +75,8 @@ internal fun ScheduledTasksScreen(
     val scope = rememberCoroutineScope()
     var tasks by remember { mutableStateOf<List<ScheduledTask>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<ScheduledTask?>(null) }
+    // 执行器暴露的「当前正在跑」集合：列表据此显示进度圈，不必等下一次轮询。
+    val activeTaskIds by ScheduledTaskRunner.activeTaskIds.collectAsStateWithLifecycle()
 
     // 仓库是文件存储、没有响应式流：列表页可见期间做低频刷新，足够反映开关与运行结果。
     LaunchedEffect(Unit) {
@@ -146,12 +151,25 @@ internal fun ScheduledTasksScreen(
                 items(tasks, key = { it.id }) { task ->
                     ScheduledTaskRow(
                         task = task,
+                        running = task.id in activeTaskIds ||
+                            task.lastStatus == ScheduledTaskRunStatus.RUNNING,
                         onOpen = { onOpenTask(task.id) },
                         onToggle = { enabled ->
                             scope.launch { ScheduledTaskRepository.setEnabled(task.id, enabled, context) }
                         },
                         onRunNow = {
-                            scope.launch { ScheduledTaskRunner.triggerManualRun(context, task.id) }
+                            scope.launch {
+                                val started = ScheduledTaskRunner.triggerManualRun(context, task.id)
+                                Toast.makeText(
+                                    context,
+                                    when (started) {
+                                        ScheduledTaskRunner.ManualTriggerResult.Started -> "已开始执行"
+                                        ScheduledTaskRunner.ManualTriggerResult.AlreadyRunning -> "上一次还在跑"
+                                        ScheduledTaskRunner.ManualTriggerResult.NotFound -> "任务已不存在"
+                                    },
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            }
                         },
                         onDelete = { pendingDelete = task },
                     )
@@ -181,6 +199,7 @@ internal fun ScheduledTasksScreen(
 @Composable
 private fun ScheduledTaskRow(
     task: ScheduledTask,
+    running: Boolean,
     onOpen: () -> Unit,
     onToggle: (Boolean) -> Unit,
     onRunNow: () -> Unit,
@@ -200,6 +219,13 @@ private fun ScheduledTaskRow(
                         text = scheduleLabel(task),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (running) {
+                    EtaLoadingSlot(
+                        progress = null,
+                        modifier = Modifier.padding(end = 8.dp),
+                        size = 18.dp,
                     )
                 }
                 Switch(checked = task.enabled, onCheckedChange = onToggle)

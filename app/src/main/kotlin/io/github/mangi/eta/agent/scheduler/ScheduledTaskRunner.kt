@@ -198,7 +198,11 @@ internal object ScheduledTaskRunner {
         val leaseId = "scheduled:$runId"
         val executionJobHolder = arrayOfNulls<ActiveExecution>(1)
         val allowBoundFallback = RootAccess.isGranted
-        val needForegroundLease = task.showRunningNotification || !canRunSilentlyWithoutForegroundService(context)
+        // 手动「立即试跑」总是走前台租约：用户刚点了按钮，需要立刻看到运行中的通知与停止入口，
+        // 而不是和后台定时一样静默。
+        val needForegroundLease = triggerSource == ScheduledTaskTriggerSource.MANUAL ||
+            task.showRunningNotification ||
+            !canRunSilentlyWithoutForegroundService(context)
         Log.i(TAG, "run start: task=${task.id} run=$runId needFgs=$needForegroundLease rootFallback=$allowBoundFallback")
         diag(context, "start task=${task.id} run=$runId needFgs=$needForegroundLease root=$allowBoundFallback")
         if (needForegroundLease) {
