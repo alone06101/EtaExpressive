@@ -176,6 +176,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           APK_PATH: ${{ steps.apk.outputs.release_path }}
+          MAPPING_PATH: app/build/outputs/mapping/release/mapping.txt
           VERSION_NAME: ${{ needs.prepare.outputs.version_name }}
         run: |
           set -euo pipefail
@@ -185,7 +186,14 @@ jobs:
             echo "同名 Release 已存在，跳过创建。"
             exit 0
           fi
-          gh release create "v${VERSION_NAME}" "$APK_PATH" \
+          # 混淆栈还原：mapping.txt 跟着 Release 一起发，出问题时不必再要求装包者本地构建。
+          ASSETS=("$APK_PATH")
+          if [ -f "$MAPPING_PATH" ]; then
+            ASSETS+=("$MAPPING_PATH")
+          else
+            echo "::warning::未找到 mapping.txt，Release 将不带混淆映射"
+          fi
+          gh release create "v${VERSION_NAME}" "${ASSETS[@]}" \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --title "v${VERSION_NAME}" \

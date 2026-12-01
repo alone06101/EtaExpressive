@@ -24,6 +24,7 @@ internal object AppFileLogger {
     const val APP_LOG_FILE = "eta-app.log"
     const val LOGCAT_FILE = "eta-logcat.log"
     const val DIAGNOSTIC_SUMMARY_FILE = "eta-performance-summary.log"
+    const val CRASH_FILE = "eta-crash.log"
 
     private val timeFormatter = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss.SSS")
         .withZone(ZoneId.systemDefault())
@@ -137,6 +138,8 @@ internal object AppFileLogger {
             appSink = null
             logcatSink = null
             diagnosticSummarySink = null
+            LogRing.clear()
+            runCatching { directory?.let { File(it, CRASH_FILE).delete() } }
             if (wasEnabled) {
                 val dir = directory ?: return
                 appSink = FileLogSink(dir, APP_LOG_FILE)
@@ -153,15 +156,18 @@ internal object AppFileLogger {
         val directory = logsDir ?: return false
         return FileLogSink(directory, APP_LOG_FILE).files().isNotEmpty() ||
             FileLogSink(directory, LOGCAT_FILE).files().isNotEmpty() ||
-            FileLogSink(directory, DIAGNOSTIC_SUMMARY_FILE).files().isNotEmpty()
+            FileLogSink(directory, DIAGNOSTIC_SUMMARY_FILE).files().isNotEmpty() ||
+            File(directory, CRASH_FILE).let { it.isFile && it.length() > 0L }
     }
 
     fun export(output: OutputStream): Int {
         flush()
         val directory = logsDir ?: throw IllegalStateException("诊断日志尚未初始化")
+        val crash = File(directory, CRASH_FILE)
         val files = FileLogSink(directory, APP_LOG_FILE).files() +
             FileLogSink(directory, LOGCAT_FILE).files() +
-            FileLogSink(directory, DIAGNOSTIC_SUMMARY_FILE).files()
+            FileLogSink(directory, DIAGNOSTIC_SUMMARY_FILE).files() +
+            (if (crash.isFile && crash.length() > 0L) listOf(crash) else emptyList())
         if (files.isEmpty()) {
             throw IllegalStateException("没有可导出的日志")
         }
@@ -197,6 +203,7 @@ internal object AppFileLogger {
                 val line = builder.toString()
                 if (echoLogcat && isDiagnosticSummary(message)) diagnosticSummarySink?.append(line)
                 sink.append(line)
+                LogRing.record(line)
                 if (flush) {
                     sink.flush()
                     diagnosticSummarySink?.flush()
@@ -225,11 +232,41 @@ internal object AppFileLogger {
         runCatching { appSink?.append(lines.trimEnd()) }
     }
 
+    /**
+     * 崩溃现场：版本/机型/场景 + 栈 + 最近 200 条日志。
+     *
+     * 与 eta-app.log 分开成文件，是为了让「报障时第一眼看哪」有确定答案；
+     * 内容全部来自已经过同一写入闸门的日志行，不额外收集隐私数据。
+     */
+    private fun writeCrashSnapshot(thread: Thread, throwable: Throwable) {
+        val directory = logsDir ?: return
+        runCatching {
+            val file = File(directory, CRASH_FILE)
+            file.parentFile?.mkdirs()
+            val header = debugHeader
+            val payload = buildString {
+                append("==== crash ").append(timeFormatter.format(Instant.now())).appendLine(" ====")
+                if (header != null) {
+                    appendLine("version=${header.versionName} (${header.versionCode})")
+                    appendLine("sdk=${header.sdk}")
+                    appendLine("device=${header.manufacturer} ${header.model}")
+                }
+                appendLine("thread=" + thread.name + " scene=" + Diagnostics.currentScene())
+                appendLine(Log.getStackTraceString(throwable).trimEnd())
+                appendLine("---- recent logs ----")
+                LogRing.snapshot().forEach { line -> appendLine(line) }
+                appendLine()
+            }
+            file.appendText(payload, Charsets.UTF_8)
+        }
+    }
+
     private fun installCrashHandler() {
         previousCrashHandler = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, throwable ->
             runCatching {
                 error("Uncaught exception in ${thread.name}", throwable)
+                writeCrashSnapshot(thread, throwable)
                 flush()
             }
             previousCrashHandler?.uncaughtException(thread, throwable)
