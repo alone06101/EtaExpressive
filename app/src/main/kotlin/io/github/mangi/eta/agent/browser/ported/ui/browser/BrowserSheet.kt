@@ -335,28 +335,6 @@ fun BrowserPage(
                 onDismiss = onBack,
                 navigationIcon = Icons.AutoMirrored.Rounded.ArrowBack,
                 navigationContentDescription = stringResource(R.string.action_back),
-                titleContent = {
-                    BrowserAddressBar(
-                        currentUrl = currentURL,
-                        isLoading = isLoading,
-                        canGoBack = canGoBack,
-                        canGoForward = canGoForward,
-                        enabled = !isAgentBusy,
-                        onGo = { input ->
-                            val url = normalizeAddressInput(input)
-                            // 没有任何标签页时 selectedTab 为空，直接 loadURL 会静默成功但什么都不加载；
-                            // selectOrCreateTabForURL 会按 URL 复用或新建标签，保证地址栏总能导航。
-                            val tab = selectedTab ?: tabPool.selectOrCreateTabForURL(url)
-                            tab?.manager?.loadURL(url)
-                        },
-                        onBack = { selectedTab?.manager?.goBack() },
-                        onForward = { selectedTab?.manager?.goForward() },
-                        onRefreshOrStop = {
-                            val manager = selectedTab?.manager
-                            if (isLoading) manager?.stopLoading() else manager?.reload()
-                        },
-                    )
-                },
                 actions = {
                     // 历史与 UA/设置入口都是纯图标且含义不自明，长按补官方 TooltipBox 提示。
                     FooterTooltipBox(
@@ -432,6 +410,28 @@ fun BrowserPage(
                 .fillMaxSize()
                 .padding(contentPadding),
         ) {
+            // 地址栏独立一行：放进 TopAppBar 的 title 槽时点击会被 TopAppBar 消费。
+            BrowserAddressBar(
+                currentUrl = currentURL,
+                isLoading = isLoading,
+                canGoBack = canGoBack,
+                canGoForward = canGoForward,
+                enabled = !isAgentBusy,
+                onGo = { input ->
+                    val url = normalizeAddressInput(input)
+                    // 没有标签页时 selectedTab 为空，selectOrCreateTabForURL 会复用或新建标签。
+                    val tab = selectedTab ?: tabPool.selectOrCreateTabForURL(url)
+                    tab?.manager?.loadURL(url)
+                },
+                onBack = { selectedTab?.manager?.goBack() },
+                onForward = { selectedTab?.manager?.goForward() },
+                onRefreshOrStop = {
+                    val manager = selectedTab?.manager
+                    if (isLoading) manager?.stopLoading() else manager?.reload()
+                },
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+            )
+
             // 标签栏：相连按钮组（与侧边抽屉「新建对话 / 管理聊天」同款按钮组）——
             // 每个标签自绘形状，选中时用 M3E Morph 在「连体形状」与「全圆角胶囊」之间渐变、
             // 按压时按官方 Button 的按压形状收内侧圆角，容器色同步 secondaryContainer → primary；
