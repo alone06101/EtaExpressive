@@ -122,6 +122,18 @@ internal fun ScheduledTaskEditorScreen(
                             message = context.getString(R.string.scheduled_error_name_and_prompt_required)
                             return@IconButton
                         }
+                        if (kind == ScheduledTaskTriggerKind.CRON &&
+                            io.github.mangi.eta.agent.scheduler.ScheduledTaskScheduleCalculator.computeNextRunAt(
+                                schedule = ScheduledTaskSchedule(
+                                    kind = ScheduledTaskTriggerKind.CRON,
+                                    cronExpression = cron.trim(),
+                                ),
+                                afterMs = System.currentTimeMillis(),
+                            ) == null
+                        ) {
+                            message = "Cron 表达式解析不出下一次触发时间，请检查写法"
+                            return@IconButton
+                        }
                         val schedule = ScheduledTaskSchedule(
                             kind = kind,
                             hour = hour.toIntOrNull()?.coerceIn(0, 23) ?: 9,
