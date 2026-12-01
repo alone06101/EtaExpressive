@@ -69,8 +69,17 @@ internal object ScheduledTaskRepository {
         context: Context? = null,
     ): ScheduledTask = withContext(Dispatchers.IO) {
         val appContext = requireContext(context)
+        // 编辑页拿的是打开时的快照：lastStatus / lastRunAt / lastSummary / consecutiveFailures
+        // 必须保留磁盘上的最新值，否则保存一次就把「正在运行」擦成 null。
+        val existing = ScheduledTaskStore.read(appContext).tasks.firstOrNull { it.id == task.id }
         val stored = task.copy(
-            createdAt = if (task.createdAt == 0L) nowMs else task.createdAt,
+            createdAt = existing?.createdAt ?: if (task.createdAt == 0L) nowMs else task.createdAt,
+            lastRunAt = existing?.lastRunAt ?: task.lastRunAt,
+            lastStatus = existing?.lastStatus ?: task.lastStatus,
+            lastSummary = existing?.lastSummary ?: task.lastSummary,
+            consecutiveFailures = existing?.consecutiveFailures ?: task.consecutiveFailures,
+            autoDisabledReason = existing?.autoDisabledReason ?: task.autoDisabledReason,
+            memo = if (task.memo.isBlank()) existing?.memo ?: task.memo else task.memo,
             updatedAt = nowMs,
             nextRunAt = if (task.enabled) {
                 ScheduledTaskScheduleCalculator.computeNextRunAt(

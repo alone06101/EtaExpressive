@@ -35,6 +35,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,6 +51,8 @@ import kotlinx.coroutines.launch
  */
 internal object ScheduledTaskRunner {
     private const val TAG = "ScheduledTask"
+    /** 运行时单次等待上限：到点执行不该等满用户配置的 300s 才失败。 */
+    private const val RUNTIME_WAIT_LIMIT_MS = 120_000L
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private data class ActiveExecution(
@@ -402,12 +405,29 @@ internal object ScheduledTaskRunner {
         }
         Log.i(TAG, "invoking runtime: run=$runId model=${baseModelConfig.model}")
         diag(context, "invoking run=$runId model=${baseModelConfig.model}")
+        // 运行时调用自身没有内部超时：这里给一个更短的等待上限，超时就当失败返回，
+        // 用户不必等满 task.timeoutSeconds 才看到结果。
+        val waitLimitMs = minOf(timeoutMs, RUNTIME_WAIT_LIMIT_MS)
         val runResult = try {
-            AgentRuntimeClient(context, AndroidAgentLogger).run(request) { _ -> }
+            withTimeoutOrNull(waitLimitMs) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    AgentRuntimeClient(context, AndroidAgentLogger).run(request) { _ -> }
+                }
+            } ?: AgentRuntimeWire.RunResult(
+                runId = runId,
+                ok = false,
+                content = "",
+                error = "运行时在 ${waitLimitMs / 1000} 秒内没有返回结果（执行器已放弃等待）",
+            )
         } catch (failure: Throwable) {
             Log.w(TAG, "runtime call threw: run=$runId type=${failure.javaClass.simpleName} msg=${failure.message}")
             diag(context, "threw run=$runId type=${failure.javaClass.simpleName} msg=${failure.message}")
-            throw failure
+            AgentRuntimeWire.RunResult(
+                runId = runId,
+                ok = false,
+                content = "",
+                error = "调用运行时失败：${failure.javaClass.simpleName} ${failure.message.orEmpty()}".trim(),
+            )
         } finally {
             watchdog.cancel()
         }
@@ -462,7 +482,7 @@ internal object ScheduledTaskRunner {
             startedAt = startedAt,
             finishedAt = finishedAt,
             status = status,
-            summary = summary.take(300),
+            summary = summary.ifBlank { status.name }.take(300),
             notified = false,
             archiveConversationKey = archiveKey,
             modelLabel = modelLabel,
@@ -620,7 +640,11 @@ internal object ScheduledTaskRunner {
     private fun diag(context: Context, message: String) {
         runCatching {
             val file = java.io.File(context.filesDir, "scheduled_run.log")
-            if (file.length() > 512 * 1024) file.delete()
+            if (file.length() > 512 * 1024) {
+                val previous = java.io.File(context.filesDir, "scheduled_run.log.1")
+                if (previous.exists()) previous.delete()
+                file.renameTo(previous)
+            }
             file.appendText("${System.currentTimeMillis()} $message\n")
         }
     }

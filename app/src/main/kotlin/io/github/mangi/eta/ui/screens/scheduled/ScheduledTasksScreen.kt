@@ -75,6 +75,13 @@ internal fun ScheduledTasksScreen(
 
     // 仓库是文件存储、没有响应式流：列表页可见期间做低频刷新，足够反映开关与运行结果。
     LaunchedEffect(Unit) {
+        // 进程被杀会留下 RUNNING；进列表先对账一次，避免长期「运行中」把后续触发全判成重叠。
+        runCatching {
+            ScheduledTaskRepository.reconcileAfterRestartOrClockChange(
+                rescheduleAlarm = false,
+                context = context,
+            )
+        }
         while (true) {
             tasks = ScheduledTaskRepository.allTasks(context)
             delay(1_500)
