@@ -203,14 +203,6 @@ fun AgentAppRoot(
 ) {
     val context = LocalContext.current
     val uiScope = rememberCoroutineScope()
-    // 通知点击进入任务详情：只消费一次，避免重组时重复入栈。
-    LaunchedEffect(openScheduledTaskRequest) {
-        val target = openScheduledTaskRequest
-        if (!target.isNullOrBlank()) {
-            pushRoute(AppRoute.ScheduledTaskDetail(target))
-            onOpenScheduledTaskConsumed()
-        }
-    }
     // miuix 返回栈：SnapshotStateList<NavKey>，由 rememberSaveable 做多态序列化持久化。
     // 起点固定 Home；所有入栈操作只接受 AppRoute（见 AgentNavigator）。
     val backStack = rememberNavBackStack<AppRoute>(AppRoute.Home)
@@ -696,6 +688,15 @@ fun AgentAppRoot(
         AppRoute.SubAgentStatus, AppRoute.TerminalDaemonTasks -> false
         is AppRoute.MessageSearch -> false
         else -> true
+    }
+
+    // 通知点击进入任务详情：pushRoute 在下方定义，effect 必须放在它之后才能解析。
+    LaunchedEffect(openScheduledTaskRequest) {
+        val target = openScheduledTaskRequest
+        if (!target.isNullOrBlank()) {
+            pushRoute(AppRoute.ScheduledTaskDetail(target))
+            onOpenScheduledTaskConsumed()
+        }
     }
 
     fun pushRoute(route: AppRoute) {
