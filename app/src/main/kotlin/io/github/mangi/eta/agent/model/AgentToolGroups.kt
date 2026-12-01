@@ -166,7 +166,7 @@ internal object AgentToolGroups {
             AgentSelfSettingsToolCatalog.SET_SETTINGS,
             "skills_inspect_github", "skills_install_from_github", "skills_install_local",
             "memory_write",
-        ),
+        ) + io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog.manageNames,
     )
 
     /** 全部组，按设置页展示顺序；[BASIC_GROUP] 参与成员查询但不参与延迟索引。 */

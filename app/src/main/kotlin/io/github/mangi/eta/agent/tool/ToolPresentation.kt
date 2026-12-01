@@ -401,6 +401,8 @@ internal object ToolPresentation {
         "eta_manage_history" -> Icons.Rounded.History
         "eta_configure_mcp" -> Icons.Rounded.Extension
         AgentToolGroupCatalog.USE_GROUP -> Icons.Rounded.Widgets
+        "scheduled_tasks", "scheduled_task_update_memo", "scheduled_task_report" ->
+            Icons.Rounded.Schedule
         "eta_author_tool" -> Icons.Rounded.AutoFixHigh
         "eta_list_recipes" -> Icons.Rounded.AutoFixHigh
         "skills_list", "skills_list_curated" -> Icons.AutoMirrored.Rounded.MenuBook
