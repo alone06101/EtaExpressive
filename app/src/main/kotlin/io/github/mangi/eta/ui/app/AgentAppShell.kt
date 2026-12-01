@@ -413,6 +413,9 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.TerminalDaemonTasks -> stringResource(R.string.terminal_daemon_tasks)
     is AppRoute.GitHubAccount -> "GitHub账号"
     is AppRoute.Tools -> stringResource(R.string.route_tools)
+    is AppRoute.ScheduledTasks -> stringResource(R.string.route_scheduled_tasks)
+    is AppRoute.ScheduledTaskEditor -> stringResource(R.string.scheduled_edit_title)
+    is AppRoute.ScheduledTaskDetail -> stringResource(R.string.scheduled_detail_title)
     is AppRoute.AgentTaskPreference -> stringResource(R.string.agent_task_surface_title)
     is AppRoute.VirtualDisplay -> stringResource(R.string.vd_screen_title)
     is AppRoute.VirtualDisplayRecovery -> stringResource(R.string.vd_recovery_title)
