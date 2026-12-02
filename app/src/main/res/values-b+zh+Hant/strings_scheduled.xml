@@ -315,4 +315,5 @@
     <string name="character_action_import">匯入角色卡</string>
     <string name="character_empty_hint">還沒有角色卡，右上角「+」匯入 PNG 或 JSON</string>
     <string name="character_action_delete">刪除角色</string>
+    <string name="data_backup_scheduled_tasks_notice">備份裡的定時任務會整體替換現有的任務清單（不是合併）。</string>
 </resources>

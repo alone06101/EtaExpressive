@@ -323,4 +323,5 @@
     <string name="character_action_import">Import character card</string>
     <string name="character_empty_hint">No cards yet — tap + to import a PNG or JSON card</string>
     <string name="character_action_delete">Delete character</string>
+    <string name="data_backup_scheduled_tasks_notice">Scheduled tasks in the backup replace your current task list as a whole.</string>
 </resources>

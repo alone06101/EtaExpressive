@@ -474,7 +474,8 @@ internal fun DataBackupScreen(
             } else {
                 stringResource(R.string.data_backup_import_confirm_summary) + "\n" +
                     stringResource(R.string.data_backup_import_limits_summary) + "\n" +
-                    stringResource(R.string.data_backup_single_conversation_note)
+                    stringResource(R.string.data_backup_single_conversation_note) + "\n" +
+                    stringResource(R.string.data_backup_scheduled_tasks_notice)
             },
             onDismissRequest = {
                 if (!busy) pendingImport = null

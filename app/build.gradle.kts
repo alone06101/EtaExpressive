@@ -51,7 +51,7 @@ android {
         versionCode = 2026120160
         // fork 标识写进 versionName：发版工作流要求 tag 与 versionName 严格一致
         // （tag == "v" + versionName）。App 内版本比较只取首段数字，后缀不影响更新检查。
-        versionName = "5.7.0-etaexpressive.98"
+        versionName = "5.7.0-etaexpressive.99"
         val diagnosticSha = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[0-9a-fA-F]{40}")) } ?: "unknown"
         buildConfigField("String", "GIT_SHA", "\"$diagnosticSha\"")
 
