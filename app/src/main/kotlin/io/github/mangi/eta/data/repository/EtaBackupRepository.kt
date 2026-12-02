@@ -97,6 +97,8 @@ internal data class EtaBackupDocument(
     val conversationState: ConversationStateEntity? = null,
     val folders: List<ConversationFolderEntity> = emptyList(),
     val memoryMd: String = "",
+    /** 定时任务快照（files/scheduled_tasks.json 原文）；旧备份为空表示不含该项。 */
+    val scheduledTasksJson: String = "",
     val assistantMemories: Map<String, String> = emptyMap(),
     val assistants: AssistantBackupSnapshot? = null,
     val assistantAvatars: Map<String, String> = emptyMap(),
@@ -812,6 +814,23 @@ internal object EtaBackupRepository {
                         // publishing a marker which startup could legitimately interpret as committed.
                         journal.commit()
                         mayRetire = true
+                        // 定时任务是独立 JSON，不在库里；提交成功后原子写回并重排闹钟。
+                        document?.scheduledTasksJson?.takeIf { it.isNotBlank() }?.let { payload ->
+                            runCatching {
+                                val target = File(appContext.filesDir, "scheduled_tasks.json")
+                                val atomic = android.util.AtomicFile(target)
+                                var stream = atomic.startWrite()
+                                try {
+                                    stream.write(payload.toByteArray())
+                                    atomic.finishWrite(stream)
+                                } catch (failure: Throwable) {
+                                    atomic.failWrite(stream)
+                                    throw failure
+                                }
+                                io.github.mangi.eta.data.repository.ScheduledTaskRepository
+                                    .reconcileAfterRestartOrClockChange(context = appContext)
+                            }
+                        }
                         if (document != null) document.toBackupSummary() else requireNotNull(conversation).toConversationSummary()
                     } finally {
                         if (mayRetire || !BackupRestoreJournal.hasJournal(operation)) {
@@ -1120,6 +1139,9 @@ internal object EtaBackupRepository {
         val imports = File(TerminalPrivateStorage.workspace(context.filesDir), "imports")
         return EtaBackupDocument(
             exportedAt = System.currentTimeMillis(),
+            scheduledTasksJson = runCatching {
+                File(context.filesDir, "scheduled_tasks.json").takeIf { it.exists() }?.readText().orEmpty()
+            }.getOrDefault(""),
             providers = providers,
             selectedProviderId = settings.selectedProviderId,
             selectedModelId = settings.selectedModelId,
