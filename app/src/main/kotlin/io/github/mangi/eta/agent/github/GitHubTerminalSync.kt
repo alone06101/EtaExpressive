@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.github
 
+import android.content.Context
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.util.Base64
 
@@ -19,8 +20,14 @@ internal object GitHubTerminalSync {
         val detail: String = "",
     )
 
-    fun sync(login: String, token: String): Result {
+    fun sync(context: android.content.Context, login: String, token: String): Result {
         if (login.isBlank() || token.isBlank()) return Result(false, "账号或令牌为空")
+        // Linux 环境是 rootfs（files/terminal/<发行版>/rootfs），宿主机的 / 是只读的，
+        // 旧实现 mkdir -p /root 必然失败。这里直接定位已安装发行的 rootfs/root。
+        val targets = java.io.File(context.filesDir, "terminal").listFiles()
+            ?.mapNotNull { dir -> java.io.File(dir, "rootfs/root").takeIf { it.isDirectory } }
+            .orEmpty()
+        if (targets.isEmpty()) return Result(false, "还没有安装 Linux 环境")
         val safeLogin = login.replace(Regex("[^A-Za-z0-9-]"), "")
         if (safeLogin.isBlank()) return Result(false, "账号名不合法")
         val credentials = encode("https://x-access-token:" + token + "@github.com\n")
@@ -30,24 +37,34 @@ internal object GitHubTerminalSync {
         )
         val script = buildString {
             append("set -e\n")
-            append("mkdir -p /root/.config/gh\n")
-            append("printf %s '").append(credentials).append("' | base64 -d > /root/.git-credentials\n")
-            append("chmod 600 /root/.git-credentials\n")
-            append("[ -f /root/.gitconfig ] || : > /root/.gitconfig\n")
-            append("grep -q 'credential \"https://github.com\"' /root/.gitconfig 2>/dev/null || ")
-            append("printf '\\n[credential \"https://github.com\"]\\n\\thelper = store\\n' >> /root/.gitconfig\n")
-            append("grep -q '^[[:space:]]*email' /root/.gitconfig 2>/dev/null || ")
-            append("printf '\\n[user]\\n\\tname = ").append(safeLogin)
-            append("\\n\\temail = ").append(safeLogin).append("@users.noreply.github.com\\n' >> /root/.gitconfig\n")
-            append("chmod 600 /root/.gitconfig\n")
-            append("printf %s '").append(hosts).append("' | base64 -d > /root/.config/gh/hosts.yml\n")
-            append("chmod 600 /root/.config/gh/hosts.yml\n")
+            targets.forEach { home ->
+                val root = home.absolutePath
+                append("mkdir -p '").append(root).append("/.config/gh'\n")
+                append("printf %s '").append(credentials)
+                    .append("' | base64 -d > '").append(root).append("/.git-credentials'\n")
+                append("chmod 600 '").append(root).append("/.git-credentials'\n")
+                append("[ -f '").append(root).append("/.gitconfig' ] || : > '")
+                    .append(root).append("/.gitconfig'\n")
+                append("grep -q 'credential \"https://github.com\"' '")
+                    .append(root).append("/.gitconfig' 2>/dev/null || ")
+                append("printf '\\n[credential \"https://github.com\"]\\n\\thelper = store\\n' >> '")
+                    .append(root).append("/.gitconfig'\n")
+                append("grep -q '^[[:space:]]*email' '").append(root)
+                    .append("/.gitconfig' 2>/dev/null || ")
+                append("printf '\\n[user]\\n\\tname = ").append(safeLogin)
+                append("\\n\\temail = ").append(safeLogin)
+                    .append("@users.noreply.github.com\\n' >> '").append(root).append("/.gitconfig'\n")
+                append("chmod 600 '").append(root).append("/.gitconfig'\n")
+                append("printf %s '").append(hosts).append("' | base64 -d > '")
+                    .append(root).append("/.config/gh/hosts.yml'\n")
+                append("chmod 600 '").append(root).append("/.config/gh/hosts.yml'\n")
+            }
         }
         return runCatching {
             val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
             val output = process.inputStream.bufferedReader().use { it.readText() }
             val finished = process.waitFor()
-            if (finished == 0) Result(true, "已写入 /root") else Result(false, output.take(200))
+            if (finished == 0) Result(true, "已写入 " + targets.joinToString { it.absolutePath }) else Result(false, output.take(300))
         }.getOrElse { failure ->
             AndroidAgentLogger.warn("GitHub terminal sync failed: " + (failure.message ?: "unknown"))
             Result(false, failure.message ?: "写入失败")

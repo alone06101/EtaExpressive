@@ -126,7 +126,7 @@ internal fun GitHubAccountSettingsScreen(onBack: () -> Unit) {
                                                 .ifBlank { "github" }
                                             GitHubAccountManager.save(context, login, token)
                                             account = GitHubAccountManager.account(context)
-                                            val synced = GitHubTerminalSync.sync(login, token)
+                                            val synced = GitHubTerminalSync.sync(context, login, token)
                                             status = if (synced.ok) "已登录并同步到终端" else "已登录；终端同步失败：" + synced.detail
                                         } catch (cancelled: CancellationException) {
                                             throw cancelled
@@ -147,7 +147,7 @@ internal fun GitHubAccountSettingsScreen(onBack: () -> Unit) {
                                         busy = true
                                         scope.launch {
                                             try {
-                                                val synced = GitHubTerminalSync.sync(current.login, current.token)
+                                                val synced = GitHubTerminalSync.sync(context, current.login, current.token)
                                                 status = if (synced.ok) "已重新写入终端凭据" else "同步失败：" + synced.detail
                                             } finally {
                                                 busy = false
