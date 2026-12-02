@@ -8876,6 +8876,7 @@ internal class AgentAppState(
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
                 selfReviewDiag("stop no author config run=$runId")
+                runPrompts.remove(runId)
                 return@launch
             }
             val reviewer = runCatching { resolveSelfReviewerConfig(author) }.getOrNull()
@@ -8895,6 +8896,7 @@ internal class AgentAppState(
                     "stop critique failed run=$runId ok=" + critiqueResult?.ok +
                         " err=" + (critiqueResult?.error ?: "no-result").take(160),
                 )
+                runPrompts.remove(runId)
                 return@launch
             }
             selfReviewDiag("critique ok run=$runId chars=" + critique.length)
@@ -8917,12 +8919,14 @@ internal class AgentAppState(
                     "stop refine failed run=$runId ok=" + refinedResult?.ok +
                         " err=" + (refinedResult?.error ?: "no-result").take(160),
                 )
+                runPrompts.remove(runId)
                 return@launch
             }
             selfReviewDiag("refine ok run=$runId chars=" + refined.length)
             withContext(Dispatchers.Main.immediate) {
                 if (selectedConversationId != selectedId) {
                     selfReviewDiag("skip apply conversation switched run=$runId")
+                    runPrompts.remove(runId)
                     // 会话已经切走：终稿不回写（避免污染当前会话），但卡片必须收尾，
                     // 否则它会在原会话里永远停在「正在审查」。
                     // 排队等主人回到该会话再写回；这里只收尾卡片，不动其它会话的数据。
