@@ -458,6 +458,23 @@ internal fun SettingsScreen(
                     }
                 }
 
+                val diagContext = androidx.compose.ui.platform.LocalContext.current
+                row(key = SettingsKeys.DIAGNOSTICS_EXPORT) {
+                    EtaClickableRow(
+                        title = "导出诊断包",
+                        summary = "把运行日志打包成 zip（不含会话内容与密钥）",
+                        leading = { PreferenceIcon(icon = Icons.Rounded.BugReport) },
+                        onClick = {
+                            val file = io.github.mangi.eta.core.DiagnosticsExport.export(diagContext)
+                            Toast.makeText(
+                                diagContext,
+                                file?.absolutePath ?: "没有可导出的日志",
+                                Toast.LENGTH_LONG,
+                            ).show()
+                        },
+                    )
+                }
+
                 row(key = SettingsKeys.SELF_REVIEW) {
                     EtaSwitchRow(
                         title = stringResource(R.string.self_review_title),

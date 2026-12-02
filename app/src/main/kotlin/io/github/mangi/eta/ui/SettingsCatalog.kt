@@ -69,6 +69,7 @@ internal object SettingsKeys {
 
     // 答复自查
     const val SELF_REVIEW = "self_review"
+    const val DIAGNOSTICS_EXPORT = "diagnostics_export"
     const val SELF_REVIEW_MODEL = "self_review_model"
 
     // LLM 提供商
