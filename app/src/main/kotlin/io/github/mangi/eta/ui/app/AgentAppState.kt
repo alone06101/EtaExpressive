@@ -8922,11 +8922,19 @@ internal class AgentAppState(
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
+                // 三段对照：原稿 → B 的审查意见 → 终稿，整块可折叠。
+                val reviewCard = buildString {
+                    append("① A 的原稿（").append(firstAnswer.length).append(" 字）\n")
+                    append(firstAnswer.take(3000)).append("\n\n")
+                    append("② B 的审查意见（").append(critique.length).append(" 字）\n")
+                    append(critique.take(4000)).append("\n\n")
+                    append("③ A 整理后的终稿（").append(refined.length).append(" 字）\n")
+                    append(refined.take(4000))
+                }
                 upsertSelfReviewNotice(
                     runId,
                     "selfreview-" + runId,
-                    "B 的审查意见（" + critique.length + " 字）· A 已据此整理终稿（" + refined.length + " 字）\n\n" +
-                        critique.take(6000),
+                    reviewCard,
                     streaming = false,
                 )
                 runPrompts.remove(runId)
