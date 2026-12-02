@@ -479,6 +479,13 @@ internal object ScheduledTaskRunner {
                     ?: context.getString(R.string.scheduled_run_timeout_summary, waitLimitMs / 1000),
                 false,
             )
+            // 运行时被前台会话/其它任务占用时不是任务本身的失败：记为 SKIPPED，
+            // 既不消耗熔断名额，也不会误报成「执行错误」。
+            !runResult.ok && isRuntimeOccupancyError(runResult.error) -> Triple(
+                ScheduledTaskRunStatus.SKIPPED,
+                "运行时被占用，本次未执行（不计失败）；下次排期继续",
+                false,
+            )
             !runResult.ok -> Triple(
                 ScheduledTaskRunStatus.FAILED,
                 (runResult.error?.takeIf { it.isNotBlank() }
@@ -682,6 +689,14 @@ internal object ScheduledTaskRunner {
                 .format(java.util.Date())
             file.appendText("$stamp runner $message\n")
         }
+    }
+
+    /** 运行时占用类错误：会话忙、服务绑定失败、执行窗口被前台任务占住。 */
+    private fun isRuntimeOccupancyError(error: String?): Boolean {
+        val text = error.orEmpty()
+        if (text.isBlank()) return false
+        return listOf("会话忙", "占用", "绑定失败", "busy", "CONVERSATION_BUSY", "未在限期内返回结果")
+            .any { text.contains(it, ignoreCase = true) }
     }
 
     private fun acquireBoundedWakeLock(context: Context, timeoutMs: Long): PowerManager.WakeLock? =
