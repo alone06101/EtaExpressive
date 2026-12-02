@@ -4660,6 +4660,7 @@ internal class AgentAppState(
             },
         )
         val runId = "run-${UUID.randomUUID()}"
+        runPrompts[runId] = runtimePrompt
         val userMessage = UserMessageUi(
             id = editBoundary?.userMessage?.id ?: "user-$runId",
             content = runtimePrompt,
@@ -8789,6 +8790,9 @@ internal class AgentAppState(
     /** 自审内部 run 的 id：这些 run 的结果不再触发自审，避免无限套娃。 */
     private val selfReviewRunIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    /** 每个 run 实际发出的提问：transcript 在归档/回放路径可能为空。 */
+    private val runPrompts = java.util.concurrent.ConcurrentHashMap<String, String>()
+
     /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
     private fun selfReviewDiag(message: String) {
         runCatching {
@@ -8807,13 +8811,16 @@ internal class AgentAppState(
             return
         }
         if (runId in selfReviewRunIds) return
-        val question = result.transcript.lastOrNull { it.role == "user" }?.content?.trim().orEmpty()
+        val question = result.transcript.lastOrNull { it.role.equals("user", ignoreCase = true) }
+            ?.content?.trim().orEmpty()
+            .ifEmpty { runPrompts[runId].orEmpty() }
         val firstAnswer = result.content.trim()
         if (question.isEmpty() || firstAnswer.isEmpty()) {
             selfReviewDiag(
                 "skip empty run=$runId qLen=${question.length} aLen=${firstAnswer.length} " +
                     "transcript=${result.transcript.size} " +
-                    "users=${result.transcript.count { it.role == "user" }} " +
+                    "users=${result.transcript.count { it.role.equals("user", ignoreCase = true) }} " +
+                    "roles=${result.transcript.map { it.role }.distinct()} " +
                     "contentLen=${result.content.length}",
             )
             return
@@ -8862,6 +8869,7 @@ internal class AgentAppState(
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
+                runPrompts.remove(runId)
             }
         }
     }
