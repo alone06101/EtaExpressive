@@ -8864,8 +8864,9 @@ internal class AgentAppState(
         selfReviewDiag("start run=$runId conv=$selectedId model=${Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL).ifBlank { "random" }}")
 
         scope.launch {
+            val noticeId = "selfreview-" + runId
             withContext(Dispatchers.Main.immediate) {
-                Toast.makeText(appContext, "B 正在审查这条答复…（约 30~90 秒）", Toast.LENGTH_LONG).show()
+                upsertSelfReviewNotice(runId, noticeId, "B 正在审查这条答复的疑点与漏洞…", streaming = true)
             }
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
@@ -8893,7 +8894,12 @@ internal class AgentAppState(
             }
             selfReviewDiag("critique ok run=$runId chars=" + critique.length)
             withContext(Dispatchers.Main.immediate) {
-                Toast.makeText(appContext, "B 已列出疑点，A 正在整理终稿…", Toast.LENGTH_LONG).show()
+                upsertSelfReviewNotice(
+                    runId,
+                    noticeId,
+                    "B 已列出疑点（" + critique.length + " 字），A 正在整理终稿…",
+                    streaming = true,
+                )
             }
             val refinedResult = runSelfReviewTurn(
                 runTag = "refine",
@@ -8916,7 +8922,12 @@ internal class AgentAppState(
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
-                Toast.makeText(appContext, "A 已按审查意见整理终稿", Toast.LENGTH_LONG).show()
+                upsertSelfReviewNotice(
+                    runId,
+                    "selfreview-" + runId,
+                    "答复自查完成：已按审查意见整理终稿（" + refined.length + " 字）",
+                    streaming = false,
+                )
                 runPrompts.remove(runId)
             }
         }
@@ -8981,6 +8992,27 @@ internal class AgentAppState(
         "根据审查意见整理并重新给出最终答复：保留正确的部分，修正被指出的漏洞，补上缺失信息，" +
             "输出一份可直接交付的完整回答，不要提及审查过程。\n\n" +
             "【问题】\n$question\n\n【你的初稿】\n$answer\n\n【审查意见】\n$critique"
+
+    /**
+     * 答复自查的进度块：和「推理」一样挂在消息流里，跑完转成完成态，
+     * 这样主人不用盯着短暂 Toast 也能看清它到底有没有在跑。
+     */
+    private fun upsertSelfReviewNotice(
+        runId: String,
+        noticeId: String,
+        text: String,
+        streaming: Boolean,
+    ) {
+        updateMessages(runId) { messages ->
+            val index = messages.indexOfFirst { it.id == noticeId }
+            val notice = ThinkingMessageUi(noticeId, text, streaming)
+            if (index >= 0) {
+                messages.toMutableList().also { it[index] = notice }
+            } else {
+                messages + notice
+            }
+        }
+    }
 
     private fun replaceAssistantContentForRun(runId: String, content: String) {
         updateMessages(runId) { messages ->
