@@ -44,7 +44,7 @@ internal object CharacterCardCodec {
 
     fun parseJson(raw: String): CharacterCard? = runCatching {
         val normalized = normalize(json.parseToJsonElement(raw))
-        json.decodeFromString(CharacterCard.serializer(), normalized)
+        json.decodeFromJsonElement(CharacterCard.serializer(), normalized)
     }.getOrNull()
 
     /** 从 PNG 的 tEXt/iTXt 块里取 `chara`（base64 JSON）。 */
