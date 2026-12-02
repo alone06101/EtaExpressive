@@ -8594,6 +8594,10 @@ internal class AgentAppState(
                 result.error,
             )
         }
+        // 答复自查：首答已写回后，按设置决定是否再跑「B 挑问题 → A 整理」。
+        if (result.ok && result.content.isNotBlank()) {
+            maybeStartSelfReview(runId, result)
+        }
         if (stoppedDuringRetry == null) {
             updateMessages(runId) { VirtualCompletionNotice.append(it, runId, result) }
             if (acknowledgeRuntimeResult && VirtualCompletionNotice.confirmed(result)) {
@@ -8780,6 +8784,100 @@ internal class AgentAppState(
         }
         refreshConversationSummaries()
         if (persist) persistConversations()
+    }
+
+    /** 自审内部 run 的 id：这些 run 的结果不再触发自审，避免无限套娃。 */
+    private val selfReviewRunIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
+
+    private fun maybeStartSelfReview(runId: String, result: AgentRuntimeWire.RunResult) {
+        if (!Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED)) return
+        if (runId in selfReviewRunIds) return
+        val question = result.transcript.lastOrNull { it.role == "user" }?.content?.trim().orEmpty()
+        val firstAnswer = result.content.trim()
+        if (question.isEmpty() || firstAnswer.isEmpty()) return
+        val selectedId = selectedConversationId ?: return
+        scope.launch {
+            val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull() ?: return@launch
+            val reviewer = runCatching { resolveSelfReviewerConfig(author) }.getOrNull() ?: author
+            val critique = runSelfReviewTurn(
+                runTag = "critique",
+                prompt = buildCritiquePrompt(question, firstAnswer),
+                config = reviewer,
+            ) ?: return@launch
+            val refined = runSelfReviewTurn(
+                runTag = "refine",
+                prompt = buildRefinePrompt(question, firstAnswer, critique),
+                config = author,
+            ) ?: return@launch
+            withContext(Dispatchers.Main.immediate) {
+                if (selectedConversationId != selectedId) return@withContext
+                replaceAssistantContentForRun(runId, refined)
+            }
+        }
+    }
+
+    /** 指定模型优先；未指定则从当前提供商的启用模型里随机挑一个与作者不同的。 */
+    private suspend fun resolveSelfReviewerConfig(
+        author: AgentModelClient.ModelConfig,
+    ): AgentModelClient.ModelConfig? {
+        val wanted = Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL, "").trim()
+        val provider = ProviderRepository.providers().firstOrNull { it.id == author.providerId } ?: return null
+        val candidates = provider.models.filter { it.isEnabled && it.id != author.model }
+        val chosenId = if (wanted.isNotEmpty() && provider.models.any { it.id == wanted }) {
+            wanted
+        } else {
+            candidates.randomOrNull()?.id
+        } ?: return null
+        return RuntimeConfigRepository.configForProviderAndModel(provider.id, chosenId)
+    }
+
+    private suspend fun runSelfReviewTurn(runTag: String, prompt: String, config: AgentModelClient.ModelConfig): String? =
+        withContext(Dispatchers.IO) {
+            val internalId = "selfreview-$runTag-${java.util.UUID.randomUUID()}"
+            selfReviewRunIds += internalId
+            runCatching {
+                AgentRuntimeClient(appContext, AndroidAgentLogger)
+                    .run(
+                        AgentRuntimeWire.RunRequest(
+                            runId = internalId,
+                            prompt = prompt,
+                            images = emptyList(),
+                            config = config,
+                            handoff = AgentRuntimeWire.EntryHandoff(
+                                id = internalId,
+                                source = "self_review",
+                                payload = "",
+                                dismissEntrySurfaceOnForegroundOperation = false,
+                            ),
+                            modelSessionId = internalId,
+                        ),
+                    ) { }
+                    .takeIf { it.ok && it.content.isNotBlank() }
+                    ?.content
+            }.getOrNull().also { selfReviewRunIds.remove(internalId) }
+        }
+
+    private fun buildCritiquePrompt(question: String, answer: String): String =
+        "你是审查者。下面是一条问题与另一个回答。请只指出该回答的疑点、事实漏洞、逻辑不足与遗漏，" +
+            "并给出补足信息、改进建议与具体修改点；不要复述原回答，不要写客套话。\n\n" +
+            "【问题】\n$question\n\n【待审查回答】\n$answer"
+
+    private fun buildRefinePrompt(question: String, answer: String, critique: String): String =
+        "根据审查意见整理并重新给出最终答复：保留正确的部分，修正被指出的漏洞，补上缺失信息，" +
+            "输出一份可直接交付的完整回答，不要提及审查过程。\n\n" +
+            "【问题】\n$question\n\n【你的初稿】\n$answer\n\n【审查意见】\n$critique"
+
+    private fun replaceAssistantContentForRun(runId: String, content: String) {
+        updateMessages(runId) { messages ->
+            val index = AgentRunMessageProjector.resultTargetIndex(runId, messages)
+            if (index != null && messages.getOrNull(index) is AgentMessageUi) {
+                val current = messages[index] as AgentMessageUi
+                messages.toMutableList().also { it[index] = current.copy(content = content) }
+            } else {
+                messages
+            }
+        }
+        persistConversations()
     }
 
     private fun completeLatestAssistantMessage(
