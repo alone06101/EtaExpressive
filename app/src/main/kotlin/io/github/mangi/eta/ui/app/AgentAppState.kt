@@ -9068,7 +9068,13 @@ internal class AgentAppState(
                 return@updateMessages messages
             }
             applied = true
-            messages.toMutableList().also { it[index] = current.copy(content = refined) }
+            messages.toMutableList().also {
+                it[index] = current.copy(
+                    content = refined,
+                    selfReviewedBy = reviewerLabel,
+                    selfReviewOriginal = current.content,
+                )
+            }
         }
         if (applied) {
             persistConversations()

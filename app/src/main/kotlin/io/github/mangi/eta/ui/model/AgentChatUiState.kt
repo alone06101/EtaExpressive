@@ -139,6 +139,10 @@ data class AgentMessageUi(
      * 仅由非 projected 的 UsageReceived 写入；本地估算不带诊断。
      */
     val usageDiagnostics: UsageDiagnostics? = null,
+    /** 这条答复经过答复自查时，审查者模型名（空表示未自查）。 */
+    val selfReviewedBy: String? = null,
+    /** 自查前的原稿，供「看原稿 / 看差异」切换；仅内存态，不落库。 */
+    val selfReviewOriginal: String? = null,
 ) : AgentChatMessageUi
 
 enum class SystemNoticeCode(val wireValue: String) {
