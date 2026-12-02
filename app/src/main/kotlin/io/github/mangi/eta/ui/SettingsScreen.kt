@@ -119,6 +119,7 @@ import kotlinx.coroutines.withContext
 import io.github.mangi.eta.ui.components.LanguagePreference
 import io.github.mangi.eta.ui.components.TrashRetentionPreference
 import io.github.mangi.eta.ui.components.SwitchPreference
+import androidx.compose.material3.Text
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text as M3Text
 import io.github.mangi.eta.ui.adaptive.EtaGroupHorizontalPadding
