@@ -8827,6 +8827,9 @@ internal class AgentAppState(
     /** 排队时间：超过 30 分钟未回该会话就丢弃，避免长期驻留。 */
     private val pendingSelfReviewAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    /** 会话 → 占位时间。异常路径没释放时，超过 5 分钟自动视为过期，不会永久跳过自审。 */
+    private val selfReviewInflight = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
     private fun selfReviewDiag(message: String) {
         runCatching {
