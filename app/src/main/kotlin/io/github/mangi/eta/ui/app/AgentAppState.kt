@@ -3733,6 +3733,20 @@ internal class AgentAppState(
             selectedConversationId = conversationId,
             searchQuery = "",
         )
+        // 选定角色卡时，把开场白写成新会话的第一条助手消息：主人一进来就能看到人物语气。
+        val opening = runCatching {
+            Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD).takeIf { it.isNotBlank() }
+                ?.let { id ->
+                    io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)
+                        .firstOrNull { it.id == id }?.firstMessage
+                }
+                .orEmpty()
+        }.getOrDefault("")
+        if (opening.isNotBlank()) {
+            homeState = homeState.copy(
+                messages = listOf(AgentMessageUi("opening-" + conversationId, opening)),
+            )
+        }
         // Explicit new conversations exist before their first message. Startup/deletion
         // placeholders still use null IDs and are not automatically added to history.
         updateConversation(conversationId, homeState)
@@ -8920,7 +8934,18 @@ internal class AgentAppState(
         return RuntimeConfigRepository.configForProviderAndModel(provider.id, chosenId)
     }
 
-    private suspend fun runSelfReviewTurn(runTag: String, prompt: String, config: AgentModelClient.ModelConfig): AgentRuntimeWire.RunResult? =
+    /** 内部自审 run：失败时退避 3 秒重试一次，避免偶发占用/网络抖动直接丢掉整段审查。 */
+    private suspend fun runSelfReviewTurn(runTag: String, prompt: String, config: AgentModelClient.ModelConfig): AgentRuntimeWire.RunResult? {
+        val first = runSelfReviewTurnOnce(runTag, prompt, config)
+        if (first != null && first.ok && first.content.isNotBlank()) return first
+        selfReviewDiag(
+            "retry " + runTag + " ok=" + first?.ok + " err=" + (first?.error ?: "no-result").take(120),
+        )
+        kotlinx.coroutines.delay(3000)
+        return runSelfReviewTurnOnce(runTag + "-retry", prompt, config)
+    }
+
+    private suspend fun runSelfReviewTurnOnce(runTag: String, prompt: String, config: AgentModelClient.ModelConfig): AgentRuntimeWire.RunResult? =
         withContext(Dispatchers.IO) {
             val internalId = "selfreview-$runTag-${java.util.UUID.randomUUID()}"
             selfReviewRunIds += internalId

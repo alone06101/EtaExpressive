@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
@@ -165,6 +166,25 @@ internal fun CharacterListScreen(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = "当前角色",
                                         tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                IconButton(onClick = {
+                                    val dir = File(
+                                        context.getExternalFilesDir(null) ?: context.filesDir,
+                                        "character_cards",
+                                    ).apply { mkdirs() }
+                                    val safeName = card.name.replace(Regex("[^A-Za-z0-9\u4e00-\u9fa5_-]"), "_")
+                                    val target = File(dir, safeName.ifBlank { card.id } + ".json")
+                                    val ok = runCatching {
+                                        target.writeText(
+                                            io.github.mangi.eta.agent.character.CharacterCardCodec.encode(card),
+                                        )
+                                    }.isSuccess
+                                    notice = if (ok) "已导出：" + target.absolutePath else "导出失败"
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.FileDownload,
+                                        contentDescription = "导出为 JSON",
                                     )
                                 }
                                 IconButton(onClick = {
