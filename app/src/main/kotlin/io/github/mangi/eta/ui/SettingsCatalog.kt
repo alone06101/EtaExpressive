@@ -66,6 +66,7 @@ import io.github.mangi.eta.ui.navigation.AppRoute
 internal object SettingsKeys {
     // 定时任务
     const val SCHEDULED_TASKS = "scheduled_tasks"
+    const val CHARACTER_LIST = "character_list"
 
     // 答复自查
     const val SELF_REVIEW = "self_review"

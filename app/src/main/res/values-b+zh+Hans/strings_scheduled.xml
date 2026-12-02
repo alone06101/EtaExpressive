@@ -310,4 +310,9 @@
     <string name="self_review_summary">A 先回答，B 挑出疑点与不足，A 再整理出最终答复</string>
     <string name="self_review_model_title">审查模型</string>
     <string name="self_review_model_random">随机（同提供商的任一启用模型）</string>
+    <string name="character_list_title">角色卡</string>
+    <string name="character_list_summary">导入酒馆角色卡（PNG/JSON）；选中的角色会影响回复风格</string>
+    <string name="character_action_import">导入角色卡</string>
+    <string name="character_empty_hint">还没有角色卡，右上角「+」导入 PNG 或 JSON</string>
+    <string name="character_action_delete">删除角色</string>
 </resources>

@@ -318,4 +318,9 @@
     <string name="self_review_summary">A answers, B challenges it, A rewrites a final reply</string>
     <string name="self_review_model_title">Reviewer model</string>
     <string name="self_review_model_random">Random (any enabled model of this provider)</string>
+    <string name="character_list_title">Characters</string>
+    <string name="character_list_summary">Import SillyTavern cards (PNG/JSON); the active one shapes replies</string>
+    <string name="character_action_import">Import character card</string>
+    <string name="character_empty_hint">No cards yet — tap + to import a PNG or JSON card</string>
+    <string name="character_action_delete">Delete character</string>
 </resources>

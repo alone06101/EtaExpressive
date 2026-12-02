@@ -21,6 +21,9 @@ sealed interface AppRoute : NavKey {
     data object ScheduledTasks : AppRoute
 
     @Serializable
+    data object CharacterList : AppRoute
+
+    @Serializable
     data class ScheduledTaskEditor(val taskId: String? = null) : AppRoute
 
     @Serializable

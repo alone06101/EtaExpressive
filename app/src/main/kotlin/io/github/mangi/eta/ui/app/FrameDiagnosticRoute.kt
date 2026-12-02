@@ -10,6 +10,7 @@ internal fun AppRoute.frameDiagnosticPage(): FrameDiagnosticPage = when (this) {
     AppRoute.Terminal -> FrameDiagnosticPage.Terminal
     AppRoute.Tools -> FrameDiagnosticPage.Tools
     AppRoute.ScheduledTasks -> FrameDiagnosticPage.Tools
+    AppRoute.CharacterList -> FrameDiagnosticPage.Settings
     is AppRoute.ScheduledTaskEditor -> FrameDiagnosticPage.Tools
     is AppRoute.ScheduledTaskDetail -> FrameDiagnosticPage.Tools
     AppRoute.AgentTaskPreference -> FrameDiagnosticPage.AgentTaskPreference

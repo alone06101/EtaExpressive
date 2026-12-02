@@ -21,6 +21,7 @@ private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.Terminal::class,
     AppRoute.Tools::class,
     AppRoute.ScheduledTasks::class,
+    AppRoute.CharacterList::class,
     AppRoute.ScheduledTaskEditor::class,
     AppRoute.ScheduledTaskDetail::class,
     AppRoute.AgentTaskPreference::class,

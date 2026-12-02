@@ -414,6 +414,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.GitHubAccount -> "GitHub账号"
     is AppRoute.Tools -> stringResource(R.string.route_tools)
     is AppRoute.ScheduledTasks -> stringResource(R.string.route_scheduled_tasks)
+    is AppRoute.CharacterList -> stringResource(R.string.character_list_title)
     is AppRoute.ScheduledTaskEditor -> stringResource(R.string.scheduled_edit_title)
     is AppRoute.ScheduledTaskDetail -> stringResource(R.string.scheduled_detail_title)
     is AppRoute.AgentTaskPreference -> stringResource(R.string.agent_task_surface_title)
