@@ -123,7 +123,7 @@ internal object AgentConversationRevisionReducer {
         }
         // A summary/visible marker is not original history. Restore before calling this reducer.
         val verifiedIndex = historyIndex ?: ownerFallbackIndex(state, userMessage)
-            ?: trailingUserFallbackIndex(state, userIndex) ?: return null
+            ?: trailingUserFallbackIndex(state, userMessageIndex) ?: return null
         val prefix = completePrefix(state.history, verifiedIndex) ?: return null
         return Boundary(
             userMessage = userMessage,
