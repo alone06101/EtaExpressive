@@ -1,5 +1,11 @@
 package io.github.mangi.eta.ui.screens.scheduled
 
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -61,6 +67,9 @@ internal fun ScheduledTaskDetailScreen(
     val scope = rememberCoroutineScope()
     var task by remember { mutableStateOf<ScheduledTask?>(null) }
     var runs by remember { mutableStateOf<List<ScheduledTaskRun>>(emptyList()) }
+    val activeTaskIds by ScheduledTaskRunner.activeTaskIds.collectAsStateWithLifecycle()
+    var memoEditing by remember { mutableStateOf(false) }
+    var memoDraft by remember { mutableStateOf("") }
 
     LaunchedEffect(taskId) {
         while (true) {
@@ -91,6 +100,16 @@ internal fun ScheduledTaskDetailScreen(
                     }
                 },
                 actions = {
+                    if (taskId in activeTaskIds) {
+                        IconButton(onClick = {
+                            ScheduledTaskRunner.cancelRunningTask(context, taskId)
+                        }) {
+                            Icon(
+                                imageVector = Icons.Rounded.StopCircle,
+                                contentDescription = "取消运行",
+                            )
+                        }
+                    }
                     IconButton(onClick = {
                         scope.launch { ScheduledTaskRunner.triggerManualRun(context, taskId) }
                     }) {
@@ -138,6 +157,21 @@ internal fun ScheduledTaskDetailScreen(
                             if (current.lastSummary.isNotBlank()) {
                                 InfoLine(stringResource(R.string.scheduled_detail_last_summary), current.lastSummary)
                             }
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable {
+                                        memoDraft = current.memo
+                                        memoEditing = true
+                                    }
+                                    .padding(top = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                InfoLine(
+                                    label = "备注",
+                                    value = current.memo.ifBlank { "点按编辑（留空则不生效）" },
+                                )
+                            }
                         }
                     }
                 }
@@ -173,6 +207,48 @@ internal fun ScheduledTaskDetailScreen(
             }
         }
     }
+
+    if (memoEditing) {
+        MemoEditDialog(
+            initial = memoDraft,
+            onDismiss = { memoEditing = false },
+            onConfirm = { value ->
+                memoEditing = false
+                scope.launch {
+                    ScheduledTaskRepository.updateMemo(taskId, value, context)
+                    memoDraft = value
+                }
+            },
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun MemoEditDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onConfirm: (String) -> Unit,
+) {
+    var draft by remember { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("任务备注") },
+        text = {
+            OutlinedTextField(
+                value = draft,
+                onValueChange = { draft = it },
+                minLines = 4,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = { onConfirm(draft) }) { Text("保存") }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("取消") }
+        },
+    )
 }
 
 @Composable
