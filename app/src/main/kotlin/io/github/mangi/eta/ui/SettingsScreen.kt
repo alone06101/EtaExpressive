@@ -291,7 +291,7 @@ internal fun SettingsScreen(
             io.github.mangi.eta.data.repository.ProviderRepository.allProviders()
                 .flatMap { provider ->
                     provider.models.filter { it.isEnabled }.map { model ->
-                        ("${provider.name} / ${model.displayName.ifBlank { model.id}") to model.id
+                        ("${provider.name} / ${model.displayName.ifBlank { model.id }}") to model.id
                     }
                 }
         }.getOrDefault(emptyList())
