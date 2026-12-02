@@ -279,6 +279,7 @@ internal fun SettingsScreen(
     }
     var prefs by remember { mutableStateOf(initialPreferences.initialValueForUi()) }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
+    val diagContext = androidx.compose.ui.platform.LocalContext.current
     var selfReviewOn by remember {
         mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED))
     }
@@ -458,7 +459,6 @@ internal fun SettingsScreen(
                     }
                 }
 
-                val diagContext = androidx.compose.ui.platform.LocalContext.current
                 row(key = SettingsKeys.DIAGNOSTICS_EXPORT) {
                     EtaClickableRow(
                         title = "导出诊断包",
