@@ -71,6 +71,27 @@ internal object AgentConversationRevisionReducer {
         )
     }
 
+    /**
+     * 只用于诊断：把 boundary 内部失败的位置摊平成一句话，避免用户只看到同一句提示。
+     * 返回 target/messages/history/user 索引、该 turn 在历史里的命中数、以及 historyIndex。
+     */
+    internal fun diagnose(state: AgentChatUiState, targetMessageId: String): String {
+        val targetIndex = state.messages.indices.singleOrNull { state.messages[it].id == targetMessageId }
+        if (targetIndex == null) {
+            return "stage=target targetHits=${state.messages.count { it.id == targetMessageId }}"
+        }
+        val userIndex = (targetIndex downTo 0).firstOrNull { state.messages[it] is UserMessageUi }
+            ?: return "stage=user targetIndex=$targetIndex"
+        val userMessage = state.messages[userIndex] as UserMessageUi
+        val owner = runCatching { ownerRunId(userMessage.id) }.getOrDefault("")
+        val turnHits = state.history.count { it.role == "user" && it.turnId == owner }
+        val historyIndex = historyUserIndex(state, userIndex)
+        return "stage=locate targetIndex=$targetIndex userIndex=$userIndex owner=${owner.take(24)} " +
+            "turnHits=$turnHits historyIndex=$historyIndex " +
+            "histUserTurns=${state.history.count { it.role == "user" }} " +
+            "histTurns=${state.history.mapNotNull { it.turnId }.distinct().size}"
+    }
+
     fun boundary(state: AgentChatUiState, targetMessageId: String,
                  allowUnconsumedSupplement: Boolean = true): Boundary? {
         val targetIndex = state.messages.indices.singleOrNull { state.messages[it].id == targetMessageId } ?: return null

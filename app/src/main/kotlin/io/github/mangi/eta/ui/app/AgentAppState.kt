@@ -4852,7 +4852,9 @@ internal class AgentAppState(
                 val turnIds = prepared.history.mapNotNull { it.turnId }.distinct()
                 showRevisionHistoryUnavailableNotice(
                     "entry=beginMessageEdit target=$messageId hits=$hits " +
-                        "messages=${prepared.messages.size} history=${prepared.history.size} turns=${turnIds.size}",
+                        "messages=${prepared.messages.size} history=${prepared.history.size} " +
+                        "turns=${turnIds.size} " +
+                        AgentConversationRevisionReducer.diagnose(prepared, messageId),
                 )
                 return@launchConversationRevision
             }
