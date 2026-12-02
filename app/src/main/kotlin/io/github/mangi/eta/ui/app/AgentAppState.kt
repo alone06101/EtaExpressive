@@ -8866,7 +8866,7 @@ internal class AgentAppState(
         scope.launch {
             val noticeId = "selfreview-" + runId
             withContext(Dispatchers.Main.immediate) {
-                upsertSelfReviewNotice(runId, noticeId, "B 正在审查这条答复的疑点与漏洞…", streaming = true)
+                upsertSelfReviewNotice(runId, noticeId, "[答复自查] B 正在审查这条答复的疑点与漏洞…", streaming = true)
             }
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
@@ -8918,12 +8918,22 @@ internal class AgentAppState(
             withContext(Dispatchers.Main.immediate) {
                 if (selectedConversationId != selectedId) {
                     selfReviewDiag("skip apply conversation switched run=$runId")
+                    // 会话已经切走：终稿不回写（避免污染当前会话），但卡片必须收尾，
+                    // 否则它会在原会话里永远停在「正在审查」。
+                    upsertSelfReviewNotice(
+                        runId,
+                        "selfreview-" + runId,
+                        "答复自查已完成，但期间切换了会话，终稿未写回。\n\n" +
+                            "② B 的审查意见（" + critique.length + " 字）\n" + critique.take(4000),
+                        streaming = false,
+                    )
                     return@withContext
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
                 // 三段对照：原稿 → B 的审查意见 → 终稿，整块可折叠。
                 val reviewCard = buildString {
+                    append("[答复自查] 本条答复经过 B 审查与 A 二次整理\n\n")
                     append("① A 的原稿（").append(firstAnswer.length).append(" 字）\n")
                     append(firstAnswer.take(3000)).append("\n\n")
                     append("② B 的审查意见（").append(critique.length).append(" 字）\n")
