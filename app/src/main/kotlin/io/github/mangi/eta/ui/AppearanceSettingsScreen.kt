@@ -225,6 +225,7 @@ internal fun AppearanceSettingsScreen(onBack: () -> Unit) {
             onSetAccentColor = { accent -> update { current -> current.copy(accentColor = accent) } },
             onSetThemeMode = { mode -> update { current -> current.copy(themeMode = mode) } },
             onSetPaletteStyle = { style -> update { current -> current.copy(paletteStyle = style) } },
+            onSetTopBarBlur = { style -> update { current -> current.copy(topBarBlurStyle = style) } },
             onSetPureBlack = { enabled -> update { current -> current.copy(pureBlackEnabled = enabled) } },
             onSetTimestamps = { enabled -> update { current -> current.copy(messageTimestampsEnabled = enabled) } },
             onSetAnswerFoldLevel = { level ->
@@ -299,6 +300,7 @@ private fun androidx.compose.foundation.lazy.LazyListScope.appearanceMaterial3Co
     onSetAccentColor: (AppearanceAccentColor) -> Unit,
     onSetThemeMode: (AppearanceThemeMode) -> Unit,
     onSetPaletteStyle: (AppearancePaletteStyle) -> Unit,
+    onSetTopBarBlur: (io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle) -> Unit,
     onSetPureBlack: (Boolean) -> Unit,
     onSetTimestamps: (Boolean) -> Unit,
     onSetAnswerFoldLevel: (AnswerFoldLevel) -> Unit,
@@ -441,6 +443,42 @@ private fun androidx.compose.foundation.lazy.LazyListScope.appearanceMaterial3Co
         }
     }
 
+    item(key = "appearance_top_bar_blur") {
+        EtaSegmentedColumn(
+            modifier = Modifier.padding(
+                start = EtaGroupHorizontalPadding,
+                end = EtaGroupHorizontalPadding,
+                bottom = EtaSegmentedGroupSpacing,
+            ),
+        ) {
+            item {
+                EtaClickableRow(
+                    leading = { PreferenceIcon(icon = Icons.Rounded.BlurOn) },
+                    title = "顶栏模糊样式",
+                    summary = if (appearance.topBarBlurStyle ==
+                        io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
+                    ) {
+                        "渐进：越往下越清晰"
+                    } else {
+                        "高斯：整条均匀模糊"
+                    },
+                    showChevron = false,
+                    onClick = {
+                        onSetTopBarBlur(
+                            if (appearance.topBarBlurStyle ==
+                                io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
+                            ) {
+                                io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.GAUSSIAN
+                            } else {
+                                io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
+                            },
+                        )
+                    },
+                )
+            }
+        }
+    }
+
     // ⑤ 返回手势组（KernelSU 同位置，色彩条目之后）：预测性返回在上、横移返回在下。
     // 两者互不影响：前者是系统 API 34+ 的动画开关，后者是应用内 miuix entry.swipeDismiss，
     // 不依赖系统版本，所以横移返回那一行在低版本也必须保留。
@@ -489,34 +527,6 @@ private fun androidx.compose.foundation.lazy.LazyListScope.appearanceMaterial3Co
                 bottom = EtaSegmentedGroupSpacing,
             ),
         ) {
-            item {
-                EtaClickableRow(
-                    leading = {
-                        PreferenceIcon(icon = Icons.Rounded.BlurOn)
-                    },
-                    title = "顶栏模糊样式",
-                    summary = if (appearance.topBarBlurStyle == io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE) {
-                        "渐进：越往下越清晰"
-                    } else {
-                        "高斯：整条均匀模糊"
-                    },
-                    showChevron = false,
-                    onClick = {
-                        update { current ->
-                            current.copy(
-                                topBarBlurStyle = if (current.topBarBlurStyle ==
-                                    io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
-                                ) {
-                                    io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.GAUSSIAN
-                                } else {
-                                    io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
-                                },
-                            )
-                        }
-                    },
-                )
-            }
-
             item {
                 EtaClickableRow(
                     leading = {
