@@ -8836,10 +8836,11 @@ internal class AgentAppState(
             return
         }
         selfReviewDiag("start run=$runId conv=$selectedId model=${Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL).ifBlank { "random" }}")
-        withContext(Dispatchers.Main.immediate) {
-            Toast.makeText(appContext, "B 正在审查这条答复…", Toast.LENGTH_SHORT).show()
-        }
+
         scope.launch {
+            withContext(Dispatchers.Main.immediate) {
+                Toast.makeText(appContext, "B 正在审查这条答复…", Toast.LENGTH_SHORT).show()
+            }
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
                 selfReviewDiag("stop no author config run=$runId")
