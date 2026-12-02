@@ -8865,7 +8865,7 @@ internal class AgentAppState(
 
         scope.launch {
             withContext(Dispatchers.Main.immediate) {
-                Toast.makeText(appContext, "B 正在审查这条答复…", Toast.LENGTH_SHORT).show()
+                Toast.makeText(appContext, "B 正在审查这条答复…（约 30~90 秒）", Toast.LENGTH_LONG).show()
             }
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
@@ -8892,6 +8892,9 @@ internal class AgentAppState(
                 return@launch
             }
             selfReviewDiag("critique ok run=$runId chars=" + critique.length)
+            withContext(Dispatchers.Main.immediate) {
+                Toast.makeText(appContext, "B 已列出疑点，A 正在整理终稿…", Toast.LENGTH_LONG).show()
+            }
             val refinedResult = runSelfReviewTurn(
                 runTag = "refine",
                 prompt = buildRefinePrompt(question, firstAnswer, critique),
@@ -8913,7 +8916,7 @@ internal class AgentAppState(
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
-                Toast.makeText(appContext, "A 已按审查意见整理终稿", Toast.LENGTH_SHORT).show()
+                Toast.makeText(appContext, "A 已按审查意见整理终稿", Toast.LENGTH_LONG).show()
                 runPrompts.remove(runId)
             }
         }
