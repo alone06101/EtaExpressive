@@ -188,6 +188,7 @@ AI 功能使用自备 **API Key**。Provider 层支持 OpenAI-compatible Chat Co
 - **导出诊断包**：设置 → 一键把运行日志（应用日志/定位诊断/自审/定时任务/崩溃快照）打成 zip，不含会话内容与密钥。
 - **修复**：诊断包入口的 Context 提到 Composable 作用域（上版编译失败）。
 - **修复 GitHub 同步终端失败**：旧实现写宿主根目录下的 .root（宿主根分区只读，必然失败），改为写各发行版 rootfs 里的 /root（git-credentials、gitconfig、gh hosts.yml）。
+- **可靠性引导**：任务列表顶部检测通知权限 / 精确闹钟 / 电池优化白名单，缺哪项就给一键跳转。
 - **修复**：详情页补 Alignment 导入（上版构建失败）。
 - **修复**：过程提示的 Toast 移到协程内（上版在非 suspend 上下文调用 withContext 导致编译失败）。
 - **模型页稳定化**：模型行不再作为独立列表项参与回收（整块用一个列表项承载），远端整表替换或「从 models.dev 补全」后重建列表状态（滚动回到顶部）；Compose 1.13-alpha 的 LazyLayout 不再拿旧 RectList 给已回收节点定位，下滑也不再闪退。

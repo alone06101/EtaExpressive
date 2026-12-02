@@ -77,6 +77,20 @@ internal fun ScheduledTasksScreen(
     var tasks by remember { mutableStateOf<List<ScheduledTask>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<ScheduledTask?>(null) }
     var query by remember { mutableStateOf("") }
+    // 定时任务要可靠触发，需要三件事：通知权限、精确闹钟、电池优化白名单。
+    var needsNotification by remember { mutableStateOf(false) }
+    var needsExactAlarm by remember { mutableStateOf(false) }
+    var needsBattery by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val notifications = context.getSystemService(android.app.NotificationManager::class.java)
+        needsNotification = notifications?.areNotificationsEnabled() == false
+        val alarms = context.getSystemService(android.app.AlarmManager::class.java)
+        needsExactAlarm = alarms?.let {
+            android.os.Build.VERSION.SDK_INT >= 31 && !it.canScheduleExactAlarms()
+        } ?: false
+        val power = context.getSystemService(android.os.PowerManager::class.java)
+        needsBattery = power?.isIgnoringBatteryOptimizations(context.packageName) == false
+    }
     // 执行器暴露的「当前正在跑」集合：列表据此显示进度圈，不必等下一次轮询。
     val activeTaskIds by ScheduledTaskRunner.activeTaskIds.collectAsStateWithLifecycle()
 
@@ -151,6 +165,62 @@ internal fun ScheduledTasksScreen(
                     task.prompt.contains(query, ignoreCase = true)
             }
             Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (needsNotification || needsExactAlarm || needsBattery) {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp),
+                ) {
+                    Column(modifier = Modifier.padding(14.dp)) {
+                        Text("定时任务可能不准时", style = MaterialTheme.typography.titleSmall)
+                        if (needsNotification) {
+                            Text(
+                                text = "通知权限未开启：执行结果不会提醒",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            TextButton(onClick = {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+                                        .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }) { Text("去开启通知") }
+                        }
+                        if (needsExactAlarm) {
+                            Text(
+                                text = "精确闹钟未授权：触发可能延迟几分钟到几十分钟",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            TextButton(onClick = {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                                        .setData(android.net.Uri.parse("package:" + context.packageName))
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }) { Text("去授权精确闹钟") }
+                        }
+                        if (needsBattery) {
+                            Text(
+                                text = "未加入电池优化白名单：后台可能被系统中断",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                            TextButton(onClick = {
+                                context.startActivity(
+                                    android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+                                        .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                            }) { Text("去设置电池优化") }
+                        }
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = query,
                 onValueChange = { query = it },
