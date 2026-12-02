@@ -26,6 +26,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -75,6 +76,7 @@ internal fun ScheduledTasksScreen(
     val scope = rememberCoroutineScope()
     var tasks by remember { mutableStateOf<List<ScheduledTask>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<ScheduledTask?>(null) }
+    var query by remember { mutableStateOf("") }
     // 执行器暴露的「当前正在跑」集合：列表据此显示进度圈，不必等下一次轮询。
     val activeTaskIds by ScheduledTaskRunner.activeTaskIds.collectAsStateWithLifecycle()
 
@@ -143,12 +145,27 @@ internal fun ScheduledTasksScreen(
                 }
             }
         } else {
+            val visible = tasks.filter { task ->
+                query.isBlank() ||
+                    task.name.contains(query, ignoreCase = true) ||
+                    task.prompt.contains(query, ignoreCase = true)
+            }
+            Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            OutlinedTextField(
+                value = query,
+                onValueChange = { query = it },
+                singleLine = true,
+                label = { Text("搜索任务（名称或提示词）") },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+            )
             LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(padding),
+                modifier = Modifier.fillMaxSize(),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(tasks, key = { it.id }) { task ->
+                items(visible, key = { it.id }) { task ->
                     ScheduledTaskRow(
                         task = task,
                         running = task.id in activeTaskIds ||
@@ -174,6 +191,7 @@ internal fun ScheduledTasksScreen(
                         onDelete = { pendingDelete = task },
                     )
                 }
+            }
             }
         }
     }
