@@ -306,4 +306,6 @@
     <string name="scheduled_detail_runs">執行記錄</string>
     <string name="scheduled_detail_title">定時任務</string>
     <string name="settings_scheduled_tasks_summary">按計劃在背景自動執行提示詞</string>
+    <string name="self_review_title">答覆自查</string>
+    <string name="self_review_summary">A 先回答，B 挑出疑點與不足，A 再整理出最終答覆</string>
 </resources>

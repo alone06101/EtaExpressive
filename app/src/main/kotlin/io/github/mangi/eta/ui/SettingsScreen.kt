@@ -273,6 +273,9 @@ internal fun SettingsScreen(
     }
     var prefs by remember { mutableStateOf(initialPreferences.initialValueForUi()) }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
+    var selfReviewOn by remember {
+        mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED))
+    }
 
     // 默认思考深度：读 Prefs，选中后写回并刷新本地状态（同页 summary 要立刻变）。
     var defaultEffort by remember { mutableStateOf(Prefs.defaultReasoningEffort(agentPrefs)) }
@@ -374,6 +377,20 @@ internal fun SettingsScreen(
                             )
                         },
                         onClick = { onNavigate(AppRoute.ContextCompression) },
+                    )
+                }
+
+                row(key = SettingsKeys.SELF_REVIEW) {
+                    EtaSwitchRow(
+                        title = stringResource(R.string.self_review_title),
+                        summary = stringResource(R.string.self_review_summary),
+                        checked = selfReviewOn,
+                        onCheckedChange = { enabled ->
+                            selfReviewOn = enabled
+                            agentPrefs.edit()
+                                .putBoolean(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED, enabled)
+                                .apply()
+                        },
                     )
                 }
 

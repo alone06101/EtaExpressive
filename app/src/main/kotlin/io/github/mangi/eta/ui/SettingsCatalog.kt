@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AccountTree
@@ -65,6 +66,9 @@ import io.github.mangi.eta.ui.navigation.AppRoute
 internal object SettingsKeys {
     // 定时任务
     const val SCHEDULED_TASKS = "scheduled_tasks"
+
+    // 答复自查
+    const val SELF_REVIEW = "self_review"
 
     // LLM 提供商
     const val MODEL_PROVIDER = "model_provider"
@@ -512,6 +516,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = Icons.Rounded.Dashboard,
                 group = groupToolCapabilities,
                 destination = SettingsDestination.Route(AppRoute.Tools),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SELF_REVIEW,
+                title = stringResource(R.string.self_review_title),
+                summary = stringResource(R.string.self_review_summary),
+                keywords = "self review 自查 复审 审查 质疑 漏洞 补足 二次答复",
+                icon = Icons.Rounded.FactCheck,
+                group = groupModelFeatures,
+                destination = SettingsDestination.Toggle(SettingsKeys.SELF_REVIEW),
             ),
         )
         add(

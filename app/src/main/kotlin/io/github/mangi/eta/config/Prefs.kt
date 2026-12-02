@@ -247,6 +247,12 @@ internal object Prefs {
         /** 定时任务执行链诊断：写 filesDir/scheduled_run.log；排查期默认开，可随时关闭。 */
         const val SCHEDULED_RUN_DIAG = "scheduled_run_diag"
 
+        /** 答复自查：A 先答，B 找问题，A 再整理一版最终答复。 */
+        const val AGENT_SELF_REVIEW_ENABLED = "agent_self_review_enabled"
+
+        /** 审查用模型 id；空字符串表示每轮从启用模型里随机挑一个。 */
+        const val AGENT_SELF_REVIEW_MODEL = "agent_self_review_model"
+
         /**
          * [已退役] 危险操作逐次确认布尔开关：UI 已由 [AGENT_TOOL_REVIEW_MODE] 四档取代，
          * 新代码不再写它；键与默认值保留，供 [BOOLEAN_DEFAULTS] / [LOCAL_AGENT_KEYS]
@@ -401,6 +407,7 @@ internal object Prefs {
             AGENT_EXTENSIONS_TOOLS to true,
             AGENT_SUBAGENT_TOOLS to true,
             SCHEDULED_RUN_DIAG to true,
+            AGENT_SELF_REVIEW_ENABLED to false,
             AGENT_CONFIRM_DANGEROUS_TOOLS to false,
             AGENT_THINKING_ENABLED to true,
             AGENT_AUTO_COMPRESS_ENABLED to false,
