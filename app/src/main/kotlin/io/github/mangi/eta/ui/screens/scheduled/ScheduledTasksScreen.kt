@@ -175,7 +175,7 @@ internal fun ScheduledTasksScreen(
                         Text(stringResource(R.string.scheduled_health_title), style = MaterialTheme.typography.titleSmall)
                         if (needsNotification) {
                             Text(
-                                text = stringResource(R.string.scheduled_health_notification),
+                                text = stringResource(R.string.scheduled_health_notification_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -190,7 +190,7 @@ internal fun ScheduledTasksScreen(
                         }
                         if (needsExactAlarm) {
                             Text(
-                                text = stringResource(R.string.scheduled_health_alarm),
+                                text = stringResource(R.string.scheduled_health_exact_alarm_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -201,11 +201,11 @@ internal fun ScheduledTasksScreen(
                                         .setData(android.net.Uri.parse("package:" + context.packageName))
                                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
-                            }) { Text(stringResource(R.string.scheduled_health_alarm_action)) }
+                            }) { Text(stringResource(R.string.scheduled_health_exact_alarm_action)) }
                         }
                         if (needsBattery) {
                             Text(
-                                text = stringResource(R.string.scheduled_health_battery),
+                                text = stringResource(R.string.scheduled_health_battery_summary),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),

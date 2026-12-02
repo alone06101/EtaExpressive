@@ -250,3 +250,4 @@ Lineage: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive)
 Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICENSE). Upstream copyright belongs to [Mangi-11](https://github.com/Mangi-11).
 
 - **Localized strings**: self-review cards, character cards and scheduled-task health prompts now use three-locale resources instead of hardcoded Chinese.
+- **Fixed**: the health banner now reuses the upstream scheduled_health_* keys (the previous build referenced missing base keys).
