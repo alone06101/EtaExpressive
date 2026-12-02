@@ -8810,7 +8810,12 @@ internal class AgentAppState(
         val question = result.transcript.lastOrNull { it.role == "user" }?.content?.trim().orEmpty()
         val firstAnswer = result.content.trim()
         if (question.isEmpty() || firstAnswer.isEmpty()) {
-            selfReviewDiag("skip empty run=$runId q=${'$'}{question.length} a=${'$'}{firstAnswer.length}")
+            selfReviewDiag(
+                "skip empty run=$runId qLen=${question.length} aLen=${firstAnswer.length} " +
+                    "transcript=${result.transcript.size} " +
+                    "users=${result.transcript.count { it.role == "user" }} " +
+                    "contentLen=${result.content.length}",
+            )
             return
         }
         val selectedId = selectedConversationId
