@@ -3663,6 +3663,7 @@ internal class AgentAppState(
         if (conversationId in conversationDeletedAt) return
         if (state.conversationContentLoaded) {
             applySelectedConversation(conversationId, state)
+            applyPendingSelfReview(conversationId)
             onSelected()
             return
         }
@@ -8819,6 +8820,10 @@ internal class AgentAppState(
     /** 每个 run 实际发出的提问：transcript 在归档/回放路径可能为空。 */
     private val runPrompts = java.util.concurrent.ConcurrentHashMap<String, String>()
 
+    /** 会话切走时先把终稿排在这里，回到该会话再用乐观校验写回。 */
+    private val pendingSelfReviewApply =
+        java.util.concurrent.ConcurrentHashMap<String, Triple<String, String, String>>()
+
     /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
     private fun selfReviewDiag(message: String) {
         runCatching {
@@ -8920,10 +8925,13 @@ internal class AgentAppState(
                     selfReviewDiag("skip apply conversation switched run=$runId")
                     // 会话已经切走：终稿不回写（避免污染当前会话），但卡片必须收尾，
                     // 否则它会在原会话里永远停在「正在审查」。
+                    // 排队等主人回到该会话再写回；这里只收尾卡片，不动其它会话的数据。
+                    pendingSelfReviewApply[selectedId] = Triple(runId, firstAnswer, refined)
                     upsertSelfReviewNotice(
                         runId,
                         "selfreview-" + runId,
-                        "答复自查已完成，但期间切换了会话，终稿未写回。\n\n" +
+                        "[答复自查] 已完成（" + refined.length + " 字终稿）。当前不在该会话，"
+                            + "回到这个会话时会自动写回；若期间你编辑过这条答复，则保留你的版本。\n\n" +
                             "② B 的审查意见（" + critique.length + " 字）\n" + critique.take(4000),
                         streaming = false,
                     )
@@ -9016,6 +9024,30 @@ internal class AgentAppState(
      * 答复自查的进度块：和「推理」一样挂在消息流里，跑完转成完成态，
      * 这样主人不用盯着短暂 Toast 也能看清它到底有没有在跑。
      */
+    /**
+     * 回到会话时写回排队中的终稿。乐观校验：只有答复内容仍是当初那一版才替换，
+     * 主人期间编辑过就保留主人的版本。
+     */
+    private fun applyPendingSelfReview(conversationId: String) {
+        val pending = pendingSelfReviewApply.remove(conversationId) ?: return
+        val (runId, expected, refined) = pending
+        var applied = false
+        updateMessages(runId) { messages ->
+            val index = AgentRunMessageProjector.resultTargetIndex(runId, messages)
+            val current = index?.let { messages.getOrNull(it) } as? AgentMessageUi
+            if (index == null || current == null || current.content.trim() != expected.trim()) {
+                selfReviewDiag("pending skip (edited or moved) conv=" + conversationId)
+                return@updateMessages messages
+            }
+            applied = true
+            messages.toMutableList().also { it[index] = current.copy(content = refined) }
+        }
+        if (applied) {
+            persistConversations()
+            selfReviewDiag("pending applied conv=" + conversationId)
+        }
+    }
+
     private fun upsertSelfReviewNotice(
         runId: String,
         noticeId: String,
