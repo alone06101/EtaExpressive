@@ -560,4 +560,26 @@ class AgentConversationRevisionReducerTest {
         assertEquals("assistant", next.last().role)
         assertEquals("原因是暂停把打字机锁在追平模式。", next.last().content)
     }
+
+    /**
+     * 回归：悬空 tool_calls 降级后，紧随其后的孤儿 tool 结果必须一起丢掉，
+     * 否则前缀里会出现「没有调用的结果」，服务端一样会拒。
+     */
+    @Test
+    fun orphanToolResultAfterDemotedCallIsDropped() {
+        val dangling = "[{\"id\":\"call-1\",\"type\":\"function\",\"function\":{\"name\":\"read_file\",\"arguments\":\"{}\"}}]"
+        val state = conversationState().copy(
+            messages = listOf(UserMessageUi("user-1", "问题")),
+            history = listOf(
+                AgentModelClient.ConversationMessage("user", "问题", turnId = "t1"),
+                AgentModelClient.ConversationMessage("assistant", "", toolCallsJson = dangling, turnId = "t1"),
+                AgentModelClient.ConversationMessage("tool", "结果", toolCallId = "call-1", turnId = "t1"),
+            ),
+        )
+        val boundary = AgentConversationRevisionReducer.boundary(state, "user-1")
+        assertNotNull(boundary)
+        val prefix = boundary!!.historyPrefix
+        assertTrue(prefix.none { it.role == "tool" })
+        assertTrue(prefix.none { it.toolCallsJson.isNotBlank() })
+    }
 }
