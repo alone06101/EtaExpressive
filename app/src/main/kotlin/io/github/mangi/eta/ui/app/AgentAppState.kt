@@ -8838,30 +8838,37 @@ internal class AgentAppState(
                 return@launch
             }
             val reviewer = runCatching { resolveSelfReviewerConfig(author) }.getOrNull()
-            selfReviewDiag(
-                "reviewer run=$runId " +
-                    (reviewer?.let { "${'$'}{it.providerName}/${'$'}{it.model}" } ?: "none(fallback=author)"),
-            )
-            val critique = runSelfReviewTurn(
+            val reviewerLabel = reviewer?.let { cfg -> cfg.providerName + "/" + cfg.model }
+                ?: "none(fallback=author)"
+            selfReviewDiag("reviewer run=$runId $reviewerLabel")
+            val critiqueResult = runSelfReviewTurn(
                 runTag = "critique",
                 prompt = buildCritiquePrompt(question, firstAnswer),
                 config = reviewer ?: author,
             )
+            val critique = critiqueResult?.content?.takeIf { critiqueResult.ok && it.isNotBlank() }
             if (critique == null) {
-                selfReviewDiag("stop critique failed run=$runId")
+                selfReviewDiag(
+                    "stop critique failed run=$runId ok=" + critiqueResult?.ok +
+                        " err=" + (critiqueResult?.error ?: "no-result").take(160),
+                )
                 return@launch
             }
-            selfReviewDiag("critique ok run=$runId chars=${'$'}{critique.length}")
-            val refined = runSelfReviewTurn(
+            selfReviewDiag("critique ok run=$runId chars=" + critique.length)
+            val refinedResult = runSelfReviewTurn(
                 runTag = "refine",
                 prompt = buildRefinePrompt(question, firstAnswer, critique),
                 config = author,
             )
+            val refined = refinedResult?.content?.takeIf { refinedResult.ok && it.isNotBlank() }
             if (refined == null) {
-                selfReviewDiag("stop refine failed run=$runId")
+                selfReviewDiag(
+                    "stop refine failed run=$runId ok=" + refinedResult?.ok +
+                        " err=" + (refinedResult?.error ?: "no-result").take(160),
+                )
                 return@launch
             }
-            selfReviewDiag("refine ok run=$runId chars=${'$'}{refined.length}")
+            selfReviewDiag("refine ok run=$runId chars=" + refined.length)
             withContext(Dispatchers.Main.immediate) {
                 if (selectedConversationId != selectedId) {
                     selfReviewDiag("skip apply conversation switched run=$runId")
@@ -8889,7 +8896,7 @@ internal class AgentAppState(
         return RuntimeConfigRepository.configForProviderAndModel(provider.id, chosenId)
     }
 
-    private suspend fun runSelfReviewTurn(runTag: String, prompt: String, config: AgentModelClient.ModelConfig): String? =
+    private suspend fun runSelfReviewTurn(runTag: String, prompt: String, config: AgentModelClient.ModelConfig): AgentRuntimeWire.RunResult? =
         withContext(Dispatchers.IO) {
             val internalId = "selfreview-$runTag-${java.util.UUID.randomUUID()}"
             selfReviewRunIds += internalId
@@ -8910,8 +8917,6 @@ internal class AgentAppState(
                             modelSessionId = internalId,
                         ),
                     ) { }
-                    .takeIf { it.ok && it.content.isNotBlank() }
-                    ?.content
             }.getOrNull().also { selfReviewRunIds.remove(internalId) }
         }
 
