@@ -8789,29 +8789,74 @@ internal class AgentAppState(
     /** 自审内部 run 的 id：这些 run 的结果不再触发自审，避免无限套娃。 */
     private val selfReviewRunIds = java.util.concurrent.ConcurrentHashMap.newKeySet<String>()
 
+    /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
+    private fun selfReviewDiag(message: String) {
+        runCatching {
+            if (!Prefs.isEnabled(Prefs.Keys.SCHEDULED_RUN_DIAG)) return
+            val file = java.io.File(appContext.filesDir, "self_review.log")
+            if (file.length() > 256 * 1024) file.delete()
+            val stamp = java.text.SimpleDateFormat("MM-dd HH:mm:ss.SSS", java.util.Locale.US)
+                .format(java.util.Date())
+            file.appendText("$stamp $message\n")
+        }
+    }
+
     private fun maybeStartSelfReview(runId: String, result: AgentRuntimeWire.RunResult) {
-        if (!Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED)) return
+        if (!Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED)) {
+            selfReviewDiag("skip disabled run=$runId")
+            return
+        }
         if (runId in selfReviewRunIds) return
         val question = result.transcript.lastOrNull { it.role == "user" }?.content?.trim().orEmpty()
         val firstAnswer = result.content.trim()
-        if (question.isEmpty() || firstAnswer.isEmpty()) return
-        val selectedId = selectedConversationId ?: return
+        if (question.isEmpty() || firstAnswer.isEmpty()) {
+            selfReviewDiag("skip empty run=$runId q=${'$'}{question.length} a=${'$'}{firstAnswer.length}")
+            return
+        }
+        val selectedId = selectedConversationId
+        if (selectedId == null) {
+            selfReviewDiag("skip no conversation run=$runId")
+            return
+        }
+        selfReviewDiag("start run=$runId conv=$selectedId model=${Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL).ifBlank { "random" }}")
         scope.launch {
-            val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull() ?: return@launch
-            val reviewer = runCatching { resolveSelfReviewerConfig(author) }.getOrNull() ?: author
+            val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
+            if (author == null) {
+                selfReviewDiag("stop no author config run=$runId")
+                return@launch
+            }
+            val reviewer = runCatching { resolveSelfReviewerConfig(author) }.getOrNull()
+            selfReviewDiag(
+                "reviewer run=$runId " +
+                    (reviewer?.let { "${'$'}{it.providerName}/${'$'}{it.model}" } ?: "none(fallback=author)"),
+            )
             val critique = runSelfReviewTurn(
                 runTag = "critique",
                 prompt = buildCritiquePrompt(question, firstAnswer),
-                config = reviewer,
-            ) ?: return@launch
+                config = reviewer ?: author,
+            )
+            if (critique == null) {
+                selfReviewDiag("stop critique failed run=$runId")
+                return@launch
+            }
+            selfReviewDiag("critique ok run=$runId chars=${'$'}{critique.length}")
             val refined = runSelfReviewTurn(
                 runTag = "refine",
                 prompt = buildRefinePrompt(question, firstAnswer, critique),
                 config = author,
-            ) ?: return@launch
+            )
+            if (refined == null) {
+                selfReviewDiag("stop refine failed run=$runId")
+                return@launch
+            }
+            selfReviewDiag("refine ok run=$runId chars=${'$'}{refined.length}")
             withContext(Dispatchers.Main.immediate) {
-                if (selectedConversationId != selectedId) return@withContext
+                if (selectedConversationId != selectedId) {
+                    selfReviewDiag("skip apply conversation switched run=$runId")
+                    return@withContext
+                }
                 replaceAssistantContentForRun(runId, refined)
+                selfReviewDiag("applied run=$runId")
             }
         }
     }
