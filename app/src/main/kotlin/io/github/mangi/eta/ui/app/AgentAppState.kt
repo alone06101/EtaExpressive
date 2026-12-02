@@ -4659,8 +4659,20 @@ internal class AgentAppState(
                 homeState.pendingConversationMentions.toMentionedConversations()
             },
         )
+        val characterId = Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)
+        val characterBlock = if (characterId.isNotBlank()) {
+            runCatching {
+                io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)
+                    .firstOrNull { it.id == characterId }
+                    ?.let { card -> io.github.mangi.eta.agent.character.CharacterCardInjector.blockFor(card, prompt) }
+                    .orEmpty()
+            }.getOrDefault("")
+        } else {
+            ""
+        }
+        val finalPrompt = characterBlock + runtimePrompt
         val runId = "run-${UUID.randomUUID()}"
-        runPrompts[runId] = runtimePrompt
+        runPrompts[runId] = finalPrompt
         val userMessage = UserMessageUi(
             id = editBoundary?.userMessage?.id ?: "user-$runId",
             content = runtimePrompt,
@@ -4719,7 +4731,7 @@ internal class AgentAppState(
         launchConversationRun(
             conversationId = conversationId,
             runId = runId,
-            prompt = runtimePrompt,
+            prompt = finalPrompt,
             images = modelImages,
             // 调度台停止/暂停期间积压的派发回报：并进用户这一轮的 history（会随本轮持久化），
             // 让模型在用户主动发言时读到它并向用户报告，而不是靠自动拉起。

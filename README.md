@@ -190,6 +190,7 @@ AI 功能使用自备 **API Key**。Provider 层支持 OpenAI-compatible Chat Co
 - **修复 GitHub 同步终端失败**：旧实现写宿主根目录下的 .root（宿主根分区只读，必然失败），改为写各发行版 rootfs 里的 /root（git-credentials、gitconfig、gh hosts.yml）。
 - **可靠性引导**：任务列表顶部检测通知权限 / 精确闹钟 / 电池优化白名单，缺哪项就给一键跳转。
 - **角色卡（第一阶段）**：支持酒馆 v2 卡片（JSON 与 PNG 内嵌 chara）解析、导入与本地存储，字段含人设/场景/开场白/示例对话/系统提示词/世界书条目。
+- **角色卡（第二阶段）**：选定角色后，人设/性格/场景/示例对话/系统要求会作为设定块拼在提问前；世界书按关键字命中才注入，避免整本设定挤占上下文。
 - **修复**：角色卡解析改用 decodeFromJsonElement（上版编译失败）。
 - **修复**：详情页补 Alignment 导入（上版构建失败）。
 - **修复**：过程提示的 Toast 移到协程内（上版在非 suspend 上下文调用 withContext 导致编译失败）。

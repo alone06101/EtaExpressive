@@ -253,6 +253,9 @@ internal object Prefs {
         /** 审查用模型 id；空字符串表示每轮从启用模型里随机挑一个。 */
         const val AGENT_SELF_REVIEW_MODEL = "agent_self_review_model"
 
+        /** 当前生效的角色卡 id；空表示不使用角色。 */
+        const val ACTIVE_CHARACTER_CARD = "active_character_card"
+
         /**
          * [已退役] 危险操作逐次确认布尔开关：UI 已由 [AGENT_TOOL_REVIEW_MODE] 四档取代，
          * 新代码不再写它；键与默认值保留，供 [BOOLEAN_DEFAULTS] / [LOCAL_AGENT_KEYS]
@@ -442,6 +445,7 @@ internal object Prefs {
         val LOCAL_AGENT_KEYS: Set<String> = setOf(
             AGENT_SELF_REVIEW_ENABLED,
             AGENT_SELF_REVIEW_MODEL,
+            ACTIVE_CHARACTER_CARD,
             AGENT_TERMINAL_TOOLS,
             AGENT_SHELL_TOOLS,
             AGENT_BROWSER_TOOLS,
