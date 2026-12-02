@@ -86,8 +86,10 @@ internal object AgentConversationRevisionReducer {
         val owner = runCatching { ownerRunId(userMessage.id) }.getOrDefault("")
         val turnHits = state.history.count { it.role == "user" && it.turnId == owner }
         val historyIndex = historyUserIndex(state, userIndex)
+        val ownerIndex = ownerFallbackIndex(state, userMessage)
+        val trailingIndex = trailingUserFallbackIndex(state, userIndex)
         return "stage=locate targetIndex=$targetIndex userIndex=$userIndex owner=${owner.take(24)} " +
-            "turnHits=$turnHits historyIndex=$historyIndex " +
+            "turnHits=$turnHits historyIndex=$historyIndex ownerIndex=$ownerIndex trailingIndex=$trailingIndex " +
             "histUserTurns=${state.history.count { it.role == "user" }} " +
             "histTurns=${state.history.mapNotNull { it.turnId }.distinct().size}"
     }
@@ -120,7 +122,8 @@ internal object AgentConversationRevisionReducer {
             it is UserMessageUi && !it.isSteerSupplement()
         }
         // A summary/visible marker is not original history. Restore before calling this reducer.
-        val verifiedIndex = historyIndex ?: ownerFallbackIndex(state, userMessage) ?: return null
+        val verifiedIndex = historyIndex ?: ownerFallbackIndex(state, userMessage)
+            ?: trailingUserFallbackIndex(state, userIndex) ?: return null
         val prefix = completePrefix(state.history, verifiedIndex) ?: return null
         return Boundary(
             userMessage = userMessage,
@@ -234,6 +237,14 @@ internal object AgentConversationRevisionReducer {
         (message is AgentMessageUi && message.content.isNotBlank())
 
     /** Extend only the retained assistant's contiguous tool batch, and reject incomplete known batches. */
+    /**
+     * 取到 end 为止、可安全发送的历史前缀。
+     *
+     * 以前这里对每个 assistant 的 tool_calls 要求「声明与结果完全配对」，否则整段返回 null；
+     * 大会话里只要有一条悬空声明（进程中断、历史修复只作用于发送副本），编辑/删除/分支就会
+     * 全部提示「无法定位」。现在改为容忍：配不上对的声明降级成普通正文（清空 tool_calls 与其
+     * 残缺结果），前缀仍然合法可发。
+     */
     private fun completePrefix(
         history: List<AgentModelClient.ConversationMessage>, requestedEnd: Int,
     ): List<AgentModelClient.ConversationMessage>? {
@@ -241,24 +252,37 @@ internal object AgentConversationRevisionReducer {
         if (end > 0 && history[end - 1].role == "assistant" && history[end - 1].toolCallsJson.isNotBlank()) {
             while (end < history.size && history[end].role == "tool") end++
         }
+        val out = ArrayList<AgentModelClient.ConversationMessage>(end)
         var index = 0
         while (index < end) {
             val message = history[index]
             if (message.role == "assistant" && message.toolCallsJson.isNotBlank()) {
-                val ids = try {
+                val ids = runCatching {
                     val calls = org.json.JSONArray(message.toolCallsJson)
-                    (0 until calls.length()).map { calls.getJSONObject(it).getString("id").also { id ->
-                        if (id.isBlank()) return null
-                    } }
-                } catch (_: Exception) { return null }
+                    (0 until calls.length()).map { calls.getJSONObject(it).getString("id") }
+                }.getOrNull()
                 var next = index + 1
                 val results = mutableListOf<String>()
                 while (next < end && history[next].role == "tool") results += history[next++].toolCallId
-                if (ids.isNotEmpty() && (ids.size != ids.distinct().size || results.size != ids.size || results.toSet() != ids.toSet())) return null
+                val declared = ids?.filter { it.isNotBlank() }.orEmpty()
+                val paired = declared.isNotEmpty() &&
+                    declared.size == declared.distinct().size &&
+                    results.size == declared.size &&
+                    results.toSet() == declared.toSet()
+                if (paired) {
+                    out += message
+                    for (i in index + 1 until next) out += history[i]
+                } else {
+                    // 悬空声明：清空工具声明，丢掉残缺的 tool 结果，保留正文语义。
+                    out += message.copy(toolCallsJson = "")
+                }
                 index = next
-            } else index++
+            } else {
+                out += message
+                index++
+            }
         }
-        return history.take(end)
+        return out
     }
 
     /** Branch includes precisely the target, not all later replies in the same run. */
@@ -279,6 +303,24 @@ internal object AgentConversationRevisionReducer {
     private fun ownerFallbackIndex(state: AgentChatUiState, userMessage: UserMessageUi): Int? {
         val owner = ownerRunId(userMessage.id).takeIf { it.isNotBlank() } ?: return null
         return state.history.indexOfLast { it.role == "user" && it.turnId == owner }.takeIf { it >= 0 }
+    }
+
+    /**
+     * 第三级兜底：从「末尾」数用户消息做序数对齐。
+     *
+     * 压缩只会裁掉历史前部，末尾顺序不受影响，因此从末尾往前数第 k 条用户消息，
+     * 比 turnId 或文本比对稳定得多；仍然跳过 steer 补充，避免把追加当成原问题。
+     */
+    private fun trailingUserFallbackIndex(state: AgentChatUiState, userIndex: Int): Int? {
+        var rank = 0
+        for (index in userIndex..state.messages.lastIndex) {
+            val message = state.messages[index]
+            if (message is UserMessageUi && !message.isSteerSupplement()) rank++
+        }
+        if (rank <= 0) return null
+        val historyUsers = state.history.indices.filter { state.history[it].role == "user" }
+        if (historyUsers.size < rank) return null
+        return historyUsers[historyUsers.size - rank]
     }
 
     private fun ownerRunId(userMessageId: String): String =
