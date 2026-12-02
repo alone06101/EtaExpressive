@@ -37,6 +37,8 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.model.ScheduledTask
 import io.github.mangi.eta.data.model.ScheduledTaskDeliveryMode
+import io.github.mangi.eta.data.model.ScheduledTaskCapabilities
+import io.github.mangi.eta.data.model.ScheduledTaskQuietHours
 import io.github.mangi.eta.data.model.ScheduledTaskMisfirePolicy
 import io.github.mangi.eta.data.model.ScheduledTaskSchedule
 import io.github.mangi.eta.data.model.ScheduledTaskSessionMode
@@ -74,6 +76,19 @@ internal fun ScheduledTaskEditorScreen(
     var sessionMode by remember { mutableStateOf(ScheduledTaskSessionMode.ISOLATED) }
     var timeoutSeconds by remember { mutableStateOf("300") }
     var message by remember { mutableStateOf<String?>(null) }
+    // 免打扰
+    var quietEnabled by remember { mutableStateOf(false) }
+    var quietStart by remember { mutableStateOf("23:00") }
+    var quietEnd by remember { mutableStateOf("07:30") }
+    // 能力裁剪
+    var capBrowser by remember { mutableStateOf(true) }
+    var capTerminal by remember { mutableStateOf(true) }
+    var capDevice by remember { mutableStateOf(true) }
+    var capGui by remember { mutableStateOf(false) }
+    // 漏跑策略
+    var misfire by remember { mutableStateOf(ScheduledTaskMisfirePolicy.RUN_ONCE_WITHIN_WINDOW) }
+    // 备注
+    var memo by remember { mutableStateOf("") }
 
     LaunchedEffect(taskId) {
         if (taskId != null && !loaded) {
@@ -89,6 +104,15 @@ internal fun ScheduledTaskEditorScreen(
                 delivery = task.deliveryMode
                 sessionMode = task.sessionMode
                 timeoutSeconds = task.timeoutSeconds.toString()
+                quietEnabled = task.quietHours.enabled
+                quietStart = "%02d:%02d".format(task.quietHours.startHour, task.quietHours.startMinute)
+                quietEnd = "%02d:%02d".format(task.quietHours.endHour, task.quietHours.endMinute)
+                capBrowser = task.capabilities.browserTools
+                capTerminal = task.capabilities.terminalTools
+                capDevice = task.capabilities.deviceReadTools || task.capabilities.deviceActionTools
+                capGui = task.capabilities.guiTools
+                misfire = task.misfirePolicy
+                memo = task.memo
             }
             loaded = true
         }
@@ -149,7 +173,22 @@ internal fun ScheduledTaskEditorScreen(
                             schedule = schedule,
                             deliveryMode = delivery,
                             sessionMode = sessionMode,
-                            misfirePolicy = ScheduledTaskMisfirePolicy.RUN_ONCE_WITHIN_WINDOW,
+                            misfirePolicy = misfire,
+                            quietHours = ScheduledTaskQuietHours(
+                                enabled = quietEnabled,
+                                startHour = quietStart.substringBefore(':').toIntOrNull()?.coerceIn(0, 23) ?: 23,
+                                startMinute = quietStart.substringAfter(':').toIntOrNull()?.coerceIn(0, 59) ?: 0,
+                                endHour = quietEnd.substringBefore(':').toIntOrNull()?.coerceIn(0, 23) ?: 7,
+                                endMinute = quietEnd.substringAfter(':').toIntOrNull()?.coerceIn(0, 59) ?: 30,
+                            ),
+                            capabilities = ScheduledTaskCapabilities(
+                                browserTools = capBrowser,
+                                terminalTools = capTerminal,
+                                deviceReadTools = capDevice,
+                                deviceActionTools = capDevice,
+                                guiTools = capGui,
+                            ),
+                            memo = memo.take(ScheduledTask.MAX_MEMO_CHARS),
                             timeoutSeconds = (timeoutSeconds.toIntOrNull() ?: 300)
                                 .coerceIn(
                                     ScheduledTask.MIN_TIMEOUT_SECONDS,
@@ -285,6 +324,74 @@ internal fun ScheduledTaskEditorScreen(
                 onValueChange = { timeoutSeconds = it.filter(Char::isDigit).take(4) },
                 label = { Text(stringResource(R.string.scheduled_field_timeout)) },
                 singleLine = true,
+                modifier = Modifier.fillMaxWidth(),
+            )
+
+            Text("免打扰", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("启用免打扰", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = quietEnabled, onCheckedChange = { quietEnabled = it })
+            }
+            if (quietEnabled) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = quietStart,
+                        onValueChange = { quietStart = it },
+                        label = { Text("开始") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                    OutlinedTextField(
+                        value = quietEnd,
+                        onValueChange = { quietEnd = it },
+                        label = { Text("结束") },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+
+            Text("能力裁剪", style = MaterialTheme.typography.titleSmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("浏览器", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = capBrowser, onCheckedChange = { capBrowser = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("终端", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = capTerminal, onCheckedChange = { capTerminal = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("设备读取", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = capDevice, onCheckedChange = { capDevice = it })
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("GUI 操作（锁屏会被跳过）", modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                Switch(checked = capGui, onCheckedChange = { capGui = it })
+            }
+
+            Text("漏跑策略", style = MaterialTheme.typography.titleSmall)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    ScheduledTaskMisfirePolicy.RUN_ONCE_WITHIN_WINDOW to "窗口内补跑一次",
+                    ScheduledTaskMisfirePolicy.SKIP to "错过即跳过",
+                ).forEach { (value, label) ->
+                    AssistChip(
+                        onClick = { misfire = value },
+                        label = { Text(label) },
+                        leadingIcon = if (misfire == value) {
+                            { Icon(Icons.Rounded.Check, contentDescription = null) }
+                        } else {
+                            null
+                        },
+                    )
+                }
+            }
+
+            OutlinedTextField(
+                value = memo,
+                onValueChange = { memo = it },
+                label = { Text("备注（给小记事本，可留空）") },
+                minLines = 2,
                 modifier = Modifier.fillMaxWidth(),
             )
 
