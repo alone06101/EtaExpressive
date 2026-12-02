@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Brightness3
 import androidx.compose.material.icons.filled.Brightness4
 import androidx.compose.material.icons.filled.Brightness7
 import androidx.compose.material.icons.filled.Home
+import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Animation
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.Check
@@ -488,6 +489,34 @@ private fun androidx.compose.foundation.lazy.LazyListScope.appearanceMaterial3Co
                 bottom = EtaSegmentedGroupSpacing,
             ),
         ) {
+            item {
+                EtaClickableRow(
+                    leading = {
+                        PreferenceIcon(icon = Icons.Rounded.BlurOn)
+                    },
+                    title = "顶栏模糊样式",
+                    summary = if (appearance.topBarBlurStyle == io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE) {
+                        "渐进：越往下越清晰"
+                    } else {
+                        "高斯：整条均匀模糊"
+                    },
+                    showChevron = false,
+                    onClick = {
+                        update { current ->
+                            current.copy(
+                                topBarBlurStyle = if (current.topBarBlurStyle ==
+                                    io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
+                                ) {
+                                    io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.GAUSSIAN
+                                } else {
+                                    io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle.PROGRESSIVE
+                                },
+                            )
+                        }
+                    },
+                )
+            }
+
             item {
                 EtaClickableRow(
                     leading = {
