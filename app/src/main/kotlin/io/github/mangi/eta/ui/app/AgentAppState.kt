@@ -8811,6 +8811,11 @@ internal class AgentAppState(
             return
         }
         if (runId in selfReviewRunIds) return
+        // 只审主人手打的那一轮：定时任务、子代理、语音浮窗等后台 run 不登记 runPrompts。
+        if (!runPrompts.containsKey(runId)) {
+            selfReviewDiag("skip background run=$runId")
+            return
+        }
         val question = result.transcript.lastOrNull { it.role.equals("user", ignoreCase = true) }
             ?.content?.trim().orEmpty()
             .ifEmpty { runPrompts[runId].orEmpty() }
@@ -8831,6 +8836,9 @@ internal class AgentAppState(
             return
         }
         selfReviewDiag("start run=$runId conv=$selectedId model=${Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL).ifBlank { "random" }}")
+        withContext(Dispatchers.Main.immediate) {
+            Toast.makeText(appContext, "B 正在审查这条答复…", Toast.LENGTH_SHORT).show()
+        }
         scope.launch {
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
@@ -8878,6 +8886,7 @@ internal class AgentAppState(
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
+                Toast.makeText(appContext, "A 已按审查意见整理终稿", Toast.LENGTH_SHORT).show()
                 runPrompts.remove(runId)
             }
         }
