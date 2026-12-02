@@ -440,6 +440,8 @@ internal object Prefs {
 
         /** 由 Eta Runtime 最终裁决、不要求 Xposed 框架在线的开关。 */
         val LOCAL_AGENT_KEYS: Set<String> = setOf(
+            AGENT_SELF_REVIEW_ENABLED,
+            AGENT_SELF_REVIEW_MODEL,
             AGENT_TERMINAL_TOOLS,
             AGENT_SHELL_TOOLS,
             AGENT_BROWSER_TOOLS,

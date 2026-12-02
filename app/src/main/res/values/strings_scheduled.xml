@@ -316,4 +316,6 @@
     <string name="settings_scheduled_tasks_summary">Scheduled prompts that run in the background on a schedule</string>
     <string name="self_review_title">Answer self-review</string>
     <string name="self_review_summary">A answers, B challenges it, A rewrites a final reply</string>
+    <string name="self_review_model_title">Reviewer model</string>
+    <string name="self_review_model_random">Random (any enabled model of this provider)</string>
 </resources>

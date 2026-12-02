@@ -308,4 +308,6 @@
     <string name="settings_scheduled_tasks_summary">按计划在后台自动执行提示词</string>
     <string name="self_review_title">答复自查</string>
     <string name="self_review_summary">A 先回答，B 挑出疑点与不足，A 再整理出最终答复</string>
+    <string name="self_review_model_title">审查模型</string>
+    <string name="self_review_model_random">随机（同提供商的任一启用模型）</string>
 </resources>

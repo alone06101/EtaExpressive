@@ -1,5 +1,9 @@
 package io.github.mangi.eta.ui
 
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.clickable
 import android.content.Context
 import android.content.SharedPreferences
 import android.widget.Toast
@@ -277,6 +281,21 @@ internal fun SettingsScreen(
     var selfReviewOn by remember {
         mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED))
     }
+    var selfReviewModelDialog by remember { mutableStateOf(false) }
+    var selfReviewModel by remember { mutableStateOf(Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL)) }
+    var selfReviewModels by remember {
+        mutableStateOf<List<Pair<String, String>>>(emptyList())
+    }
+    LaunchedEffect(Unit) {
+        selfReviewModels = runCatching {
+            io.github.mangi.eta.data.repository.ProviderRepository.allProviders()
+                .flatMap { provider ->
+                    provider.models.filter { it.isEnabled }.map { model ->
+                        ("${provider.name} / ${model.displayName.ifBlank { model.id}") to model.id
+                    }
+                }
+        }.getOrDefault(emptyList())
+    }
 
     // 默认思考深度：读 Prefs，选中后写回并刷新本地状态（同页 summary 要立刻变）。
     var defaultEffort by remember { mutableStateOf(Prefs.defaultReasoningEffort(agentPrefs)) }
@@ -381,6 +400,63 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.SELF_REVIEW_MODEL) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.self_review_model_title),
+                        summary = if (selfReviewModel.isBlank()) {
+                            stringResource(R.string.self_review_model_random)
+                        } else {
+                            selfReviewModels.firstOrNull { it.second == selfReviewModel }?.first ?: selfReviewModel
+                        },
+                        leading = { PreferenceIcon(icon = Icons.Rounded.SmartToy) },
+                        onClick = { selfReviewModelDialog = true },
+                    )
+                    if (selfReviewModelDialog) {
+                        AlertDialog(
+                            onDismissRequest = { selfReviewModelDialog = false },
+                            title = { Text(stringResource(R.string.self_review_model_title)) },
+                            text = {
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .heightIn(max = 420.dp)
+                                        .verticalScroll(rememberScrollState()),
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.self_review_model_random),
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable {
+                                                selfReviewModel = ""
+                                                Prefs.putString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL, "")
+                                                selfReviewModelDialog = false
+                                            }
+                                            .padding(vertical = 12.dp),
+                                    )
+                                    selfReviewModels.forEach { (label, id) ->
+                                        Text(
+                                            text = label,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    selfReviewModel = id
+                                                    Prefs.putString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL, id)
+                                                    selfReviewModelDialog = false
+                                                }
+                                                .padding(vertical = 12.dp),
+                                        )
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { selfReviewModelDialog = false }) {
+                                    Text(stringResource(R.string.action_cancel))
+                                }
+                            },
+                        )
+                    }
+                }
+
                 row(key = SettingsKeys.SELF_REVIEW) {
                     EtaSwitchRow(
                         title = stringResource(R.string.self_review_title),
@@ -388,9 +464,9 @@ internal fun SettingsScreen(
                         checked = selfReviewOn,
                         onCheckedChange = { enabled ->
                             selfReviewOn = enabled
-                            agentPrefs?.edit()
-                                ?.putBoolean(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED, enabled)
-                                ?.apply()
+                            // 必须走 Prefs 的统一入口：isEnabled 读的是 localAgent/remote，
+                            // 直接改 agentPrefs 会写到另一份偏好里，表现为「开关锁死关闭」。
+                            Prefs.putBoolean(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED, enabled)
                         },
                     )
                 }
