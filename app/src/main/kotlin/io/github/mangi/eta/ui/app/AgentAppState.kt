@@ -8955,7 +8955,7 @@ internal class AgentAppState(
                     )
                     return@withContext
                 }
-                replaceAssistantContentForRun(runId, refined)
+                replaceAssistantContentForRun(runId, refined, reviewedBy = reviewerLabel)
                 selfReviewDiag("applied run=$runId")
                 selfReviewInflight.remove(selectedId)
                 // 三段对照：原稿 → B 的审查意见 → 终稿，整块可折叠。
@@ -9071,7 +9071,6 @@ internal class AgentAppState(
             messages.toMutableList().also {
                 it[index] = current.copy(
                     content = refined,
-                    selfReviewedBy = reviewerLabel,
                     selfReviewOriginal = current.content,
                 )
             }
@@ -9102,12 +9101,18 @@ internal class AgentAppState(
         }
     }
 
-    private fun replaceAssistantContentForRun(runId: String, content: String) {
+    private fun replaceAssistantContentForRun(runId: String, content: String, reviewedBy: String? = null) {
         updateMessages(runId) { messages ->
             val index = AgentRunMessageProjector.resultTargetIndex(runId, messages)
             if (index != null && messages.getOrNull(index) is AgentMessageUi) {
                 val current = messages[index] as AgentMessageUi
-                messages.toMutableList().also { it[index] = current.copy(content = content) }
+                messages.toMutableList().also {
+                    it[index] = current.copy(
+                        content = content,
+                        selfReviewedBy = reviewedBy ?: current.selfReviewedBy,
+                        selfReviewOriginal = current.content,
+                    )
+                }
             } else {
                 messages
             }
