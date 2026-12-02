@@ -8963,7 +8963,8 @@ internal class AgentAppState(
                     append(appContext.getString(R.string.self_review_header)).append("\n\n")
                     append(appContext.getString(R.string.self_review_draft_section, firstAnswer.length)).append("\n")
                     append(firstAnswer.take(3000)).append("\n\n")
-                    append(appContext.getString(R.string.self_review_critique_section, critique.length)).append("\n")
+                    append(appContext.getString(R.string.self_review_critique_section, critique.length))
+                        .append(reviewerLabel).append("\n")
                     append(critique.take(4000)).append("\n\n")
                     append(appContext.getString(R.string.self_review_final_section, refined.length)).append("\n")
                     append(refined.take(4000))
@@ -9030,8 +9031,10 @@ internal class AgentAppState(
         }
 
     private fun buildCritiquePrompt(question: String, answer: String): String =
-        "你是审查者。下面是一条问题与另一个回答。请只指出该回答的疑点、事实漏洞、逻辑不足与遗漏，" +
-            "并给出补足信息、改进建议与具体修改点；不要复述原回答，不要写客套话。\n\n" +
+        "你是审查者。下面是一条问题与另一个回答。只指出该回答的疑点、事实漏洞、逻辑不足与遗漏，" +
+            "并给出补足信息与具体修改点；不要复述原回答，不要写客套话。\n" +
+            "严格按下面四个标题输出，每条一行，用 - 开头，不要加别的段落：\n" +
+            "## 疑点\n## 漏洞\n## 补足\n## 建议\n\n" +
             "【问题】\n$question\n\n【待审查回答】\n$answer"
 
     private fun buildRefinePrompt(question: String, answer: String, critique: String): String =
