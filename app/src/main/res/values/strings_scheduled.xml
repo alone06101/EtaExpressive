@@ -324,4 +324,22 @@
     <string name="character_empty_hint">No cards yet — tap + to import a PNG or JSON card</string>
     <string name="character_action_delete">Delete character</string>
     <string name="data_backup_scheduled_tasks_notice">Scheduled tasks in the backup replace your current task list as a whole.</string>
+    <string name="character_imported">Imported: %1$s</string>
+    <string name="character_import_failed">Import failed: unrecognized character card</string>
+    <string name="character_deactivated">Character disabled</string>
+    <string name="character_active_now">Current character: %1$s</string>
+    <string name="character_export_action">Export as JSON</string>
+    <string name="character_exported">Exported: %1$s</string>
+    <string name="character_export_failed">Export failed</string>
+    <string name="scheduled_health_title">Scheduled tasks may not fire on time</string>
+    <string name="scheduled_health_alarm">Exact alarms are not allowed: runs may be delayed</string>
+    <string name="scheduled_health_alarm_action">Allow exact alarms</string>
+    <string name="scheduled_search_hint">Search by name or prompt</string>
+    <string name="self_review_busy">[Self-review] B is checking this answer for gaps and flaws…</string>
+    <string name="self_review_points_ready">[Self-review] B listed %1$d chars of findings; A is composing the final answer…</string>
+    <string name="self_review_header">[Self-review] This answer went through B review and an A rewrite</string>
+    <string name="self_review_draft_section">① A original draft (%1$d chars)</string>
+    <string name="self_review_critique_section">② B findings (%1$d chars)</string>
+    <string name="self_review_final_section">③ A final answer (%1$d chars)</string>
+    <string name="self_review_switched">[Self-review] finished (%1$d chars). The conversation changed meanwhile, so the rewrite will be applied when you return here; if you edited this answer, yours is kept.</string>
 </resources>

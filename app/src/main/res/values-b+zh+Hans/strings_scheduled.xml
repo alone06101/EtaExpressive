@@ -316,4 +316,22 @@
     <string name="character_empty_hint">还没有角色卡，右上角「+」导入 PNG 或 JSON</string>
     <string name="character_action_delete">删除角色</string>
     <string name="data_backup_scheduled_tasks_notice">备份里的定时任务会整体替换现有的任务清单（不是合并）。</string>
+    <string name="character_imported">已导入：%1$s</string>
+    <string name="character_import_failed">导入失败：不是可识别的角色卡</string>
+    <string name="character_deactivated">已停用角色</string>
+    <string name="character_active_now">当前角色：%1$s</string>
+    <string name="character_export_action">导出为 JSON</string>
+    <string name="character_exported">已导出：%1$s</string>
+    <string name="character_export_failed">导出失败</string>
+    <string name="scheduled_health_title">定时任务可能不准时</string>
+    <string name="scheduled_health_alarm">精确闹钟未授权：触发可能延迟几分钟到几十分钟</string>
+    <string name="scheduled_health_alarm_action">去授权精确闹钟</string>
+    <string name="scheduled_search_hint">搜索任务（名称或提示词）</string>
+    <string name="self_review_busy">[答复自查] B 正在审查这条答复的疑点与漏洞…</string>
+    <string name="self_review_points_ready">[答复自查] B 已列出疑点（%1$d 字），A 正在整理终稿…</string>
+    <string name="self_review_header">[答复自查] 本条答复经过 B 审查与 A 二次整理</string>
+    <string name="self_review_draft_section">① A 的原稿（%1$d 字）</string>
+    <string name="self_review_critique_section">② B 的审查意见（%1$d 字）</string>
+    <string name="self_review_final_section">③ A 整理后的终稿（%1$d 字）</string>
+    <string name="self_review_switched">[答复自查] 已完成（%1$d 字终稿）。当前不在该会话，回到这个会话时会自动写回；若期间你编辑过这条答复，则保留你的版本。</string>
 </resources>

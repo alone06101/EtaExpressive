@@ -172,10 +172,10 @@ internal fun ScheduledTasksScreen(
                         .padding(horizontal = 16.dp, vertical = 8.dp),
                 ) {
                     Column(modifier = Modifier.padding(14.dp)) {
-                        Text("定时任务可能不准时", style = MaterialTheme.typography.titleSmall)
+                        Text(stringResource(R.string.scheduled_health_title), style = MaterialTheme.typography.titleSmall)
                         if (needsNotification) {
                             Text(
-                                text = "通知权限未开启：执行结果不会提醒",
+                                text = stringResource(R.string.scheduled_health_notification),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -186,11 +186,11 @@ internal fun ScheduledTasksScreen(
                                         .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
                                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
-                            }) { Text("去开启通知") }
+                            }) { Text(stringResource(R.string.scheduled_health_notification_action)) }
                         }
                         if (needsExactAlarm) {
                             Text(
-                                text = "精确闹钟未授权：触发可能延迟几分钟到几十分钟",
+                                text = stringResource(R.string.scheduled_health_alarm),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -201,11 +201,11 @@ internal fun ScheduledTasksScreen(
                                         .setData(android.net.Uri.parse("package:" + context.packageName))
                                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
-                            }) { Text("去授权精确闹钟") }
+                            }) { Text(stringResource(R.string.scheduled_health_alarm_action)) }
                         }
                         if (needsBattery) {
                             Text(
-                                text = "未加入电池优化白名单：后台可能被系统中断",
+                                text = stringResource(R.string.scheduled_health_battery),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(top = 4.dp),
@@ -215,7 +215,7 @@ internal fun ScheduledTasksScreen(
                                     android.content.Intent(android.provider.Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
                                         .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
                                 )
-                            }) { Text("去设置电池优化") }
+                            }) { Text(stringResource(R.string.scheduled_health_battery_action)) }
                         }
                     }
                 }
@@ -225,7 +225,7 @@ internal fun ScheduledTasksScreen(
                 value = query,
                 onValueChange = { query = it },
                 singleLine = true,
-                label = { Text("搜索任务（名称或提示词）") },
+                label = { Text(stringResource(R.string.scheduled_search_hint)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 8.dp),

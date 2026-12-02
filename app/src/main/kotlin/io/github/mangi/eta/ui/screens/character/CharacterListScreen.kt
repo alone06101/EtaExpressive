@@ -76,7 +76,11 @@ internal fun CharacterListScreen(
             }
             CharacterCardStore.importFrom(context, temp)
         }.getOrNull()
-        notice = if (imported != null) "已导入：${imported.name}" else "导入失败：不是可识别的角色卡"
+        notice = if (imported != null) {
+            context.getString(R.string.character_imported, imported.name)
+        } else {
+            context.getString(R.string.character_import_failed)
+        }
         reload()
     }
 
@@ -135,9 +139,9 @@ internal fun CharacterListScreen(
                                         activeId = if (activeId == card.id) "" else card.id
                                         Prefs.putString(Prefs.Keys.ACTIVE_CHARACTER_CARD, activeId)
                                         notice = if (activeId.isBlank()) {
-                                            "已停用角色"
+                                            context.getString(R.string.character_deactivated)
                                         } else {
-                                            "当前角色：${card.name}"
+                                            context.getString(R.string.character_active_now, card.name)
                                         }
                                     }
                                     .padding(14.dp),
@@ -180,11 +184,15 @@ internal fun CharacterListScreen(
                                             io.github.mangi.eta.agent.character.CharacterCardCodec.encode(card),
                                         )
                                     }.isSuccess
-                                    notice = if (ok) "已导出：" + target.absolutePath else "导出失败"
+                                    notice = if (ok) {
+                                        context.getString(R.string.character_exported, target.absolutePath)
+                                    } else {
+                                        context.getString(R.string.character_export_failed)
+                                    }
                                 }) {
                                     Icon(
                                         imageVector = Icons.Rounded.FileDownload,
-                                        contentDescription = "导出为 JSON",
+                                        contentDescription = stringResource(R.string.character_export_action),
                                     )
                                 }
                                 IconButton(onClick = {

@@ -8883,7 +8883,7 @@ internal class AgentAppState(
         scope.launch {
             val noticeId = "selfreview-" + runId
             withContext(Dispatchers.Main.immediate) {
-                upsertSelfReviewNotice(runId, noticeId, "[答复自查] B 正在审查这条答复的疑点与漏洞…", streaming = true)
+                upsertSelfReviewNotice(runId, noticeId, appContext.getString(R.string.self_review_busy), streaming = true)
             }
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
@@ -8916,7 +8916,7 @@ internal class AgentAppState(
                 upsertSelfReviewNotice(
                     runId,
                     noticeId,
-                    "B 已列出疑点（" + critique.length + " 字），A 正在整理终稿…",
+                    appContext.getString(R.string.self_review_points_ready, critique.length),
                     streaming = true,
                 )
             }
@@ -8948,9 +8948,9 @@ internal class AgentAppState(
                     upsertSelfReviewNotice(
                         runId,
                         "selfreview-" + runId,
-                        "[答复自查] 已完成（" + refined.length + " 字终稿）。当前不在该会话，"
-                            + "回到这个会话时会自动写回；若期间你编辑过这条答复，则保留你的版本。\n\n" +
-                            "② B 的审查意见（" + critique.length + " 字）\n" + critique.take(4000),
+                        appContext.getString(R.string.self_review_switched, refined.length) + "\n\n" +
+                            appContext.getString(R.string.self_review_critique_section, critique.length) + "\n" +
+                            critique.take(4000),
                         streaming = false,
                     )
                     return@withContext
@@ -8960,12 +8960,12 @@ internal class AgentAppState(
                 selfReviewInflight.remove(selectedId)
                 // 三段对照：原稿 → B 的审查意见 → 终稿，整块可折叠。
                 val reviewCard = buildString {
-                    append("[答复自查] 本条答复经过 B 审查与 A 二次整理\n\n")
-                    append("① A 的原稿（").append(firstAnswer.length).append(" 字）\n")
+                    append(appContext.getString(R.string.self_review_header)).append("\n\n")
+                    append(appContext.getString(R.string.self_review_draft_section, firstAnswer.length)).append("\n")
                     append(firstAnswer.take(3000)).append("\n\n")
-                    append("② B 的审查意见（").append(critique.length).append(" 字）\n")
+                    append(appContext.getString(R.string.self_review_critique_section, critique.length)).append("\n")
                     append(critique.take(4000)).append("\n\n")
-                    append("③ A 整理后的终稿（").append(refined.length).append(" 字）\n")
+                    append(appContext.getString(R.string.self_review_final_section, refined.length)).append("\n")
                     append(refined.take(4000))
                 }
                 upsertSelfReviewNotice(

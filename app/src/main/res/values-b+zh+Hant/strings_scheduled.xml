@@ -316,4 +316,22 @@
     <string name="character_empty_hint">還沒有角色卡，右上角「+」匯入 PNG 或 JSON</string>
     <string name="character_action_delete">刪除角色</string>
     <string name="data_backup_scheduled_tasks_notice">備份裡的定時任務會整體替換現有的任務清單（不是合併）。</string>
+    <string name="character_imported">已匯入：%1$s</string>
+    <string name="character_import_failed">匯入失敗：不是可辨識的角色卡</string>
+    <string name="character_deactivated">已停用角色</string>
+    <string name="character_active_now">當前角色：%1$s</string>
+    <string name="character_export_action">匯出為 JSON</string>
+    <string name="character_exported">已匯出：%1$s</string>
+    <string name="character_export_failed">匯出失敗</string>
+    <string name="scheduled_health_title">定時任務可能不準時</string>
+    <string name="scheduled_health_alarm">精確鬧鐘未授權：觸發可能延遲幾分鐘到幾十分鐘</string>
+    <string name="scheduled_health_alarm_action">去授權精確鬧鐘</string>
+    <string name="scheduled_search_hint">搜尋任務（名稱或提示詞）</string>
+    <string name="self_review_busy">[答覆自查] B 正在審查這條答覆的疑點與漏洞…</string>
+    <string name="self_review_points_ready">[答覆自查] B 已列出疑點（%1$d 字），A 正在整理終稿…</string>
+    <string name="self_review_header">[答覆自查] 本條答覆經過 B 審查與 A 二次整理</string>
+    <string name="self_review_draft_section">① A 的原稿（%1$d 字）</string>
+    <string name="self_review_critique_section">② B 的審查意見（%1$d 字）</string>
+    <string name="self_review_final_section">③ A 整理後的終稿（%1$d 字）</string>
+    <string name="self_review_switched">[答覆自查] 已完成（%1$d 字終稿）。當前不在該會話，回到這個會話時會自動寫回；若期間你編輯過這條答覆，則保留你的版本。</string>
 </resources>
