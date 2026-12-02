@@ -934,7 +934,10 @@ internal object Prefs {
      * 可用时回写远端，让仍在目标进程中组装请求的 Hook 入口拿到一致的初始配置。
      */
     private val agentPreferenceReconciler = AgentPreferenceReconciler(
-        Keys.LOCAL_AGENT_KEYS.associateWith(Keys.BOOLEAN_DEFAULTS::getValue),
+        // 只有布尔键才有默认值：LOCAL_AGENT_KEYS 里现在也包含字符串键（如审查模型 id），
+        // 直接 getValue 会在类初始化阶段抛 NoSuchElementException，表现为开屏闪退。
+        Keys.LOCAL_AGENT_KEYS.filter { it in Keys.BOOLEAN_DEFAULTS }
+            .associateWith(Keys.BOOLEAN_DEFAULTS::getValue),
     )
 
     fun reconcileAgentPreferences(service: XposedService?) {
