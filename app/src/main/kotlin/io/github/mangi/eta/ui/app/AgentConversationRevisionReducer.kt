@@ -99,7 +99,7 @@ internal object AgentConversationRevisionReducer {
             it is UserMessageUi && !it.isSteerSupplement()
         }
         // A summary/visible marker is not original history. Restore before calling this reducer.
-        val verifiedIndex = historyIndex ?: return null
+        val verifiedIndex = historyIndex ?: ownerFallbackIndex(state, userMessage) ?: return null
         val prefix = completePrefix(state.history, verifiedIndex) ?: return null
         return Boundary(
             userMessage = userMessage,
@@ -249,6 +249,17 @@ internal object AgentConversationRevisionReducer {
 
 
     /** Branch copies prefix message ids with the new conversation id. The run id stays after the last colon. */
+    /**
+     * 严格内容匹配失败时的兜底：用这条用户消息所属 run 的 turnId 在历史里定位。
+     *
+     * 现场（4396 条消息的会话）：目标消息 hits=1，但内容对齐失败，导致编辑/删除/分支全部
+     * 提示「无法定位」。turnId 唯一标识一轮，比逐字比对更稳；仍只取最后一个匹配，避免跨轮误配。
+     */
+    private fun ownerFallbackIndex(state: AgentChatUiState, userMessage: UserMessageUi): Int? {
+        val owner = ownerRunId(userMessage.id).takeIf { it.isNotBlank() } ?: return null
+        return state.history.indexOfLast { it.role == "user" && it.turnId == owner }.takeIf { it >= 0 }
+    }
+
     private fun ownerRunId(userMessageId: String): String =
         userMessageId.substringAfterLast(':').removePrefix("user-").substringBefore("-supplement-")
 
