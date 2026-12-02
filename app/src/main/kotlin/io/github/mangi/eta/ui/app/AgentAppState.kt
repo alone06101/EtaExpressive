@@ -8925,7 +8925,8 @@ internal class AgentAppState(
                 upsertSelfReviewNotice(
                     runId,
                     "selfreview-" + runId,
-                    "答复自查完成：已按审查意见整理终稿（" + refined.length + " 字）",
+                    "B 的审查意见（" + critique.length + " 字）· A 已据此整理终稿（" + refined.length + " 字）\n\n" +
+                        critique.take(6000),
                     streaming = false,
                 )
                 runPrompts.remove(runId)
@@ -9009,7 +9010,10 @@ internal class AgentAppState(
             if (index >= 0) {
                 messages.toMutableList().also { it[index] = notice }
             } else {
-                messages + notice
+                // 顺序逻辑：卡片必须紧跟被审查的那条答复，而不是挂在列表末尾。
+                val anchorIndex = AgentRunMessageProjector.resultTargetIndex(runId, messages)
+                val insertAt = ((anchorIndex ?: messages.lastIndex) + 1).coerceIn(0, messages.size)
+                messages.toMutableList().also { it.add(insertAt, notice) }
             }
         }
     }
