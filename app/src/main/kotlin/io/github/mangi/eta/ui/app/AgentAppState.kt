@@ -8844,7 +8844,9 @@ internal class AgentAppState(
             val critiqueResult = runSelfReviewTurn(
                 runTag = "critique",
                 prompt = buildCritiquePrompt(question, firstAnswer),
-                config = reviewer ?: author,
+                // 审查模型是新建的配置，assistantId 可能为空 → 运行时会报「助手不存在」。
+                // 统一继承作者那一轮的助手身份。
+                config = (reviewer ?: author).copy(assistantId = author.assistantId),
             )
             val critique = critiqueResult?.content?.takeIf { critiqueResult.ok && it.isNotBlank() }
             if (critique == null) {
