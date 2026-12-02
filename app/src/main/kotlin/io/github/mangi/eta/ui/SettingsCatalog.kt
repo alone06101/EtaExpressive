@@ -520,17 +520,6 @@ internal fun settingsCatalog(): List<SettingsEntry> {
         )
         add(
             SettingsEntry(
-                key = SettingsKeys.SELF_REVIEW,
-                title = stringResource(R.string.self_review_title),
-                summary = stringResource(R.string.self_review_summary),
-                keywords = "self review 自查 复审 审查 质疑 漏洞 补足 二次答复",
-                icon = Icons.Rounded.FactCheck,
-                group = groupModelFeatures,
-                destination = SettingsDestination.Toggle(SettingsKeys.SELF_REVIEW),
-            ),
-        )
-        add(
-            SettingsEntry(
                 key = SettingsKeys.SCHEDULED_TASKS,
                 title = stringResource(R.string.route_scheduled_tasks),
                 summary = stringResource(R.string.settings_scheduled_tasks_summary),

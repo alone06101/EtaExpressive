@@ -8821,7 +8821,7 @@ internal class AgentAppState(
         author: AgentModelClient.ModelConfig,
     ): AgentModelClient.ModelConfig? {
         val wanted = Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL, "").trim()
-        val provider = ProviderRepository.providers().firstOrNull { it.id == author.providerId } ?: return null
+        val provider = ProviderRepository.allProviders().firstOrNull { it.id == author.providerId } ?: return null
         val candidates = provider.models.filter { it.isEnabled && it.id != author.model }
         val chosenId = if (wanted.isNotEmpty() && provider.models.any { it.id == wanted }) {
             wanted

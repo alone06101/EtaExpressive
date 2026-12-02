@@ -90,6 +90,7 @@ import io.github.mangi.eta.data.repository.AppUpdateRepository
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.app.EnhancementSettingsHistory
+import io.github.mangi.eta.ui.adaptive.EtaSwitchRow
 import io.github.mangi.eta.ui.adaptive.EtaDialog
 import io.github.mangi.eta.ui.adaptive.EtaClickableRow
 import io.github.mangi.eta.ui.adaptive.EtaDialogActions
@@ -387,9 +388,9 @@ internal fun SettingsScreen(
                         checked = selfReviewOn,
                         onCheckedChange = { enabled ->
                             selfReviewOn = enabled
-                            agentPrefs.edit()
-                                .putBoolean(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED, enabled)
-                                .apply()
+                            agentPrefs?.edit()
+                                ?.putBoolean(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED, enabled)
+                                ?.apply()
                         },
                     )
                 }
