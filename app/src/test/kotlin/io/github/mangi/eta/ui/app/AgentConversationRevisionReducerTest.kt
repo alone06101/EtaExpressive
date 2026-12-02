@@ -413,6 +413,38 @@ class AgentConversationRevisionReducerTest {
         )
     }
 
+    /**
+     * 回归：前缀里出现「带 tool_calls 但没有对应 tool 结果」的悬空条目时，
+     * 修订定位不能整段失败——旧实现会因此让「无法定位」复现。
+     */
+    @Test
+    fun danglingToolCallsInPrefixAreDemotedInsteadOfBlockingRevision() {
+        val base = conversationState()
+        val state = base.copy(
+            history = listOf(
+                AgentModelClient.ConversationMessage("user", "第一问"),
+                AgentModelClient.ConversationMessage(
+                    role = "assistant",
+                    content = "要查一下",
+                    toolCallsJson = "[{\"id\":\"lost-call\"}]",
+                ),
+                AgentModelClient.ConversationMessage("user", "第二问"),
+                AgentModelClient.ConversationMessage("assistant", "第二答"),
+                AgentModelClient.ConversationMessage("user", "第三问"),
+                AgentModelClient.ConversationMessage("assistant", "第三答"),
+            ),
+        )
+
+        val revised = AgentConversationRevisionReducer.deleteFromTurn(state, "assistant-2")
+        assertNotNull(revised)
+        val prefix = revised!!.history
+        // 悬空 tool_calls 必须被降级为空，否则下一轮模型会等一个永远不会来的工具结果。
+        assertTrue(
+            prefix.none { it.role == "assistant" && it.toolCallsJson.isNotBlank() && it.toolCallsJson != "[]" },
+            "prefix 里仍有悬空 tool_calls: " + prefix.map { it.toolCallsJson },
+        )
+    }
+
     private fun conversationState(): AgentChatUiState = AgentChatUiState(
         messages = listOf(
             UserMessageUi(id = "user-1", content = "第一问"),
