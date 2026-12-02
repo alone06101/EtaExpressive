@@ -8824,6 +8824,9 @@ internal class AgentAppState(
     private val pendingSelfReviewApply =
         java.util.concurrent.ConcurrentHashMap<String, Triple<String, String, String>>()
 
+    /** 排队时间：超过 30 分钟未回该会话就丢弃，避免长期驻留。 */
+    private val pendingSelfReviewAt = java.util.concurrent.ConcurrentHashMap<String, Long>()
+
     /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
     private fun selfReviewDiag(message: String) {
         runCatching {
@@ -8866,6 +8869,12 @@ internal class AgentAppState(
             selfReviewDiag("skip no conversation run=$runId")
             return
         }
+        val inflightSince = selfReviewInflight[selectedId]
+        if (inflightSince != null && System.currentTimeMillis() - inflightSince < 5 * 60 * 1000L) {
+            selfReviewDiag("skip concurrent run=$runId conv=$selectedId")
+            return
+        }
+        selfReviewInflight[selectedId] = System.currentTimeMillis()
         selfReviewDiag("start run=$runId conv=$selectedId model=${Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL).ifBlank { "random" }}")
 
         scope.launch {
@@ -8926,11 +8935,13 @@ internal class AgentAppState(
             withContext(Dispatchers.Main.immediate) {
                 if (selectedConversationId != selectedId) {
                     selfReviewDiag("skip apply conversation switched run=$runId")
+                    selfReviewInflight.remove(selectedId)
                     runPrompts.remove(runId)
                     // 会话已经切走：终稿不回写（避免污染当前会话），但卡片必须收尾，
                     // 否则它会在原会话里永远停在「正在审查」。
                     // 排队等主人回到该会话再写回；这里只收尾卡片，不动其它会话的数据。
                     pendingSelfReviewApply[selectedId] = Triple(runId, firstAnswer, refined)
+                    pendingSelfReviewAt[selectedId] = System.currentTimeMillis()
                     upsertSelfReviewNotice(
                         runId,
                         "selfreview-" + runId,
@@ -8943,6 +8954,7 @@ internal class AgentAppState(
                 }
                 replaceAssistantContentForRun(runId, refined)
                 selfReviewDiag("applied run=$runId")
+                selfReviewInflight.remove(selectedId)
                 // 三段对照：原稿 → B 的审查意见 → 终稿，整块可折叠。
                 val reviewCard = buildString {
                     append("[答复自查] 本条答复经过 B 审查与 A 二次整理\n\n")
@@ -9033,6 +9045,12 @@ internal class AgentAppState(
      * 主人期间编辑过就保留主人的版本。
      */
     private fun applyPendingSelfReview(conversationId: String) {
+        val queuedAt = pendingSelfReviewAt.remove(conversationId)
+        if (queuedAt != null && System.currentTimeMillis() - queuedAt > 30 * 60 * 1000L) {
+            pendingSelfReviewApply.remove(conversationId)
+            selfReviewDiag("pending expired conv=" + conversationId)
+            return
+        }
         val pending = pendingSelfReviewApply.remove(conversationId) ?: return
         val (runId, expected, refined) = pending
         var applied = false

@@ -719,14 +719,20 @@ internal object AgentConversationStore {
                 renderMarkdown = false,
             )
 
-            is ThinkingMessageUi -> ConversationMessageEntity(
-                id = id,
-                conversationId = conversationId,
-                sortIndex = sortIndex,
-                type = TYPE_THINKING,
-                content = content,
-                elapsedSeconds = elapsedSeconds,
-            )
+            is ThinkingMessageUi -> if (id.startsWith("selfreview-")) {
+                // 答复自查卡片只是当前会话的临时视图：原稿+意见+终稿最多上万字，
+                // 落库会让会话数据库每轮膨胀，所以只留在内存。
+                null
+            } else {
+                ConversationMessageEntity(
+                    id = id,
+                    conversationId = conversationId,
+                    sortIndex = sortIndex,
+                    type = TYPE_THINKING,
+                    content = content,
+                    elapsedSeconds = elapsedSeconds,
+                )
+            }
 
             is AgentQuestionMessageUi -> ConversationMessageEntity(
                 id = id, conversationId = conversationId, sortIndex = sortIndex,
