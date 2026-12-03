@@ -15,9 +15,6 @@ import org.intellij.markdown.parser.MarkdownParser
 internal object TexMathDelimiters {
     fun normalize(source: String): String {
         if ("\\(" !in source && "\\[" !in source) return source
-        // 先处理「独占一行的块公式」：独立行扫描，不依赖主状态机的 lineStart，
-        // 围栏块跳转后也不会漏掉紧随其后的 \[ ... \]。替换等长，偏移不变。
-        rewriteBlockMath(source)?.let { return normalize(it) }
         // 代码边界交给同一套 CommonMark/GFM AST 判定，覆盖列表、引用与缩进代码，避免手写容器规则漏判。
         val literalRanges = literalRanges(source)
         val codeRanges = literalRanges.blocks
@@ -183,60 +180,6 @@ internal object TexMathDelimiters {
         var end = start
         while (end < length && this[end] == char) end += 1
         return end - start
-    }
-
-    /**
-     * 把「独占一行的块公式」等长替换为 $$ 形式，返回 null 表示没有可替换项。
-     *
-     * 只认行首（可带缩进）的 `\[`；同一行内闭合与跨行独占收尾都支持；fenced（``` / ~~~）内部跳过。
-     * 与主状态机解耦，围栏块跳转后行首判定漂移也不会漏掉紧随其后的公式。
-     */
-    private fun rewriteBlockMath(source: String): String? {
-        val out = StringBuilder(source)
-        var changed = false
-        var inFence = false
-        var lineStart = 0
-        while (lineStart < source.length) {
-            val lineEnd = source.indexOf('\n', lineStart).let { if (it < 0) source.length else it }
-            val raw = source.substring(lineStart, lineEnd)
-            val lead = raw.length - raw.trimStart().length
-            val trimmed = raw.trim()
-            if (trimmed.startsWith("```") || trimmed.startsWith("~~~")) {
-                inFence = !inFence
-                lineStart = lineEnd + 1
-                continue
-            }
-            if (!inFence && trimmed.startsWith("\\[")) {
-                val openAt = lineStart + lead
-                val bodyEnd = lineStart + raw.trimEnd().length
-                if (trimmed.length >= 4 && trimmed.endsWith("\\]")) {
-                    out.replace(openAt, openAt + 2, "\$\$")
-                    out.replace(bodyEnd - 2, bodyEnd, "\$\$")
-                    changed = true
-                    lineStart = lineEnd + 1
-                    continue
-                }
-                var found = false
-                var cursor = lineEnd + 1
-                while (cursor < source.length) {
-                    val end = source.indexOf('\n', cursor).let { if (it < 0) source.length else it }
-                    val body = source.substring(cursor, end)
-                    if (body.trim() == "\\]") {
-                        val bodyLead = body.length - body.trimStart().length
-                        out.replace(openAt, openAt + 2, "\$\$")
-                        out.replace(cursor + bodyLead, cursor + bodyLead + 2, "\$\$")
-                        changed = true
-                        found = true
-                        lineStart = end + 1
-                        break
-                    }
-                    cursor = end + 1
-                }
-                if (found) continue
-            }
-            lineStart = lineEnd + 1
-        }
-        return if (changed) out.toString() else null
     }
 
     private fun String.isLineStart(lineStart: Int, index: Int): Boolean =
