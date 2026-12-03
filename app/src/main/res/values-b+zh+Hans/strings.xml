@@ -2263,7 +2263,6 @@
   <string name="archive_blocked_by_manual_compress">上下文压缩还没完成，稍后再导入</string>
   <string name="archive_blocked_by_model_switch">模型正在切换，稍等一秒再导入</string>
   <string name="archive_blocked_by_recovery">正在恢复上次运行，等它结束后再导入</string>
-  <string name="mcp_refreshed_truncated">已刷新 %1$d 个工具（%2$s，可能不全）</string>
   <string name="mcp_truncation_tool_count">超过工具数上限</string>
   <string name="mcp_truncation_page_limit">超过分页上限</string>
   <string name="mcp_truncation_catalog_bytes">超过目录体积上限</string>
