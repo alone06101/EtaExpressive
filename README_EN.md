@@ -263,3 +263,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Thinking blocks removed from the chat view** (no switch needed; model context and history unchanged); the hide-thinking setting is gone.
 - **Scheduled list pagination** (20 per page with load-more) and **review card shown only when finished** (no in-progress banner; the 3-part comparison card is unchanged).
 - **Thinking blocks hidden by default**: the chat no longer shows reasoning blocks; the "Hide thinking blocks" switch defaults to on and can be turned off to inspect reasoning (display only).
+- **Release version fixed**: .117/.118 shipped without bumping versionName, so releases kept reusing .116; corrected in .119.
