@@ -265,6 +265,13 @@ internal object AgentConversationRevisionReducer {
                 val results = mutableListOf<String>()
                 while (next < end && history[next].role == "tool") results += history[next++].toolCallId
                 val declared = ids?.filter { it.isNotBlank() }.orEmpty()
+                if (declared.isEmpty()) {
+                    // 空声明（toolCallsJson="[]"）不算悬空：原样保留，避免连带吞掉紧随其后的 tool 结果。
+                    out += message
+                    for (i in index + 1 until next) out += history[i]
+                    index = next
+                    continue
+                }
                 val paired = declared.isNotEmpty() &&
                     declared.size == declared.distinct().size &&
                     results.size == declared.size &&
