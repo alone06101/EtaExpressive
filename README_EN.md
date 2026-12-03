@@ -252,3 +252,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Localized strings**: self-review cards, character cards and scheduled-task health prompts now use three-locale resources instead of hardcoded Chinese.
 - **Fixed**: the health banner now reuses the upstream scheduled_health_* keys (the previous build referenced missing base keys).
 - **Structured review**: B now answers in four fixed sections (gaps / flaws / additions / advice) and the card shows which model reviewed the answer.
+- **Fixed stuck review cards**: cancelling now finalizes the card, and stale "reviewing…" cards are closed when the conversation is opened.

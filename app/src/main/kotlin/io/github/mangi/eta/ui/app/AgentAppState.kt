@@ -3663,6 +3663,7 @@ internal class AgentAppState(
         if (conversationId in conversationDeletedAt) return
         if (state.conversationContentLoaded) {
             applySelectedConversation(conversationId, state)
+            reconcileSelfReviewNotices(conversationId)
             applyPendingSelfReview(conversationId)
             onSelected()
             return
@@ -4663,8 +4664,17 @@ internal class AgentAppState(
         // 兜底：上一轮若没走到终态收口（异常 / 重连路径），发下一轮前先把待生效选择落地，
         // 否则下面的发送期校验会拿旧绑定判定模型可用性。
         // 继续提问就等于不需要这条答复的二次整理：立刻中止，避免两套审查并行。
-        selfReviewJobs.remove(conversationId)?.cancel()
+        val pendingReview = selfReviewJobs.remove(conversationId)
+        pendingReview?.second?.cancel()
         selfReviewInflight.remove(conversationId)
+        pendingReview?.first?.let { reviewRunId ->
+            upsertSelfReviewNotice(
+                reviewRunId,
+                "selfreview-" + reviewRunId,
+                "答复自查已中止：你继续提问了，这条答复保持原样。",
+                streaming = false,
+            )
+        }
         commitPendingSelection(conversationId)
         if (conversationId != selectedConversationId || rejectSendIfModelUnavailable()) return
         if (rejectSendIfCompressing()) return
@@ -8834,7 +8844,8 @@ internal class AgentAppState(
     private val selfReviewInflight = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     /** 会话 → 正在跑的审查协程；发送新消息时直接取消。 */
-    private val selfReviewJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+    private val selfReviewJobs =
+        java.util.concurrent.ConcurrentHashMap<String, Pair<String, kotlinx.coroutines.Job>>()
 
     /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
     private fun selfReviewDiag(message: String) {
@@ -8984,9 +8995,9 @@ internal class AgentAppState(
                 runPrompts.remove(runId)
             }
         }
-        selfReviewJobs[selectedId] = reviewJob
+        selfReviewJobs[selectedId] = runId to reviewJob
         reviewJob.invokeOnCompletion {
-            selfReviewJobs.remove(selectedId, reviewJob)
+            selfReviewJobs.remove(selectedId, runId to reviewJob)
             selfReviewInflight.remove(selectedId)
         }
     }
@@ -9061,6 +9072,33 @@ internal class AgentAppState(
      * 回到会话时写回排队中的终稿。乐观校验：只有答复内容仍是当初那一版才替换，
      * 主人期间编辑过就保留主人的版本。
      */
+    /**
+     * 历史残留清理：进会话时把仍标着「进行中」的自审卡片收尾。
+     * 这些块来自旧版本（取消/崩溃时没来得及收尾），留着会一直显示「正在审查」。
+     */
+    private fun reconcileSelfReviewNotices(conversationId: String) {
+        val state = conversationsById[conversationId] ?: return
+        val stale = state.messages.filterIsInstance<ThinkingMessageUi>()
+            .filter { it.id.startsWith("selfreview-") && it.isStreaming }
+        if (stale.isEmpty()) return
+        val staleIds = stale.map { it.id }.toSet()
+        conversationsById = conversationsById + (
+            conversationId to state.copy(
+                messages = state.messages.map { message ->
+                    if (message is ThinkingMessageUi && message.id in staleIds) {
+                        message.copy(
+                            content = "答复自查中断（应用重启或上一轮被中止），这条答复保持原样。",
+                            isStreaming = false,
+                        )
+                    } else {
+                        message
+                    }
+                },
+            )
+            )
+        persistConversations()
+    }
+
     private fun applyPendingSelfReview(conversationId: String) {
         val queuedAt = pendingSelfReviewAt.remove(conversationId)
         if (queuedAt != null && System.currentTimeMillis() - queuedAt > 30 * 60 * 1000L) {
