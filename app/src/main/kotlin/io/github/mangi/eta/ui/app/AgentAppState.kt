@@ -4662,6 +4662,9 @@ internal class AgentAppState(
     ) {
         // 兜底：上一轮若没走到终态收口（异常 / 重连路径），发下一轮前先把待生效选择落地，
         // 否则下面的发送期校验会拿旧绑定判定模型可用性。
+        // 继续提问就等于不需要这条答复的二次整理：立刻中止，避免两套审查并行。
+        selfReviewJobs.remove(conversationId)?.cancel()
+        selfReviewInflight.remove(conversationId)
         commitPendingSelection(conversationId)
         if (conversationId != selectedConversationId || rejectSendIfModelUnavailable()) return
         if (rejectSendIfCompressing()) return
@@ -8830,6 +8833,9 @@ internal class AgentAppState(
     /** 会话 → 占位时间。异常路径没释放时，超过 5 分钟自动视为过期，不会永久跳过自审。 */
     private val selfReviewInflight = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
+    /** 会话 → 正在跑的审查协程；发送新消息时直接取消。 */
+    private val selfReviewJobs = java.util.concurrent.ConcurrentHashMap<String, kotlinx.coroutines.Job>()
+
     /** 自审链路诊断：每一步的返回点都留痕，避免「开关开了但没反应」。 */
     private fun selfReviewDiag(message: String) {
         runCatching {
@@ -8880,7 +8886,7 @@ internal class AgentAppState(
         selfReviewInflight[selectedId] = System.currentTimeMillis()
         selfReviewDiag("start run=$runId conv=$selectedId model=${Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL).ifBlank { "random" }}")
 
-        scope.launch {
+        val reviewJob = scope.launch {
             val noticeId = "selfreview-" + runId
             withContext(Dispatchers.Main.immediate) {
                 upsertSelfReviewNotice(runId, noticeId, appContext.getString(R.string.self_review_busy), streaming = true)
@@ -8977,6 +8983,11 @@ internal class AgentAppState(
                 )
                 runPrompts.remove(runId)
             }
+        }
+        selfReviewJobs[selectedId] = reviewJob
+        reviewJob.invokeOnCompletion {
+            selfReviewJobs.remove(selectedId, reviewJob)
+            selfReviewInflight.remove(selectedId)
         }
     }
 
