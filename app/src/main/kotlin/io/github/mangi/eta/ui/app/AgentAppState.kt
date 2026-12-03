@@ -4666,6 +4666,11 @@ internal class AgentAppState(
         // 继续提问就等于不需要这条答复的二次整理：立刻中止，避免两套审查并行。
         val pendingReview = selfReviewJobs.remove(conversationId)
         pendingReview?.second?.cancel()
+        pendingReview?.let { (cancelledRun, _) ->
+            // 取消也要留痕，否则日志里会出现「start 没有结局」的黑洞。
+            selfReviewDiag("cancelled by new message run=" + cancelledRun)
+            runPrompts.remove(cancelledRun)
+        }
         selfReviewInflight.remove(conversationId)
         pendingReview?.first?.let { reviewRunId ->
             upsertSelfReviewNotice(

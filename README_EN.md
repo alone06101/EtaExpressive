@@ -258,3 +258,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Fixed stuck "thinking" blocks**: in-progress thinking rows are finalized whenever no run is active, not only on run-id mismatch.
 - **Hide thinking blocks**: a switch removes reasoning blocks from the chat (display only; model context unchanged).
 - **Character card tests**: cover v2 JSON with nested data, PNG chara chunk parsing and keyword-gated lorebook injection.
+- **Self-review log completed**: cancellations triggered by a new message are logged, so every start has an ending.
