@@ -9094,7 +9094,7 @@ internal class AgentAppState(
     private fun reconcileSelfReviewNotices(conversationId: String) {
         val state = conversationsById[conversationId] ?: return
         val activeRun = homeState.activeRunId
-        val running = homeState.isStreaming || homeState.isCompactingContext
+        val running = state.isStreaming || state.isCompressingContext
         val stale = state.messages.filterIsInstance<ThinkingMessageUi>().filter { message ->
             if (!message.isStreaming) return@filter false
             // 自审卡片：一律收尾。
