@@ -458,7 +458,7 @@ class StreamDiagnosticModifierTest {
                     }
                 }
             }
-            compose.runOnIdle { assertEquals(null, identity); logging.value = true }
+            compose.runOnIdle { assertEquals(null, identity); StreamDiagnosticControl.update("0"); logging.value = true }
             compose.waitForIdle()
             var firstSerial = 0L
             var frozen: Any? = null
