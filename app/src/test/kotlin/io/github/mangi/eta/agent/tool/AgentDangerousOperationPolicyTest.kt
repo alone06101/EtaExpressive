@@ -269,7 +269,7 @@ class AgentDangerousOperationPolicyTest {
         // 低风险与纯读调用在只读档照常执行。
         assertNull(
             AgentDangerousOperationPolicy.decision(
-                "read_file", """{"path":"/sdcard/a"}""", mode = AgentToolReviewMode.READONLY,
+                "observe_screen", "{}", mode = AgentToolReviewMode.READONLY,
             ),
         )
     }
@@ -350,7 +350,7 @@ class AgentDangerousOperationPolicyTest {
         var invoked = false
         assertNull(
             AgentDangerousOperationPolicy.decision(
-                "read_file", """{"path":"/sdcard/a"}""", mode = AgentToolReviewMode.SMART,
+                "observe_screen", "{}", mode = AgentToolReviewMode.SMART,
                 review = { _, _, _ ->
                     invoked = true
                     AgentToolReviewVerdict.Deny("should not be called", "llm", 1)
