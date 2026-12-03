@@ -164,17 +164,20 @@ class StreamPerformanceDiagnosticsTest {
     }
 
     @Test fun globalOffDoesNotToggleFileLoggingAndOnlyChangesOnSwitch() {
+        // 缺省视为关闭：只有显式写 "0" 才开启诊断。
         StreamDiagnosticControl.update(null)
+        assertFalse(StreamDiagnosticControl.allowed)
         val before = StreamDiagnosticControl.changes.intValue
         StreamDiagnosticControl.update("0")
-        assertEquals(before, StreamDiagnosticControl.changes.intValue)
+        assertTrue(StreamDiagnosticControl.allowed)
+        assertEquals(before + 1, StreamDiagnosticControl.changes.intValue)
+        StreamDiagnosticControl.update("0")
+        assertEquals(before + 1, StreamDiagnosticControl.changes.intValue)
         StreamDiagnosticControl.update("1")
         assertFalse(StreamDiagnosticControl.allowed)
-        assertEquals(before + 1, StreamDiagnosticControl.changes.intValue)
+        assertEquals(before + 2, StreamDiagnosticControl.changes.intValue)
         StreamDiagnosticControl.update("1")
-        assertEquals(before + 1, StreamDiagnosticControl.changes.intValue)
-        StreamDiagnosticControl.update(null)
-        assertTrue(StreamDiagnosticControl.allowed)
+        assertEquals(before + 2, StreamDiagnosticControl.changes.intValue)
     }
 
     @Test fun noteBudgetIsReservedBeforeLazyDetailAndResetsOnlyWithNewSession() {

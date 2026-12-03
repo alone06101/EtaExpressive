@@ -41,6 +41,8 @@ internal object TexMathDelimiters {
                 index += 1
                 continue
             }
+            // 代码区间跳转后 index 可能正好落在末尾：此处先退出，避免 source[index] 越界。
+            if (index >= source.length) break
             val char = source[index]
             // 先消费换行，保证围栏分支跳到行尾时游标一定前进。
             if (char == '\n') {

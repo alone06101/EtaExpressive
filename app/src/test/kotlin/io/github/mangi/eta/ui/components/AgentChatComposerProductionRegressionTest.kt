@@ -65,7 +65,7 @@ class AgentChatComposerProductionRegressionTest {
             .apply { isAccessible = true }.get(null) as AtomicBoolean
         oldLoggerEnabled = loggerEnabled.getAndSet(true)
         oldDiagnosticAllowed = StreamDiagnosticControl.allowed
-        StreamDiagnosticControl.update(null)
+        StreamDiagnosticControl.update("0")
         StreamPerformanceDiagnostics.publishSession(session)
     }
 

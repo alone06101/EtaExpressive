@@ -501,8 +501,11 @@ class StreamDiagnosticModifierTest {
         val loggerEnabled = loggerField.get(null) as AtomicBoolean
         val previousActive = activeField.get(null)
         val previousEnabled = loggerEnabled.get()
+        // 诊断默认关闭后，用例必须显式开启（"0" 表示开），结束后恢复原状。
+        val previousAllowed = StreamDiagnosticControl.allowed
         val session = StreamPerformanceDiagnostics.Session()
         loggerEnabled.set(true)
+        StreamDiagnosticControl.update("0")
         activeField.set(null, session)
         try {
             assertTrue(StreamPerformanceDiagnostics.enabled)
@@ -510,6 +513,7 @@ class StreamDiagnosticModifierTest {
         } finally {
             activeField.set(null, previousActive)
             loggerEnabled.set(previousEnabled)
+            StreamDiagnosticControl.update(if (previousAllowed) "0" else "1")
         }
     }
 }
