@@ -94,7 +94,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme as M3MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
-import io.github.mangi.eta.data.model.ReasoningEffort
+import androidx.compose.material.icons.rounded.SmartToy
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.Tune
 
 /** 搜索命中后回到主页，聚焦行高亮的持续时间。 */
 private const val SETTINGS_FOCUS_HIGHLIGHT_MS = 1600L

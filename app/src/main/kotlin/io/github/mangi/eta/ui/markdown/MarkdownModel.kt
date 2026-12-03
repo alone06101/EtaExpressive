@@ -61,6 +61,8 @@ internal data class MarkdownCode(
     override val offset: Int,
     val language: String?,
     override val text: AnnotatedString,
+    /** 块级公式标记：解析层把独占一段的公式转成 isMath=true 的代码块，再交给公式渲染。 */
+    val isMath: Boolean = false,
 ) : MarkdownTextBlock
 
 /** 块级公式；原生排版失败时由界面回退显示 [rawSource]。 */

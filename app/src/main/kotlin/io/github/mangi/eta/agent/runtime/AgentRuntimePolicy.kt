@@ -119,7 +119,6 @@ internal object AgentRuntimePolicy {
         // 现在：对话显式选择的档位优先，全局开关只决定 DEFAULT 的落地值。
         val effectiveEffort = when {
             forceThinkingOff -> ReasoningEffort.OFF
-            permissions.thinking -> requestedEffort
             requestedEffort == ReasoningEffort.DEFAULT -> ReasoningEffort.OFF
             else -> requestedEffort
         }

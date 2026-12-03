@@ -40,7 +40,6 @@ import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.compose.NavigationBackHandler
 import androidx.navigationevent.compose.rememberNavigationEventState
 import io.github.mangi.eta.R
-import io.github.mangi.eta.agent.mcp.McpDiscoveryTruncation
 import io.github.mangi.eta.agent.mcp.McpServerManager
 import io.github.mangi.eta.data.model.McpAuthorizationType
 import io.github.mangi.eta.data.model.McpDiscoveryTruncation

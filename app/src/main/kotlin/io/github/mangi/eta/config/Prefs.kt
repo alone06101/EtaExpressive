@@ -675,19 +675,6 @@ internal object Prefs {
     private fun toolProfileKey(providerId: String, modelId: String): String =
         providerId + "|" + modelId
 
-    fun defaultReasoningEffort(
-        preferences: SharedPreferences? = localAgent ?: remote,
-    ): io.github.mangi.eta.data.model.ReasoningEffort {
-        val raw = runCatching {
-            preferences?.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, null)
-        }.getOrNull()
-        val parsed = io.github.mangi.eta.data.model.ReasoningEffort.fromWireValue(raw)
-        return if (parsed != null && parsed != io.github.mangi.eta.data.model.ReasoningEffort.OFF) {
-            parsed
-        } else {
-            io.github.mangi.eta.data.model.ReasoningEffort.DEFAULT
-        }
-    }
 
     fun powerAssistantTarget(): PowerAssistantTarget = powerAssistantTarget(remote)
 
