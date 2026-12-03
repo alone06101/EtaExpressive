@@ -27,11 +27,13 @@ internal object StreamDiagnosticControl {
         updateAsyncOutput(runCatching { Settings.Global.getString(resolver, ASYNC_OUTPUT_KEY) }.getOrNull())
     }
     internal fun update(value: String?) {
-        val next = value == null || value == "0"
+        // 默认关：未显式写 0 就不装 tracer。开着时每帧 record() 都要过 @Synchronized，
+        // 流式追底会被这一层锁放大成掉帧（真机 StreamDiag 异常帧 top=list.measure/follow.scroll）。
+        val next = value == "0"
         if (next != allowed) { allowed = next; changes.intValue++ }
     }
     internal fun updateAsyncOutput(value: String?) {
-        val next = value != "0"
+        val next = value == "1"
         if (next != asyncOutputEnabled) { asyncOutputEnabled = next; changes.intValue++ }
     }
 }
