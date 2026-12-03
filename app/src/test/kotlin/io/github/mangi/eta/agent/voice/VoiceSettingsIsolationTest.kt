@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.voice
 import android.app.Application
 import android.content.Context
 import io.github.mangi.eta.agent.voice.doubao.DoubaoAsrProtocol
+import io.github.mangi.eta.agent.voice.doubao.DoubaoSecretStore
 import io.github.mangi.eta.agent.voice.doubao.DoubaoVoiceConfig
 import io.github.mangi.eta.agent.voice.tts.ReadAloudVoiceHistory
 import io.github.mangi.eta.agent.voice.tts.SpeechPlaybackProfile
@@ -21,6 +22,8 @@ class VoiceSettingsIsolationTest {
     private val context get() = RuntimeEnvironment.getApplication()
 
     @Before fun reset() {
+        // Robolectric 无 AndroidKeyStore：显式放行明文回退，否则凭据保存被拒。
+        DoubaoSecretStore.allowPlaintextFallbackForTests = true
         Prefs.initLocal(context)
         for (profile in SpeechPlaybackProfile.entries) {
             listOf(profile.modeKey, profile.providerKey, profile.modelKey, profile.voiceKey)

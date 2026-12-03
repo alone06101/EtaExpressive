@@ -95,7 +95,13 @@ internal object CharacterCardCodec {
             putAll(root)
             putAll(data)
         }
-        return kotlinx.serialization.json.JsonObject(merged)
+        // SillyTavern/酒馆 v2 卡片没有 id 字段：缺失时用 name 兜底，避免整卡解析失败。
+        val withId = if (merged.containsKey("id")) merged else merged + (
+            "id" to kotlinx.serialization.json.JsonPrimitive(
+                (merged["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "card",
+            )
+            )
+        return kotlinx.serialization.json.JsonObject(withId)
     }
 
     private fun readInt(bytes: ByteArray, offset: Int): Int =
