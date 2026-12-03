@@ -309,7 +309,10 @@ internal object AgentConversationRevisionReducer {
      */
     private fun ownerFallbackIndex(state: AgentChatUiState, userMessage: UserMessageUi): Int? {
         val owner = ownerRunId(userMessage.id).takeIf { it.isNotBlank() } ?: return null
-        return state.history.indexOfLast { it.role == "user" && it.turnId == owner }.takeIf { it >= 0 }
+        // 唯一性门槛：同一 turnId 在历史里出现多次时说明有重复/交叉锚点，
+        // 取哪一条都可能是别人的轮次，一律拒绝（上游身份契约的 fail-closed 要求）。
+        val hits = state.history.indices.filter { state.history[it].role == "user" && state.history[it].turnId == owner }
+        return if (hits.size == 1) hits.single() else null
     }
 
     /**
@@ -319,15 +322,24 @@ internal object AgentConversationRevisionReducer {
      * 比 turnId 或文本比对稳定得多；仍然跳过 steer 补充，避免把追加当成原问题。
      */
     private fun trailingUserFallbackIndex(state: AgentChatUiState, userIndex: Int): Int? {
+        // 序数对齐只在「界面用户消息与历史用户消息一一对应」时才成立。
+        // 压缩、摘要替换、追加补充都会打破这个等式，此时按末尾数第 k 条会落到别人的轮次上。
+        val uiUsers = state.messages.count { it is UserMessageUi && !it.isSteerSupplement() }
+        val historyUsers = state.history.indices.filter { state.history[it].role == "user" }
+        if (uiUsers == 0 || uiUsers != historyUsers.size) return null
         var rank = 0
         for (index in userIndex..state.messages.lastIndex) {
             val message = state.messages[index]
             if (message is UserMessageUi && !message.isSteerSupplement()) rank++
         }
-        if (rank <= 0) return null
-        val historyUsers = state.history.indices.filter { state.history[it].role == "user" }
-        if (historyUsers.size < rank) return null
-        return historyUsers[historyUsers.size - rank]
+        if (rank <= 0 || historyUsers.size < rank) return null
+        val candidate = historyUsers[historyUsers.size - rank]
+        // 兜底命中后仍要过 turnId 一致性：两边都有 run 标识且不一致，说明这是同文本的另一轮。
+        val member = state.messages[userIndex] as? UserMessageUi ?: return null
+        val owner = ownerRunId(member.id)
+        val historyTurn = state.history[candidate].turnId
+        if (owner.isNotBlank() && historyTurn.isNotBlank() && historyTurn != owner) return null
+        return candidate
     }
 
     private fun ownerRunId(userMessageId: String): String =
