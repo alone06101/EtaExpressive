@@ -403,6 +403,7 @@ internal object Prefs {
          * 会让「非本地 Agent 键」的遍历（增强页历史快照）继续当成在用开关处理。
          */
         val BOOLEAN_DEFAULTS: Map<String, Boolean> = mapOf(
+            HIDE_THINKING_BLOCKS to false,
             POWER_KEY_TAKEOVER to false,
             ASSISTANT_AUTO_CONFIG to false,
             HOTWORD_SELF_HEAL to false,
@@ -505,7 +506,6 @@ internal object Prefs {
 
     /** 读取 Agent 本地 Int 配置。 */
     fun getInt(key: String, default: Int): Int {
-            HIDE_THINKING_BLOCKS to false,
         return localAgent?.getInt(key, default) ?: default
     }
 
