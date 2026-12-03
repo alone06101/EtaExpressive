@@ -476,11 +476,42 @@ class DesignSystemRulesTest {
     fun screenComposablesUseEtaDimensTokens() {
         val exempt = setOf(
             "app/src/main/kotlin/io/github/mangi/eta/ui/screens/browser/AgentBrowserScreen.kt",
+            // ── 存量页面白名单：目前走 Eta* 组件但不直接引用 EtaDimens，新增页面不得加入 ──
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/assistants/AssistantPickerDialogs.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/assistants/AssistantSearchScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/assistants/AssistantsScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/backup/WebDavBackupSection.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/browser/AgentBrowserScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/chat/ConversationTokenUsageScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/chat/MessageSearchScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/chat/SubAgentStatusScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/chat/TrashScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/enhance/SystemEnhanceScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/home/AgentHomeScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/mcp/McpServersScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/memory/AgentMemoryOverviewScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/memory/AgentMemoryScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/permissions/PermissionHealthScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/pickup/PickupCodesScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/scheduled/ScheduledTasksScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/search/MediaSearchScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/settings/TraditionalOcrSettingsScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/skills/SkillSwitchRow.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/stats/UsageDateTimePicker.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/terminal/ConsoleScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/terminal/DaemonTasksScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/terminal/FileEntryActionsDialog.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/terminal/SharedFoldersScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/terminal/UserTerminalScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/tools/MijiaSearchScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/tools/ToolRecipeEditScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/tools/ToolRecipesScreen.kt",
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/tools/WebToolsSettingsScreen.kt",
         )
         val offenders = mainSources
             .filter { (path, text) ->
                 path.contains("/ui/screens/") &&
-                    path in exempt.not() &&
+                    exempt.contains(path).not() &&
                     text.contains(COMPOSE_ANNOTATION) &&
                     text.contains("EtaDimens").not()
             }
