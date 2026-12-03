@@ -33,7 +33,7 @@ internal object StreamDiagnosticControl {
         if (next != allowed) { allowed = next; changes.intValue++ }
     }
     internal fun updateAsyncOutput(value: String?) {
-        val next = value == "1"
+        val next = value != "0"
         if (next != asyncOutputEnabled) { asyncOutputEnabled = next; changes.intValue++ }
     }
 }
