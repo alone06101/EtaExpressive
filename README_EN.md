@@ -253,3 +253,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Fixed**: the health banner now reuses the upstream scheduled_health_* keys (the previous build referenced missing base keys).
 - **Structured review**: B now answers in four fixed sections (gaps / flaws / additions / advice) and the card shows which model reviewed the answer.
 - **Fixed stuck review cards**: cancelling now finalizes the card, and stale "reviewing…" cards are closed when the conversation is opened.
+- **Stale blocks finalized every turn**: stuck review cards and thinking blocks whose run is no longer active are closed at the end of each turn, not only when switching conversations.

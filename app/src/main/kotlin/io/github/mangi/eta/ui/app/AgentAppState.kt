@@ -8637,6 +8637,9 @@ internal class AgentAppState(
         }
         // 答复自查：首答已写回后，按设置决定是否再跑「B 挑问题 → A 整理」。
         if (result.ok && result.content.isNotBlank()) {
+            // 每轮结束都清一次历史残留：主人一直停在同一个会话时，
+            // 只在「切会话」时清理是清不到的。
+            selectedConversationId?.let { reconcileSelfReviewNotices(it) }
             maybeStartSelfReview(runId, result)
         }
         if (stoppedDuringRetry == null) {
@@ -9078,18 +9081,28 @@ internal class AgentAppState(
      */
     private fun reconcileSelfReviewNotices(conversationId: String) {
         val state = conversationsById[conversationId] ?: return
-        val stale = state.messages.filterIsInstance<ThinkingMessageUi>()
-            .filter { it.id.startsWith("selfreview-") && it.isStreaming }
+        val activeRun = homeState.activeRunId
+        val stale = state.messages.filterIsInstance<ThinkingMessageUi>().filter { message ->
+            if (!message.isStreaming) return@filter false
+            // 自审卡片：一律收尾；推理块：只有对应的 run 已经不在跑时才收尾。
+            if (message.id.startsWith("selfreview-")) return@filter true
+            val ownerRun = message.id.substringBefore("-thinking-")
+            ownerRun.isNotEmpty() && ownerRun != activeRun
+        }
         if (stale.isEmpty()) return
         val staleIds = stale.map { it.id }.toSet()
         conversationsById = conversationsById + (
             conversationId to state.copy(
                 messages = state.messages.map { message ->
                     if (message is ThinkingMessageUi && message.id in staleIds) {
-                        message.copy(
-                            content = "答复自查中断（应用重启或上一轮被中止），这条答复保持原样。",
-                            isStreaming = false,
-                        )
+                        if (message.id.startsWith("selfreview-")) {
+                            message.copy(
+                                content = "答复自查中断（应用重启或上一轮被中止），这条答复保持原样。",
+                                isStreaming = false,
+                            )
+                        } else {
+                            message.copy(isStreaming = false)
+                        }
                     } else {
                         message
                     }
