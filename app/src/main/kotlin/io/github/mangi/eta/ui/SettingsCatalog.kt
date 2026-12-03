@@ -73,6 +73,7 @@ internal object SettingsKeys {
     const val DIAGNOSTICS_EXPORT = "diagnostics_export"
     const val SELF_REVIEW_MODEL = "self_review_model"
     const val SELF_REVIEW_MODE = "self_review_mode"
+    const val HIDE_THINKING = "hide_thinking"
 
     // LLM 提供商
     const val MODEL_PROVIDER = "model_provider"

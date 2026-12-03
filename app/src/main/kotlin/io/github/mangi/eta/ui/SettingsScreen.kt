@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Code
@@ -525,6 +526,22 @@ internal fun SettingsScreen(
                             },
                         )
                     }
+                }
+
+                var hideThinking by remember {
+                    mutableStateOf(Prefs.isEnabled(Prefs.Keys.HIDE_THINKING_BLOCKS))
+                }
+                row(key = SettingsKeys.HIDE_THINKING) {
+                    EtaSwitchRow(
+                        title = "隐藏推理块",
+                        summary = "聊天里不再显示「推理」过程块（只影响显示，不影响模型上下文）",
+                        checked = hideThinking,
+                        leading = { PreferenceIcon(icon = Icons.Rounded.VisibilityOff) },
+                        onCheckedChange = { enabled ->
+                            hideThinking = enabled
+                            Prefs.putBoolean(Prefs.Keys.HIDE_THINKING_BLOCKS, enabled)
+                        },
+                    )
                 }
 
                 row(key = SettingsKeys.SELF_REVIEW) {

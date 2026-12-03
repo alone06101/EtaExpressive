@@ -53,7 +53,15 @@ internal fun AgentHomeScreen(
         AgentChatBody(
             collaborationConversationId = conversationKey,
             voiceController = voiceController,
-            messages = state.messages,
+            // 隐藏推理块：只在展示层过滤，模型上下文不受影响。
+            messages = if (io.github.mangi.eta.config.Prefs.isEnabled(
+                    io.github.mangi.eta.config.Prefs.Keys.HIDE_THINKING_BLOCKS,
+                )
+            ) {
+                state.messages.filterNot { it is io.github.mangi.eta.ui.model.ThinkingMessageUi }
+            } else {
+                state.messages
+            },
             // Editing re-derives the outbound prefix (a boundary walk over history); outside
             // edit mode this returns state.history directly. Memoise so a streaming
             // recomposition while editing does not repeat that walk every frame.

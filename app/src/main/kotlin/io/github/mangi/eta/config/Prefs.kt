@@ -266,6 +266,9 @@ internal object Prefs {
         /** 仅长答复模式的门槛（字符数）。 */
         const val SELF_REVIEW_LONG_THRESHOLD = 800
 
+        /** 隐藏消息流里的推理块（思考过程）。 */
+        const val HIDE_THINKING_BLOCKS = "hide_thinking_blocks"
+
         /**
          * [已退役] 危险操作逐次确认布尔开关：UI 已由 [AGENT_TOOL_REVIEW_MODE] 四档取代，
          * 新代码不再写它；键与默认值保留，供 [BOOLEAN_DEFAULTS] / [LOCAL_AGENT_KEYS]
@@ -502,6 +505,7 @@ internal object Prefs {
 
     /** 读取 Agent 本地 Int 配置。 */
     fun getInt(key: String, default: Int): Int {
+            HIDE_THINKING_BLOCKS to false,
         return localAgent?.getInt(key, default) ?: default
     }
 
