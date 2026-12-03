@@ -349,6 +349,72 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 destination = SettingsDestination.Inline,
             ),
         )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SELF_REVIEW_MODEL,
+                title = stringResource(R.string.self_review_model_title),
+                summary = null,
+                keywords = "self review 自审 自查 复审 复核 答复自查 审查 模型 审核",
+                icon = Icons.Rounded.SmartToy,
+                group = groupModelFeatures,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SELF_REVIEW_MODE,
+                title = "触发策略",
+                summary = null,
+                keywords = "self review 自审 触发 策略 每轮 长答复 手动 审查 时机",
+                icon = Icons.Rounded.Tune,
+                group = groupModelFeatures,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SELF_REVIEW,
+                title = stringResource(R.string.self_review_title),
+                summary = null,
+                keywords = "self review 自审 答复自查 复核 审查 质检 二次检查",
+                icon = Icons.Rounded.FactCheck,
+                group = groupModelFeatures,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.HIDE_THINKING,
+                title = "隐藏推理块",
+                summary = null,
+                keywords = "hide thinking 隐藏 推理块 思维链 reasoning 思考 过程",
+                icon = Icons.Rounded.VisibilityOff,
+                group = groupModelFeatures,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.DIAGNOSTICS_EXPORT,
+                title = "导出诊断包",
+                summary = null,
+                keywords = "diagnostics 诊断 导出 打包 日志 zip 排障 反馈 logs export",
+                icon = Icons.Rounded.BugReport,
+                group = groupContextExtensions,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.CHARACTER_LIST,
+                title = stringResource(R.string.character_list_title),
+                summary = null,
+                keywords = "character 角色 角色卡 人物 扮演 人格 会话角色 roleplay",
+                icon = Icons.Rounded.Face,
+                group = groupContextExtensions,
+                destination = SettingsDestination.Route(AppRoute.CharacterList),
+            ),
+        )
 
         // ── 扩展 ────────────────────────────────────────────────
         add(

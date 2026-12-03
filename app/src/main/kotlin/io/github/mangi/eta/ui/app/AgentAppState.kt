@@ -4923,7 +4923,7 @@ internal class AgentAppState(
                 if (stillCurrent()) {
                     if (failure is BranchArchiveCopyException) Toast.makeText(appContext,
                         appContext.getString(R.string.appst_branch_archive_copy_failed), Toast.LENGTH_LONG).show()
-                    else showRevisionHistoryUnavailableNotice("entry=launchConversationRevision")
+                    else showRevisionHistoryUnavailableNotice()
                 }
             } finally {
                 withContext(NonCancellable + Dispatchers.Main.immediate) { conversationRevisionBusy = false }
