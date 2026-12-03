@@ -285,6 +285,12 @@ internal fun SettingsScreen(
         mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED))
     }
     var selfReviewModelDialog by remember { mutableStateOf(false) }
+    var selfReviewModeDialog by remember { mutableStateOf(false) }
+    var selfReviewMode by remember {
+        mutableStateOf(
+            Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODE, Prefs.Keys.SELF_REVIEW_MODE_ALWAYS),
+        )
+    }
     var selfReviewModel by remember { mutableStateOf(Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL)) }
     var selfReviewModels by remember {
         mutableStateOf<List<Pair<String, String>>>(emptyList())
@@ -474,6 +480,51 @@ internal fun SettingsScreen(
                             ).show()
                         },
                     )
+                }
+
+                row(key = SettingsKeys.SELF_REVIEW_MODE) {
+                    EtaClickableRow(
+                        title = "触发策略",
+                        summary = when (selfReviewMode) {
+                            Prefs.Keys.SELF_REVIEW_MODE_LONG -> "仅长答复（≥" +
+                                Prefs.Keys.SELF_REVIEW_LONG_THRESHOLD + " 字）"
+                            Prefs.Keys.SELF_REVIEW_MODE_MANUAL -> "仅手动（不自动审查）"
+                            else -> "每一轮都审查"
+                        },
+                        leading = { PreferenceIcon(icon = Icons.Rounded.Tune) },
+                        onClick = { selfReviewModeDialog = true },
+                    )
+                    if (selfReviewModeDialog) {
+                        AlertDialog(
+                            onDismissRequest = { selfReviewModeDialog = false },
+                            title = { Text("自审触发策略") },
+                            text = {
+                                Column {
+                                    listOf(
+                                        Prefs.Keys.SELF_REVIEW_MODE_ALWAYS to "每一轮都审查（最完整，最费）",
+                                        Prefs.Keys.SELF_REVIEW_MODE_LONG to "仅长答复（≥" +
+                                            Prefs.Keys.SELF_REVIEW_LONG_THRESHOLD + " 字）",
+                                        Prefs.Keys.SELF_REVIEW_MODE_MANUAL to "仅手动（不自动审查）",
+                                    ).forEach { (value, label) ->
+                                        Text(
+                                            text = label,
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    selfReviewMode = value
+                                                    Prefs.putString(Prefs.Keys.AGENT_SELF_REVIEW_MODE, value)
+                                                    selfReviewModeDialog = false
+                                                }
+                                                .padding(vertical = 12.dp),
+                                        )
+                                    }
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { selfReviewModeDialog = false }) { Text("取消") }
+                            },
+                        )
+                    }
                 }
 
                 row(key = SettingsKeys.SELF_REVIEW) {

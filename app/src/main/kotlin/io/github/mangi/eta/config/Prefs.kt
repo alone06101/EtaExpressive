@@ -256,6 +256,16 @@ internal object Prefs {
         /** 当前生效的角色卡 id；空表示不使用角色。 */
         const val ACTIVE_CHARACTER_CARD = "active_character_card"
 
+        /** 自审触发策略：always（每轮）/ long（仅长答复）/ manual（仅手动）。 */
+        const val AGENT_SELF_REVIEW_MODE = "agent_self_review_mode"
+
+        const val SELF_REVIEW_MODE_ALWAYS = "always"
+        const val SELF_REVIEW_MODE_LONG = "long"
+        const val SELF_REVIEW_MODE_MANUAL = "manual"
+
+        /** 仅长答复模式的门槛（字符数）。 */
+        const val SELF_REVIEW_LONG_THRESHOLD = 800
+
         /**
          * [已退役] 危险操作逐次确认布尔开关：UI 已由 [AGENT_TOOL_REVIEW_MODE] 四档取代，
          * 新代码不再写它；键与默认值保留，供 [BOOLEAN_DEFAULTS] / [LOCAL_AGENT_KEYS]

@@ -8877,6 +8877,18 @@ internal class AgentAppState(
             ?.content?.trim().orEmpty()
             .ifEmpty { runPrompts[runId].orEmpty() }
         val firstAnswer = result.content.trim()
+        // 触发策略：每轮 / 仅长答复 / 仅手动。
+        val reviewMode = Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODE, Prefs.Keys.SELF_REVIEW_MODE_ALWAYS)
+        if (reviewMode == Prefs.Keys.SELF_REVIEW_MODE_MANUAL) {
+            selfReviewDiag("skip manual mode run=$runId")
+            return
+        }
+        if (reviewMode == Prefs.Keys.SELF_REVIEW_MODE_LONG &&
+            firstAnswer.length < Prefs.Keys.SELF_REVIEW_LONG_THRESHOLD
+        ) {
+            selfReviewDiag("skip short answer run=$runId len=" + firstAnswer.length)
+            return
+        }
         if (question.isEmpty() || firstAnswer.isEmpty()) {
             selfReviewDiag(
                 "skip empty run=$runId qLen=${question.length} aLen=${firstAnswer.length} " +

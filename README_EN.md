@@ -254,3 +254,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Structured review**: B now answers in four fixed sections (gaps / flaws / additions / advice) and the card shows which model reviewed the answer.
 - **Fixed stuck review cards**: cancelling now finalizes the card, and stale "reviewing…" cards are closed when the conversation is opened.
 - **Stale blocks finalized every turn**: stuck review cards and thinking blocks whose run is no longer active are closed at the end of each turn, not only when switching conversations.
+- **Review policy**: choose every turn / long answers only (>=800 chars) / manual only, to control the two extra calls.
