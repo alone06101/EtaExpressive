@@ -65,10 +65,11 @@ internal object TexMathDelimiters {
                         index = close + 2
                     }
                 }
-                char == '\\' && source.getOrNull(index + 1) == '[' && source.isLineStart(lineStart, index) -> {
+                char == '\\' && source.getOrNull(index + 1) == '[' &&
+                    (index == 0 || source.getOrNull(index - 1) == '\n' || source.isLineStart(lineStart, index)) -> {
                     val close = findClose(
                         source, index + 2, ']', codeRanges, literalRanges.inline, allowBlankLines = true,
-                    )?.takeIf { source.isLineEnd(it + 2) }
+                    )?.takeIf { source.isLineEnd((it + 2).coerceAtMost(source.length)) }
                     if (close == null) {
                         index += 2
                     } else {
