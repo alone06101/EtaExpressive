@@ -9094,12 +9094,15 @@ internal class AgentAppState(
     private fun reconcileSelfReviewNotices(conversationId: String) {
         val state = conversationsById[conversationId] ?: return
         val activeRun = homeState.activeRunId
+        val running = homeState.isStreaming || homeState.isCompactingContext
         val stale = state.messages.filterIsInstance<ThinkingMessageUi>().filter { message ->
             if (!message.isStreaming) return@filter false
-            // 自审卡片：一律收尾；推理块：只有对应的 run 已经不在跑时才收尾。
+            // 自审卡片：一律收尾。
             if (message.id.startsWith("selfreview-")) return@filter true
             val ownerRun = message.id.substringBefore("-thinking-")
-            ownerRun.isNotEmpty() && ownerRun != activeRun
+            if (ownerRun.isEmpty()) return@filter true
+            // 推理块：当前根本没有 run 在执行，或它不是正在执行的那个 → 视为残留。
+            !running || activeRun == null || ownerRun != activeRun
         }
         if (stale.isEmpty()) return
         val staleIds = stale.map { it.id }.toSet()

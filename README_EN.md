@@ -255,3 +255,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Fixed stuck review cards**: cancelling now finalizes the card, and stale "reviewing…" cards are closed when the conversation is opened.
 - **Stale blocks finalized every turn**: stuck review cards and thinking blocks whose run is no longer active are closed at the end of each turn, not only when switching conversations.
 - **Review policy**: choose every turn / long answers only (>=800 chars) / manual only, to control the two extra calls.
+- **Fixed stuck "thinking" blocks**: in-progress thinking rows are finalized whenever no run is active, not only on run-id mismatch.
