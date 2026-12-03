@@ -602,9 +602,20 @@ internal object Prefs {
         val raw = runCatching {
             preferences?.getString(Keys.AGENT_DEFAULT_REASONING_EFFORT, null)
         }.getOrNull()
-        return ReasoningEffort.fromWireValue(raw)?.takeUnless { it == ReasoningEffort.OFF }
+        // 设置页每帧、聊天首帧都会读它：getString 走磁盘，按「实例 + 原始值」缓存，值一变即失效。
+        val cacheKey = System.identityHashCode(preferences).toString() + "|" + raw
+        if (effortCacheKey == cacheKey) {
+            effortCacheValue?.let { return it }
+        }
+        val resolved = ReasoningEffort.fromWireValue(raw)?.takeUnless { it == ReasoningEffort.OFF }
             ?: ReasoningEffort.DEFAULT
+        effortCacheKey = cacheKey
+        effortCacheValue = resolved
+        return resolved
     }
+
+    @Volatile private var effortCacheKey: String? = null
+    @Volatile private var effortCacheValue: ReasoningEffort? = null
 
     /**
      * 系统助手唤起方式。只由 App 进程的入口浮窗消费，读取本地 Agent 配置；

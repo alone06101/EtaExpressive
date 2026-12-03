@@ -89,8 +89,6 @@ internal object SettingsKeys {
     const val GITHUB_ACCOUNT = "github_account"
     const val WEB_TOOLS_SETTINGS = "web_tools_settings"
     const val MIJIA_SETTINGS = "mijia_settings"
-    const val THINKING_DEFAULT = "thinking_default"
-    const val THINKING_DEPTH = "thinking_depth"
     const val THINKING_EFFORT = "thinking_effort"
 
     // 扩展
@@ -347,17 +345,6 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 // 开启推理与深度已在同一行：搜索词同时覆盖两种表述。
                 keywords = "thinking reasoning effort 深度思考 推理 思维链 新草稿 默认 最小 低 中 高 超高 极高 关闭",
                 icon = SettingsIcons.of(SettingsKeys.THINKING_EFFORT),
-                group = groupModelFeatures,
-                destination = SettingsDestination.Inline,
-            ),
-        )
-        add(
-            SettingsEntry(
-                key = SettingsKeys.THINKING_DEPTH,
-                title = stringResource(R.string.settings_default_thinking_depth),
-                summary = null,
-                keywords = "thinking reasoning depth 深度思考 推理 档位 默认 深度 强度 low medium high xhigh",
-                icon = Icons.Rounded.Tune,
                 group = groupModelFeatures,
                 destination = SettingsDestination.Inline,
             ),
