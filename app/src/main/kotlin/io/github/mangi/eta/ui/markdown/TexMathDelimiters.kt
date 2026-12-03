@@ -29,7 +29,11 @@ internal object TexMathDelimiters {
             codeRanges.getOrNull(codeRangeIndex)?.let { range ->
                 if (index in range) {
                     index = range.last + 1
-                    lineStart = if (index == 0 || source.getOrNull(index - 1) == '\n') {
+                    lineStart = if (
+                        index == 0 ||
+                        source.getOrNull(index - 1) == '\n' ||
+                        source.getOrNull(index) == '\n'
+                    ) {
                         index
                     } else {
                         source.indexOf('\n', index).let { next -> if (next < 0) source.length else next + 1 }

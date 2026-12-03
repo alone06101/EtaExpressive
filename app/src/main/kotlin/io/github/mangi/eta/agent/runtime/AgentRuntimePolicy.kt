@@ -117,11 +117,9 @@ internal object AgentRuntimePolicy {
         // 旧行为是「全局关 → 一律 OFF」，结果是在设置里关掉默认思考后，
         // 对话里手动选 high/xhigh 也点不动，看起来像开关坏了（上游 issue 现场）。
         // 现在：对话显式选择的档位优先，全局开关只决定 DEFAULT 的落地值。
-        val effectiveEffort = when {
-            forceThinkingOff -> ReasoningEffort.OFF
-            requestedEffort == ReasoningEffort.DEFAULT -> ReasoningEffort.OFF
-            else -> requestedEffort
-        }
+        // DEFAULT 表示「跟随模型」：上游 Permissions 已无 thinking 字段，这里只保留
+        // 探针类调用（forceThinkingOff）的强制关闭，不再把 DEFAULT 压成 OFF。
+        val effectiveEffort = if (forceThinkingOff) ReasoningEffort.OFF else requestedEffort
         val thinkingEnabled = effectiveEffort.enablesReasoning
         val constrained = config.copy(
             terminalTools = config.terminalTools && permissions.terminalTools && narrowing.terminalTools,
