@@ -389,7 +389,7 @@ internal fun SettingsScreen(
                         } else {
                             selfReviewModels.firstOrNull { it.second == selfReviewModel }?.first ?: selfReviewModel
                         },
-                        leading = { PreferenceIcon(icon = Icons.Rounded.SmartToy) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW_MODEL)) },
                         onClick = { selfReviewModelDialog = true },
                     )
                     if (selfReviewModelDialog) {
@@ -442,7 +442,7 @@ internal fun SettingsScreen(
                     EtaClickableRow(
                         title = "导出诊断包",
                         summary = "把运行日志打包成 zip（不含会话内容与密钥）",
-                        leading = { PreferenceIcon(icon = Icons.Rounded.BugReport) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.DIAGNOSTICS_EXPORT)) },
                         onClick = {
                             val file = io.github.mangi.eta.core.DiagnosticsExport.export(diagContext)
                             Toast.makeText(
@@ -463,7 +463,7 @@ internal fun SettingsScreen(
                             Prefs.Keys.SELF_REVIEW_MODE_MANUAL -> "仅手动（不自动审查）"
                             else -> "每一轮都审查"
                         },
-                        leading = { PreferenceIcon(icon = Icons.Rounded.Tune) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW_MODE)) },
                         onClick = { selfReviewModeDialog = true },
                     )
                     if (selfReviewModeDialog) {
@@ -505,7 +505,7 @@ internal fun SettingsScreen(
                         title = "隐藏推理块",
                         summary = "聊天里不显示推理过程块（默认开启；只影响显示，不影响模型上下文）",
                         checked = hideThinking,
-                        leading = { PreferenceIcon(icon = Icons.Rounded.VisibilityOff) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.HIDE_THINKING)) },
                         onCheckedChange = { enabled ->
                             hideThinking = enabled
                             Prefs.putBoolean(Prefs.Keys.HIDE_THINKING_BLOCKS, enabled)
@@ -649,7 +649,7 @@ internal fun SettingsScreen(
                 row(key = SettingsKeys.GITHUB_ACCOUNT) {
                     EtaClickableRow(
                         title = "GitHub 账号",
-                        leading = { PreferenceIcon(icon = Icons.Rounded.Code) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.GITHUB_ACCOUNT)) },
                         onClick = { onNavigate(AppRoute.GitHubAccount) },
                     )
                 }
@@ -762,7 +762,7 @@ internal fun SettingsScreen(
                     EtaClickableRow(
                         title = stringResource(R.string.character_list_title),
                         summary = stringResource(R.string.character_list_summary),
-                        leading = { PreferenceIcon(icon = Icons.Rounded.Face) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.CHARACTER_LIST)) },
                         onClick = { onNavigate(AppRoute.CharacterList) },
                     )
                 }

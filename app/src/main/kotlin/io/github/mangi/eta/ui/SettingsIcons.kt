@@ -52,6 +52,10 @@ import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material.icons.rounded.Vibration
 import androidx.compose.material.icons.rounded.Window
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.material.icons.rounded.Face
+import androidx.compose.material.icons.rounded.FactCheck
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Schedule
 
 /**
  * 设置行首图标的唯一出处。
@@ -128,6 +132,14 @@ internal object SettingsIcons {
         SettingsKeys.VOICE -> Icons.Rounded.RecordVoiceOver
         SettingsKeys.WEB_TOOLS_SETTINGS -> Icons.Rounded.TravelExplore
         SettingsKeys.WORKSPACE -> Icons.Rounded.Folder
+        SettingsKeys.GITHUB_ACCOUNT -> Icons.Rounded.Hub
+        SettingsKeys.SCHEDULED_TASKS -> Icons.Rounded.Schedule
+        SettingsKeys.CHARACTER_LIST -> Icons.Rounded.Face
+        SettingsKeys.DIAGNOSTICS_EXPORT -> Icons.Rounded.BugReport
+        SettingsKeys.HIDE_THINKING -> Icons.Rounded.VisibilityOff
+        SettingsKeys.SELF_REVIEW -> Icons.Rounded.FactCheck
+        SettingsKeys.SELF_REVIEW_MODE -> Icons.Rounded.Tune
+        SettingsKeys.SELF_REVIEW_MODEL -> Icons.Rounded.SmartToy
         else -> error("设置行图标未在 SettingsIcons.of 登记：$key")
     }
 }
