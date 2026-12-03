@@ -517,6 +517,7 @@ internal fun SettingsScreen(
                     EtaSwitchRow(
                         title = stringResource(R.string.self_review_title),
                         summary = stringResource(R.string.self_review_summary),
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW)) },
                         checked = selfReviewOn,
                         onCheckedChange = { enabled ->
                             selfReviewOn = enabled
@@ -771,7 +772,7 @@ internal fun SettingsScreen(
                     EtaClickableRow(
                         title = stringResource(R.string.route_scheduled_tasks),
                         summary = stringResource(R.string.settings_scheduled_tasks_summary),
-                        leading = { PreferenceIcon(Icons.Rounded.Schedule) },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SCHEDULED_TASKS)) },
                         onClick = { onNavigate(AppRoute.ScheduledTasks) },
                     )
                 }
