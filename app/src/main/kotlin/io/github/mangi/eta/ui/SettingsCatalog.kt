@@ -54,6 +54,8 @@ import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.R
 import io.github.mangi.eta.data.repository.AppUpdateRepository
 import io.github.mangi.eta.ui.navigation.AppRoute
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.Face
 
 /**
  * 设置项锚点键。
