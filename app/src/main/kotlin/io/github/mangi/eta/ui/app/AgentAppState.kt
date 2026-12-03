@@ -8919,9 +8919,6 @@ internal class AgentAppState(
 
         val reviewJob = scope.launch {
             val noticeId = "selfreview-" + runId
-            withContext(Dispatchers.Main.immediate) {
-                upsertSelfReviewNotice(runId, noticeId, appContext.getString(R.string.self_review_busy), streaming = true)
-            }
             val author = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
             if (author == null) {
                 selfReviewDiag("stop no author config run=$runId")
@@ -8949,14 +8946,6 @@ internal class AgentAppState(
                 return@launch
             }
             selfReviewDiag("critique ok run=$runId chars=" + critique.length)
-            withContext(Dispatchers.Main.immediate) {
-                upsertSelfReviewNotice(
-                    runId,
-                    noticeId,
-                    appContext.getString(R.string.self_review_points_ready, critique.length),
-                    streaming = true,
-                )
-            }
             val refinedResult = runSelfReviewTurn(
                 runTag = "refine",
                 prompt = buildRefinePrompt(question, firstAnswer, critique),

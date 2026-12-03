@@ -77,6 +77,7 @@ internal fun ScheduledTasksScreen(
     var tasks by remember { mutableStateOf<List<ScheduledTask>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<ScheduledTask?>(null) }
     var query by remember { mutableStateOf("") }
+    var pageSize by remember { mutableIntStateOf(20) }
     // 定时任务要可靠触发，需要三件事：通知权限、精确闹钟、电池优化白名单。
     var needsNotification by remember { mutableStateOf(false) }
     var needsExactAlarm by remember { mutableStateOf(false) }
@@ -235,7 +236,7 @@ internal fun ScheduledTasksScreen(
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                items(visible, key = { it.id }) { task ->
+                items(visible.take(pageSize), key = { it.id }) { task ->
                     ScheduledTaskRow(
                         task = task,
                         running = task.id in activeTaskIds ||
@@ -260,6 +261,18 @@ internal fun ScheduledTasksScreen(
                         },
                         onDelete = { pendingDelete = task },
                     )
+                }
+                if (visible.size > pageSize) {
+                    item(key = "load_more") {
+                        TextButton(
+                            onClick = { pageSize += 20 },
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(vertical = 12.dp),
+                        ) {
+                            Text("加载更多（还有 " + (visible.size - pageSize) + " 条）")
+                        }
+                    }
                 }
             }
             }
