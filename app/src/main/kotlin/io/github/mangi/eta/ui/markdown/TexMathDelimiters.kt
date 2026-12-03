@@ -67,9 +67,7 @@ internal object TexMathDelimiters {
                 }
                 char == '\\' && source.getOrNull(index + 1) == '[' &&
                     (index == 0 || source.getOrNull(index - 1) == '\n' || source.isLineStart(lineStart, index)) -> {
-                    val close = findClose(
-                        source, index + 2, ']', codeRanges, literalRanges.inline, allowBlankLines = true,
-                    )?.takeIf { source.isLineEnd((it + 2).coerceAtMost(source.length)) }
+                    val close = findBlockMathClose(source, index + 2)
                     if (close == null) {
                         index += 2
                     } else {
@@ -186,6 +184,21 @@ internal object TexMathDelimiters {
 
     private fun String.isLineStart(lineStart: Int, index: Int): Boolean =
         substring(lineStart, index).isBlank()
+
+    /**
+     * 块公式收尾：从 [from] 起找 `\]`，要求它到行尾之间只有空白（即独占行尾），允许跨空行。
+     * 不依赖 lineStart / 代码区间预算，围栏块跳转后行首判定漂移也不会漏掉紧随的块公式。
+     */
+    private fun findBlockMathClose(source: String, from: Int): Int? {
+        var cursor = source.indexOf("\\]", from)
+        while (cursor >= 0) {
+            val lineEnd = source.indexOf('\n', cursor + 2).let { if (it < 0) source.length else it }
+            val tailStart = (cursor + 2).coerceAtMost(lineEnd)
+            if (source.substring(tailStart, lineEnd).isBlank()) return cursor
+            cursor = source.indexOf("\\]", cursor + 2)
+        }
+        return null
+    }
 
     private fun String.isLineEnd(index: Int): Boolean {
         val lineEnd = indexOf('\n', index).let { if (it < 0) length else it }
