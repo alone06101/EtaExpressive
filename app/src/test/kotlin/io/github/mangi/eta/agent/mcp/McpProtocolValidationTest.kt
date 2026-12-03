@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.mcp
 
 import com.sun.net.httpserver.HttpExchange
 import com.sun.net.httpserver.HttpServer
+import io.github.mangi.eta.data.model.McpDiscoveryTruncation
 import io.github.mangi.eta.data.model.McpProtocolMode
 import io.github.mangi.eta.data.model.McpServerSetting
 import io.github.mangi.eta.data.model.McpToolDefinition
@@ -12,11 +13,13 @@ import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
+import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -44,6 +47,7 @@ class McpProtocolValidationTest {
             assertEquals(McpProtocolMode.LATEST, discovery.protocolVersion)
             assertEquals(30_000L, discovery.cacheTtlMs)
             assertEquals(listOf("search"), discovery.tools.map { it.name })
+            assertNull(discovery.truncation)
             assertEquals("tools/list", methodHeader.get())
             val body = JSONObject(requestBody.get())
             assertEquals("tools/list", body.getString("method"))
@@ -52,6 +56,28 @@ class McpProtocolValidationTest {
                 body.getJSONObject("params").getJSONObject("_meta")
                     .getString("io.modelcontextprotocol/protocolVersion"),
             )
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun toolMetaCarriesAlwaysLoadAndSearchHint() {
+        val server = localServer { exchange ->
+            exchange.respond(
+                200,
+                """{"jsonrpc":"2.0","id":1,"result":{"resultType":"complete","tools":[
+                    {"name":"search","inputSchema":{"type":"object"},
+                     "_meta":{"anthropic/alwaysLoad":true,"anthropic/searchHint":"find files"}}
+                ]}}""",
+            )
+        }
+        try {
+            val configured = McpServerSetting(id = "test", name = "Test", url = server.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+            val tool = discovery.tools.single()
+            assertTrue(tool.alwaysLoad)
+            assertEquals("find files", tool.searchHint)
         } finally {
             server.stop(0)
         }
@@ -91,6 +117,7 @@ class McpProtocolValidationTest {
             assertEquals(McpProtocolMode.LEGACY, discovery.protocolVersion)
             assertEquals(listOf("legacy"), discovery.tools.map { it.name })
             assertEquals(null, discovery.cacheTtlMs)
+            assertNull(discovery.truncation)
             assertEquals(4, requestIndex.get())
             assertNull(JSONObject(requestBodies[1]).getJSONObject("params").optJSONObject("_meta"))
             assertNull(JSONObject(requestBodies[3]).getJSONObject("params").optJSONObject("_meta"))
@@ -380,11 +407,14 @@ data: "id":1,"result":{"resultType":"complete","ttlMs":1000,"tools":[]}}
     }
 
     @Test
-    fun endpointAcceptsUserConfiguredHttpAndHttpsUrls() {
+    fun endpointAcceptsPrivateHttpAndRejectsCredentialsLinkLocalAndPublicPlaintext() {
         assertEquals("https", validateMcpEndpoint("https://example.com/mcp").scheme)
         assertEquals("http", validateMcpEndpoint("http://127.0.0.1:8080/mcp").scheme)
         assertEquals("http", validateMcpEndpoint("http://192.168.1.2:8080/mcp").scheme)
-        assertEquals("user", validateMcpEndpoint("https://user@example.com/mcp").username)
+        // URL 内嵌凭据、链路本地/云元数据地址、公网明文一律拒绝。
+        assertNotNull(runCatching { validateMcpEndpoint("https://user@example.com/mcp") }.exceptionOrNull())
+        assertNotNull(runCatching { validateMcpEndpoint("http://example.com/mcp") }.exceptionOrNull())
+        assertNotNull(runCatching { validateMcpEndpoint("http://169.254.169.254/mcp") }.exceptionOrNull())
         assertNotNull(runCatching { validateMcpEndpoint("not a url") }.exceptionOrNull())
     }
 
@@ -471,62 +501,247 @@ data: "id":1,"result":{"resultType":"complete","ttlMs":1000,"tools":[]}}
     }
 
     @Test
-    fun repeatingCursorStopsPagingAndReportsPageLimit() {
-        // 服务器不按契约推进分页时，旧实现会一直重复请求同一个游标直到轮次耗尽，
-        // 而且静默返回半截工具列表。现在要求：立刻停下，并标明是分页上限。
-        val calls = AtomicInteger()
+    fun discoveryPaginatesThroughEmptyCursorAndStopsAtJsonNull() {
+        val pageCalls = AtomicInteger()
+        val seenCursors = CopyOnWriteArrayList<String?>()
         val server = localServer { exchange ->
-            calls.incrementAndGet()
-            // 响应必须回显请求里的 id：客户端每次请求都会递增，写死 1 会被判「id 不匹配」。
-            val requestId = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
-                .optInt("id", 1)
-            exchange.respond(
-                200,
-                """{"jsonrpc":"2.0","id":$requestId,"result":{"resultType":"complete","ttlMs":1000,""" +
-                    """"nextCursor":"same-cursor","tools":[{"name":"t${calls.get()}","inputSchema":{"type":"object"}}]}}""",
-            )
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            val params = body.getJSONObject("params")
+            seenCursors += if (params.has("cursor")) params.getString("cursor") else null
+            val pageIndex = pageCalls.getAndIncrement()
+            val result = JSONObject()
+                .put("resultType", "complete")
+                .put("ttlMs", listOf(60_000L, 30_000L, 10_000L)[pageIndex])
+                .put("tools", toolsArray(start = pageIndex, count = 1))
+            when (pageIndex) {
+                0 -> {
+                    result.put("nextCursor", "")
+                    result.getJSONArray("tools").getJSONObject(0).put(
+                        "_meta",
+                        JSONObject()
+                            .put("anthropic/alwaysLoad", true)
+                            .put("anthropic/searchHint", "paged lookup"),
+                    )
+                }
+                1 -> result.put("nextCursor", "last")
+                else -> result.put("nextCursor", JSONObject.NULL)
+            }
+            exchange.respondTools(body, result)
         }
         try {
-            val configured = McpServerSetting(id = "test", name = "Looping", url = server.url())
+            val configured = McpServerSetting(id = "paged", name = "Paged", url = server.url())
             val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
 
-            assertEquals(McpDiscoveryTruncation.PAGE_LIMIT, discovery.truncation)
-            // 第一页拿到游标，第二页发现游标重复，就此收手：一共两次请求。
-            // 第二页的工具已经解析进来了（收手发生在拿到游标之后），所以是 2 条。
-            assertEquals(2, calls.get())
-            assertEquals(2, discovery.tools.size)
+            assertEquals(listOf("tool_0", "tool_1", "tool_2"), discovery.tools.map { it.name })
+            assertEquals(10_000L, discovery.cacheTtlMs)
+            assertNull(discovery.truncation)
+            assertEquals(listOf(null, "", "last"), seenCursors)
+            assertTrue(discovery.tools.first().alwaysLoad)
+            assertEquals("paged lookup", discovery.tools.first().searchHint)
         } finally {
             server.stop(0)
         }
     }
 
     @Test
-    fun exceedingToolCountIsReportedInsteadOfSilentlyTruncated() {
-        // 上限是 private companion 里的实现细节，测试只断言「超量时带标记且确实被截断」，
-        // 这样以后调整上限不需要改测试。
-        val pageSize = 700
-        val tools = (0 until pageSize).joinToString(",") { index ->
-            """{"name":"tool$index","inputSchema":{"type":"object"}}"""
-        }
+    fun discoveryStopsOnDuplicateCursorAndManagerPersistsReason() {
+        val listCalls = AtomicInteger()
         val server = localServer { exchange ->
-            val requestId = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
-                .optInt("id", 1)
-            exchange.respond(
-                200,
-                """{"jsonrpc":"2.0","id":$requestId,"result":{"resultType":"complete","ttlMs":1000,""" +
-                    """"tools":[$tools]}}""",
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            listCalls.incrementAndGet()
+            exchange.respondTools(
+                body,
+                JSONObject()
+                    .put("resultType", "complete")
+                    .put("ttlMs", 10_000L)
+                    .put("tools", toolsArray(start = (listCalls.get() - 1) * 2, count = 2))
+                    .put("nextCursor", "same-cursor"),
             )
         }
         try {
-            val configured = McpServerSetting(id = "test", name = "Big", url = server.url())
-            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+            val configured = McpServerSetting(
+                id = "loop",
+                name = "Loop",
+                url = server.url(),
+                enabledToolNames = setOf("tool_0", "missing"),
+            )
+            val refreshed = McpServerManager.discover(configured, bearerToken = null)
 
-            assertEquals(McpDiscoveryTruncation.TOOL_COUNT, discovery.truncation)
-            assertTrue(discovery.tools.size < pageSize)
-            assertTrue(discovery.tools.isNotEmpty())
+            assertEquals(2, listCalls.get())
+            assertEquals(4, refreshed.tools.size)
+            assertEquals(setOf("tool_0"), refreshed.enabledToolNames)
+            assertEquals(McpDiscoveryTruncation.CURSOR_LOOP, refreshed.toolsTruncationReason)
+            assertEquals(10_000L, refreshed.toolsExpireAt!! - refreshed.lastRefreshedAt!!)
         } finally {
             server.stop(0)
         }
+    }
+
+    @Test
+    fun discoveryReportsPageLimitAfterSixtyFourPages() {
+        val pageCalls = AtomicInteger()
+        val server = localServer { exchange ->
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            val current = pageCalls.getAndIncrement()
+            exchange.respondTools(
+                body,
+                JSONObject()
+                    .put("resultType", "complete")
+                    .put("ttlMs", 10_000L)
+                    .put("tools", toolsArray(start = current, count = 1))
+                    .put("nextCursor", "cursor-$current"),
+            )
+        }
+        try {
+            val configured = McpServerSetting(id = "pages", name = "Pages", url = server.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+
+            assertEquals(McpHttpClient.MAX_LIST_PAGES, pageCalls.get())
+            assertEquals(McpHttpClient.MAX_LIST_PAGES, discovery.tools.size)
+            assertEquals(McpDiscoveryTruncation.PAGE_LIMIT, discovery.truncation)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun discoveryReportsToolLimitOnlyWhenMoreToolsOrCursorRemain() {
+        val exactServer = localServer { exchange ->
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            exchange.respondTools(
+                body,
+                JSONObject()
+                    .put("resultType", "complete")
+                    .put("tools", toolsArray(start = 0, count = McpHttpClient.MAX_DISCOVERED_TOOLS)),
+            )
+        }
+        try {
+            val configured = McpServerSetting(id = "exact", name = "Exact", url = exactServer.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+            assertEquals(McpHttpClient.MAX_DISCOVERED_TOOLS, discovery.tools.size)
+            assertNull(discovery.truncation)
+        } finally {
+            exactServer.stop(0)
+        }
+
+        val overflowServer = localServer { exchange ->
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            exchange.respondTools(
+                body,
+                JSONObject()
+                    .put("resultType", "complete")
+                    .put("tools", toolsArray(start = 0, count = McpHttpClient.MAX_DISCOVERED_TOOLS + 1)),
+            )
+        }
+        try {
+            val configured = McpServerSetting(id = "overflow", name = "Overflow", url = overflowServer.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+            assertEquals(McpHttpClient.MAX_DISCOVERED_TOOLS, discovery.tools.size)
+            assertEquals(McpDiscoveryTruncation.TOOL_LIMIT, discovery.truncation)
+        } finally {
+            overflowServer.stop(0)
+        }
+    }
+
+    @Test
+    fun discoveryReportsSizeLimitBeforeToolLimitWithSubMegabytePages() {
+        val toolCount = 80
+        val pageSize = 16
+        val schemaChars = 32_768
+        val pageCalls = AtomicInteger()
+        val server = localServer { exchange ->
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            val start = body.getJSONObject("params").optString("cursor", "0").toInt()
+            val end = minOf(start + pageSize, toolCount)
+            pageCalls.incrementAndGet()
+            val result = JSONObject()
+                .put("resultType", "complete")
+                .put("tools", toolsArray(start = start, count = end - start, schemaChars = schemaChars))
+            if (end < toolCount) result.put("nextCursor", end.toString())
+            assertTrue(result.toString().toByteArray().size <= McpHttpClient.MAX_RESPONSE_BYTES)
+            exchange.respondTools(body, result)
+        }
+        try {
+            val configured = McpServerSetting(id = "size", name = "Size", url = server.url())
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+
+            assertEquals(McpDiscoveryTruncation.SIZE_LIMIT, discovery.truncation)
+            assertTrue(discovery.tools.size in 1 until toolCount)
+            assertTrue(discovery.tools.all { it.inputSchemaJson.length > schemaChars })
+            assertTrue(pageCalls.get() > 1)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    @Test
+    fun legacyDiscoveryCarriesCursorAndTruncationWithoutTtl() {
+        val seenCursors = CopyOnWriteArrayList<String?>()
+        val server = localServer { exchange ->
+            if (exchange.requestMethod == "DELETE") {
+                exchange.respond(200, "")
+                return@localServer
+            }
+            val body = JSONObject(exchange.requestBody.bufferedReader().use { it.readText() })
+            when (body.getString("method")) {
+                "initialize" -> exchange.respond(
+                    200,
+                    """{"jsonrpc":"2.0","id":${body.getLong("id")},"result":{"protocolVersion":"2025-11-25","capabilities":{},"serverInfo":{"name":"test","version":"1"}}}""",
+                    mapOf("Mcp-Session-Id" to "legacy-session"),
+                )
+                "notifications/initialized" -> exchange.respond(202, "")
+                "tools/list" -> {
+                    val params = body.getJSONObject("params")
+                    seenCursors += if (params.has("cursor")) params.getString("cursor") else null
+                    val current = seenCursors.size
+                    exchange.respondTools(
+                        body,
+                        JSONObject()
+                            .put("tools", toolsArray(start = current - 1, count = 1))
+                            .put("nextCursor", if (current == 1) "" else "legacy-cursor"),
+                    )
+                }
+            }
+        }
+        try {
+            val configured = McpServerSetting(
+                id = "legacy-pages",
+                name = "Legacy pages",
+                url = server.url(),
+                protocolMode = McpProtocolMode.LEGACY,
+            )
+            val discovery = McpHttpClient(configured, bearerToken = null).use { it.discoverTools() }
+
+            assertEquals(listOf(null, "", "legacy-cursor"), seenCursors)
+            assertEquals(3, discovery.tools.size)
+            assertEquals(null, discovery.cacheTtlMs)
+            assertEquals(McpDiscoveryTruncation.CURSOR_LOOP, discovery.truncation)
+        } finally {
+            server.stop(0)
+        }
+    }
+
+    private fun toolsArray(start: Int, count: Int, schemaChars: Int = 0): JSONArray = JSONArray().apply {
+        repeat(count) { offset ->
+            val schema = JSONObject().put("type", "object")
+            if (schemaChars > 0) schema.put("description", "x".repeat(schemaChars))
+            put(
+                JSONObject()
+                    .put("name", "tool_${start + offset}")
+                    .put("inputSchema", schema),
+            )
+        }
+    }
+
+    private fun HttpExchange.respondTools(body: JSONObject, result: JSONObject) {
+        respond(
+            200,
+            JSONObject()
+                .put("jsonrpc", "2.0")
+                .put("id", body.getLong("id"))
+                .put("result", result)
+                .toString(),
+        )
     }
 
     private fun localServer(handler: (HttpExchange) -> Unit): HttpServer =

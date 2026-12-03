@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.mcp
 
 import io.github.mangi.eta.agent.model.AgentHttpClient
+import io.github.mangi.eta.data.model.McpDiscoveryTruncation
 import io.github.mangi.eta.data.model.McpProtocolMode
 import io.github.mangi.eta.data.model.McpServerSetting
 import io.github.mangi.eta.data.model.McpToolDefinition
@@ -16,23 +17,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okio.Buffer
 import org.json.JSONArray
 import org.json.JSONObject
-
-/**
- * 工具发现被截断的原因。
- *
- * 以前超限是静默 break：服务器工具多的时候，界面上只看到一部分工具，
- * 没有任何地方说明「还有更多没取到」，用户会以为是服务器侧的问题。
- */
-internal enum class McpDiscoveryTruncation {
-    /** 工具条数达到上限。 */
-    TOOL_COUNT,
-
-    /** 分页轮次达到上限（服务器一直返回 nextCursor）。 */
-    PAGE_LIMIT,
-
-    /** 目录体积达到上限（描述过长时按字符预算截断）。 */
-    CATALOG_BYTES,
-}
 
 internal class McpHttpClient(
     private val server: McpServerSetting,
@@ -230,8 +214,7 @@ internal class McpHttpClient(
         val seenCursors = hashSetOf<String>()
         var cursor: String? = null
         var cacheTtlMs: Long? = null
-        var catalogChars = 0
-        var truncation: McpDiscoveryTruncation? = null
+        var catalogChars = 0L
         repeat(MAX_LIST_PAGES) {
             val params = JSONObject()
             cursor?.let { params.put("cursor", it) }
@@ -258,44 +241,47 @@ internal class McpHttpClient(
             }
             val page = result.optJSONArray("tools") ?: JSONArray()
             for (index in 0 until page.length()) {
+                val rawTool = page.optJSONObject(index) ?: continue
                 if (tools.size >= MAX_DISCOVERED_TOOLS) {
-                    truncation = McpDiscoveryTruncation.TOOL_COUNT
-                    break
+                    return ToolList(tools, cacheTtlMs, McpDiscoveryTruncation.TOOL_LIMIT)
                 }
-                val parsed = page.optJSONObject(index)?.let { parseTool(it) } ?: continue
-                val cost = parsed.name.length + parsed.title.length +
-                    parsed.description.length + parsed.inputSchemaJson.length
-                if (catalogChars + cost > MAX_CATALOG_CHARS) {
-                    truncation = McpDiscoveryTruncation.CATALOG_BYTES
-                    break
+                val parsed = parseTool(rawTool)
+                val estimatedChars = estimatedToolChars(parsed)
+                if (tools.isNotEmpty() && catalogChars + estimatedChars > MAX_CATALOG_CHARS) {
+                    return ToolList(tools, cacheTtlMs, McpDiscoveryTruncation.SIZE_LIMIT)
                 }
-                catalogChars += cost
                 tools += parsed
+                catalogChars += estimatedChars
             }
-            cursor = result.optString("nextCursor").takeIf { it.isNotBlank() }
-            if (
-                truncation != null ||
-                cursor == null ||
-                !seenCursors.add(cursor)
-            ) {
-                // 游标重复说明服务器没按契约推进分页：继续循环只会空转，直接收手。
-                if (truncation == null && cursor != null) {
-                    truncation = McpDiscoveryTruncation.PAGE_LIMIT
-                }
-                return ToolList(tools, cacheTtlMs, truncation)
+            // 游标是不透明字符串：空串也合法，只有缺失或 JSON null 才表示结束。
+            val nextCursor = if (result.has("nextCursor") && !result.isNull("nextCursor")) {
+                result.optString("nextCursor")
+            } else {
+                null
+            } ?: return ToolList(tools, cacheTtlMs)
+            if (tools.size >= MAX_DISCOVERED_TOOLS) {
+                return ToolList(tools, cacheTtlMs, McpDiscoveryTruncation.TOOL_LIMIT)
             }
+            if (!seenCursors.add(nextCursor)) {
+                return ToolList(tools, cacheTtlMs, McpDiscoveryTruncation.CURSOR_LOOP)
+            }
+            cursor = nextCursor
         }
-        // 走满 MAX_LIST_PAGES 仍有 nextCursor：说明还有更多页没取。
-        if (cursor != null && truncation == null) {
-            truncation = McpDiscoveryTruncation.PAGE_LIMIT
-        }
-        return ToolList(tools, cacheTtlMs, truncation)
+        return ToolList(tools, cacheTtlMs, McpDiscoveryTruncation.PAGE_LIMIT)
     }
+
+    private fun estimatedToolChars(tool: McpToolDefinition): Long =
+        tool.name.length.toLong() + tool.title.length + tool.description.length +
+            tool.inputSchemaJson.length + tool.searchHint.length + 128L +
+            if (tool.alwaysLoad) 1L else 0L
 
     private fun parseTool(source: JSONObject): McpToolDefinition {
         val name = source.optString("name").trim()
         val schema = source.optJSONObject("inputSchema")
         val annotations = source.optJSONObject("annotations")
+        // ZCode 兼容扩展：服务端可在工具 `_meta` 里声明常驻与检索补充词。
+        // 只读取，不参与授权；缺省或类型不符时保持 false / 空串。
+        val meta = source.optJSONObject("_meta")
         return McpToolDefinition(
             name = name,
             title = source.optString("title").ifBlank {
@@ -307,6 +293,8 @@ internal class McpHttpClient(
             destructiveHint = annotations?.nullableBoolean("destructiveHint"),
             idempotentHint = annotations?.nullableBoolean("idempotentHint"),
             openWorldHint = annotations?.nullableBoolean("openWorldHint"),
+            alwaysLoad = meta?.nullableBoolean(META_ALWAYS_LOAD) == true,
+            searchHint = meta?.optString(META_SEARCH_HINT).orEmpty().take(MAX_SEARCH_HINT_CHARS),
         )
     }
 
@@ -532,7 +520,7 @@ internal class McpHttpClient(
     private fun JSONObject.nullableLong(key: String): Long? =
         if (has(key) && !isNull(key)) optLong(key) else null
 
-    private companion object {
+    internal companion object {
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
         const val CLIENT_VERSION = "1"
         const val HEADER_PROTOCOL_VERSION = "MCP-Protocol-Version"
@@ -543,20 +531,13 @@ internal class McpHttpClient(
         const val MAX_ERROR_CHARS = 200
         const val MAX_TITLE_CHARS = 160
         const val MAX_DESCRIPTION_CHARS = 2_000
-        /**
-         * 工具条数上限。
-         *
-         * 128 对工具多的服务器（文件系统、浏览器、数据库类）不够用，工具被截断后
-         * 模型会反复尝试不存在的工具。放宽到 512；真有服务器超过它，会在
-         * [McpDiscoveryTruncation.TOOL_COUNT] 里明确告诉调用方。
-         */
-        const val MAX_DISCOVERED_TOOLS = 512
-
-        /** 分页轮次上限：按每页 100 条、上限 512 条计，24 页足够覆盖。 */
-        const val MAX_LIST_PAGES = 24
-
-        /** 工具目录的字符预算：描述与 schema 加起来超过它就截断，避免撑爆缓存列。 */
-        const val MAX_CATALOG_CHARS = 524_288
+        const val MAX_SEARCH_HINT_CHARS = 200
+        /** ZCode 兼容：工具 `_meta` 中的常驻与检索扩展键。 */
+        const val META_ALWAYS_LOAD = "anthropic/alwaysLoad"
+        const val META_SEARCH_HINT = "anthropic/searchHint"
+        const val MAX_DISCOVERED_TOOLS = 2_048
+        const val MAX_LIST_PAGES = 64
+        const val MAX_CATALOG_CHARS = 2_000_000L
         val SUPPORTED_LEGACY_PROTOCOL_VERSIONS = setOf(
             "2024-11-05",
             "2025-03-26",
@@ -581,5 +562,47 @@ internal class McpJsonRpcException(
 private class McpProtocolCompatibilityException(cause: Throwable) : IOException(cause.message, cause)
 
 internal fun validateMcpEndpoint(raw: String): okhttp3.HttpUrl {
-    return raw.trim().toHttpUrlOrNull() ?: error("MCP 地址无效")
+    val url = raw.trim().toHttpUrlOrNull() ?: error("MCP 地址无效")
+    require(url.username.isEmpty() && url.password.isEmpty()) { "MCP 地址不能包含用户名或密码" }
+    if (url.isLinkLocalOrMetadataHost()) {
+        error("MCP 地址不允许指向链路本地或云元数据地址")
+    }
+    // Bearer token 走明文等于公开凭据：http 只放行本机/局域网私有地址，
+    // 公网服务器必须 https。
+    if (!url.isHttps && !url.isPrivateOrLoopbackHost()) {
+        error("MCP 地址必须使用 https；明文 http 仅允许本机或局域网私有地址")
+    }
+    return url
+}
+
+private val MCP_BLOCKED_HOSTS = setOf(
+    "metadata.google.internal",
+    "metadata.goog",
+    "metadata.azure.com",
+)
+
+private fun String.ipv4Octets(): List<Int>? {
+    val parts = split('.')
+    if (parts.size != 4) return null
+    val octets = parts.map { it.toIntOrNull() ?: return null }
+    return octets.takeIf { list -> list.all { it in 0..255 } }
+}
+
+private fun okhttp3.HttpUrl.isPrivateOrLoopbackHost(): Boolean {
+    val h = host.lowercase()
+    if (h == "localhost" || h.endsWith(".localhost")) return true
+    if (h == "::1" || h == "0:0:0:0:0:0:0:1") return true
+    val octets = h.ipv4Octets() ?: return false
+    return octets[0] == 10 ||
+        (octets[0] == 172 && octets[1] in 16..31) ||
+        (octets[0] == 192 && octets[1] == 168) ||
+        octets[0] == 127
+}
+
+private fun okhttp3.HttpUrl.isLinkLocalOrMetadataHost(): Boolean {
+    val h = host.lowercase()
+    if (h in MCP_BLOCKED_HOSTS) return true
+    if (h == "100.100.100.200") return true
+    val octets = h.ipv4Octets() ?: return false
+    return octets[0] == 169 && octets[1] == 254
 }

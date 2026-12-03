@@ -64,7 +64,13 @@ import io.github.mangi.eta.agent.pickup.PickupCodeExtractor
 import io.github.mangi.eta.agent.pickup.PickupCodeNotifier
 import io.github.mangi.eta.agent.pickup.PickupCodeSettings
 import io.github.mangi.eta.agent.pickup.ocr.PickupOcrEngine
+import io.github.mangi.eta.agent.ocr.TraditionalOcrScene
+import io.github.mangi.eta.agent.ocr.TraditionalOcrSettings
+import io.github.mangi.eta.agent.ocr.TraditionalOcrTextRecognizer
+import io.github.mangi.eta.agent.model.AgentImageTranscription
 import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.agent.model.ModelFeature
+import io.github.mangi.eta.agent.model.ModelFeaturePreferences
 import io.github.mangi.eta.agent.question.AgentQuestionAnswer
 import io.github.mangi.eta.agent.question.AgentQuestionCodec
 import io.github.mangi.eta.agent.question.AgentQuestionStatus
@@ -74,6 +80,7 @@ import io.github.mangi.eta.ui.app.AgentQuestionProjection
 import io.github.mangi.eta.agent.overlay.AgentHapticFeedback
 import io.github.mangi.eta.agent.overlay.AgentOverlayVisibilityPolicy
 import io.github.mangi.eta.agent.runtime.AgentEvent
+import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.runtime.AgentExternalArchivePayload
 import io.github.mangi.eta.agent.runtime.AgentLiveRunHandoff
 import io.github.mangi.eta.agent.runtime.AgentRuntimeClient
@@ -172,6 +179,11 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
     private var entryGeneration = 0L
     private var presentedEntryGeneration = -1L
     private var screenContextAttachment: EtaScreenContextAttachment? = null
+    /**
+     * 当前入口截图是否来自 root/Shizuku 兜底：该路径不经过无障碍的 secure 窗口过滤，
+     * 可能截到银行/验证码等受保护界面，因此只作为「可手动选择」的预览，不自动随消息发送。
+     */
+    private var screenContextAttachmentFromFallback = false
     private var hiddenForForegroundOperation = false
     private var exitAnimationRequested by mutableStateOf(false)
     private var inputFocusRequestKey by mutableIntStateOf(-1)
@@ -343,6 +355,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             AndroidAgentLogger.warnThrottled("eta_assistant_overlay_permission_missing") {
                 "Eta assistant overlay permission is missing"
             }
+            // 不能静默 stopSelf：这条路径由系统助手会话在后台拉起，用户看到的只是
+            // 「长按没反应」。通知带悬浮窗授权入口，关闭通知时退回 Toast。
+            AssistantWakeNotifier.notifyOverlayPermissionMissing(this)
             stopSelf()
             return
         }
@@ -421,7 +436,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             entryCaptureJob = scope.launch {
                 presentEntry(generation, voiceWake)
                 val attachment = captureFallbackAttachment()
-                finalizeEntryCapture(generation, voiceWake, attachment)
+                finalizeEntryCapture(generation, voiceWake, attachment, fromFallback = true)
             }
             return
         }
@@ -434,13 +449,14 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 },
             )
             val bitmap = result.bitmap
-            val attachment = if (bitmap == null || result.criticalWindowMissing) {
+            val usedFallback = bitmap == null || result.criticalWindowMissing
+            val attachment = if (usedFallback) {
                 // 无障碍没拿到帧：按「屏幕截图方式」设置兜底（root/Shizuku）。
                 captureFallbackAttachment()
             } else {
                 encodeScreenContextAttachment(bitmap)
             }
-            finalizeEntryCapture(generation, voiceWake, attachment)
+            finalizeEntryCapture(generation, voiceWake, attachment, fromFallback = usedFallback)
         }
     }
 
@@ -456,6 +472,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         generation: Long,
         voiceWake: Boolean,
         attachment: EtaScreenContextAttachment?,
+        fromFallback: Boolean,
     ) {
         scope.launch {
             // 学习顺序在 IO 线程先读好：它只是 chips 的初始底座，不能占主线程做磁盘读。
@@ -470,6 +487,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 if (generation != entryGeneration) return@withContext
                 entryCaptureJob = null
                 screenContextAttachment = attachment
+                screenContextAttachmentFromFallback = attachment != null && fromFallback
                 uiState = uiState.copy(
                     screenContext = if (attachment == null) {
                         EtaScreenContextUiState(
@@ -956,6 +974,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         if (!uiState.screenContext.selected &&
             uiState.screenContext.phase == EtaScreenContextPhase.AVAILABLE &&
             screenContextAttachment != null &&
+            !screenContextAttachmentFromFallback &&
             AgentScreenIntent.matches(normalized)
         ) {
             uiState = uiState.copy(
@@ -1123,7 +1142,81 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
             }
             // 输入区携带的模型 / 助手 / 思考档位 / 工具开关 → 运行时配置；
             // 取不到（理论上不会）时退回默认配置。
-            val config = composerState.buildRunConfig() ?: AgentModelClient.loadConfig()
+            val baseConfig = composerState.buildRunConfig() ?: AgentModelClient.loadConfig()
+            // 端侧 OCR 先提字是可选项：默认翻译仍走视觉识别模型，只有用户在
+            // 「端侧 OCR 模型 → 图片翻译优先用本地 OCR」开启时才先本地读字；
+            // 「整理屏幕内容」同理，本地文字不足时按场景回退（翻译回退视觉识别模型 /
+            // 整理回退原截图）。
+            val localOcrScene = when (toolPreset) {
+                AgentVoiceToolPresets.SCREEN_TRANSLATE -> TraditionalOcrScene.TRANSLATE
+                AgentVoiceToolPresets.SCREEN_ORGANIZE -> TraditionalOcrScene.ORGANIZE
+                else -> null
+            }
+            val localScreenText = if (localOcrScene != null && runImages.isNotEmpty() &&
+                TraditionalOcrSettings.isEnabledFor(applicationContext, localOcrScene)
+            ) {
+                runImages.mapNotNull { image ->
+                    runCatching {
+                        TraditionalOcrTextRecognizer.recognizeReference(
+                            context = applicationContext,
+                            reference = image.reference,
+                            // 唤醒阶段可能已对同一帧跑过 Pass1：直接接上省一次全图推理。
+                            existingPass1 = EtaScreenWakeOcrCache.take(image.reference)?.pass1,
+                        )
+                    }.getOrNull()?.takeIf { it.isNotBlank() }
+                }.joinToString("\n\n").ifBlank { null }
+            } else {
+                null
+            }
+            val localMinChars = when (localOcrScene) {
+                TraditionalOcrScene.TRANSLATE -> TRANSLATE_LOCAL_OCR_MIN_CHARS
+                TraditionalOcrScene.ORGANIZE -> ORGANIZE_LOCAL_OCR_MIN_CHARS
+                else -> Int.MAX_VALUE
+            }
+            // 「翻译屏幕」改走专用翻译模型：Index-Translate 这类端到端翻译模型可直接吃
+            // 截图、直接吐译文，省掉工具往返。取不到翻译模型时保持原配置不变。
+            val config = if (toolPreset == AgentVoiceToolPresets.SCREEN_TRANSLATE) {
+                // resolveForTranslation 同时对齐重连策略并把模型按「支持视觉」处理：
+                // 端点的 vision:false 不可信，截图必须原样进入翻译模型。
+                ModelFeaturePreferences.selection(ModelFeature.TRANSLATE).resolveForTranslation(baseConfig)
+                    ?.let { translate ->
+                        // 只换「模型」这一层：助手身份与工具开关仍随本次入口配置。
+                        translate.copy(
+                            assistantId = baseConfig.assistantId,
+                            terminalTools = baseConfig.terminalTools,
+                            browserTools = baseConfig.browserTools,
+                            screenTools = baseConfig.screenTools,
+                            deviceTools = baseConfig.deviceTools,
+                            personalTools = baseConfig.personalTools,
+                        )
+                    }
+            } else {
+                null
+            } ?: baseConfig
+            // 本地 OCR 文字够用时直接采用；翻译场景本地不足才回退已配置的视觉识别模型。
+            val translatedScreenText = localScreenText?.takeIf { it.length >= localMinChars }
+                ?: if (toolPreset == AgentVoiceToolPresets.SCREEN_TRANSLATE && runImages.isNotEmpty()) {
+                    ModelFeaturePreferences.selection(ModelFeature.TRANSLATE_VISION)
+                        .resolveTranscription(baseConfig)
+                        ?.let { vision ->
+                            runImages.mapNotNull { image ->
+                                runCatching {
+                                    AgentImageTranscription.transcribe(
+                                        config = vision,
+                                        imageReference = image.reference,
+                                        controller = AgentRunController(),
+                                        sessionId = conversationKey,
+                                    )
+                                }.getOrNull()?.takeIf { it.isNotBlank() }
+                            }.joinToString("\n\n").ifBlank { null }
+                        }
+                } else {
+                    null
+                }
+            val runPrompt = translatedScreenText
+                ?.let { "$runtimePrompt\n\n[屏幕文字]\n$it" }
+                ?: runtimePrompt
+            val runImagesToSend = if (translatedScreenText != null) emptyList() else runImages
             val payload = AgentExternalArchivePayload(
                 userText = runtimePrompt,
                 conversationKey = conversationKey,
@@ -1150,9 +1243,9 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                     // 分支；allowUnmeasuredContextSend 同样按该分支置 true。
                     turnId = runId,
                     assistantId = config.assistantId,
-                    prompt = runtimePrompt,
+                    prompt = runPrompt,
                     config = config,
-                    images = runImages,
+                    images = runImagesToSend,
                     history = conversationHistory,
                     historyAlreadyCompacted = true,
                     modelSessionId = conversationKey,
@@ -1178,7 +1271,7 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 if (activeRunHandoff?.runId == runId) activeRunHandoff = null
                 if (result.ok) {
                     conversationHistory = conversationHistory +
-                        AgentModelClient.buildUserHistoryMessage(runtimePrompt, runImages) +
+                        AgentModelClient.buildUserHistoryMessage(runPrompt, runImagesToSend) +
                         result.transcript
                     uiState = uiState.copy(
                         phase = EtaVoicePhase.READY,
@@ -1723,6 +1816,11 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         val attachment = screenContextAttachment ?: return
         PickupCodeSettings.ensureLoaded(applicationContext)
         if (PickupCodeSettings.localOcrOnly) {
+            // 纯本地识别是严格离线链路：端侧 OCR 被关闭时没有模型可回退，直接给出明确失败卡。
+            if (!TraditionalOcrSettings.isEnabledFor(applicationContext, TraditionalOcrScene.PICKUP_CODE)) {
+                submitPickupPresetOcrDisabled()
+                return
+            }
             submitPickupPresetPureLocal(attachment)
             return
         }
@@ -1769,6 +1867,25 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
                 submitPrompt(prompt, toolPreset = ScreenContextPreset.PICKUP_CODE.toolPreset)
             }
         }
+    }
+
+    /**
+     * 「纯本地识别」遇到端侧 OCR 关闭：严格离线链路没有模型可回退，直接注入失败卡并说明原因。
+     * 屏幕上下文按 submitPrompt 同款口径消费，不额外发起 run。
+     */
+    private fun submitPickupPresetOcrDisabled() {
+        screenContextAttachment = null
+        uiState = uiState.copy(
+            screenContext = EtaScreenContextStateReducer.consume(),
+            messages = uiState.messages + ToolActivityMessageUi(
+                id = "pickup-ocr-${UUID.randomUUID()}",
+                toolName = AgentPickupCodeToolCatalog.PICKUP_CODE,
+                status = ToolActivityStatusUi.Failed,
+                argumentsSummary = getString(R.string.pickup_ocr_card_done),
+                resultSummary = getString(R.string.pickup_ocr_card_none),
+                resultDetail = getString(R.string.pickup_ocr_card_disabled),
+            ),
+        )
     }
 
     /**
@@ -2111,6 +2228,10 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
 
         /** 「记取餐码」预设本地 OCR 的有界等待：含首次模型加载，超时即走模型视觉兜底。 */
         private const val PICKUP_OCR_TIMEOUT_MS = 6_000L
+        /** 翻译屏幕本地 OCR 的最短可用文字：低于该长度视为没读到有效内容，回退视觉识别模型。 */
+        private const val TRANSLATE_LOCAL_OCR_MIN_CHARS = 4
+        /** 整理屏幕内容本地 OCR 的最短可用文字：太低说明屏幕以图形为主，保留截图给模型。 */
+        private const val ORGANIZE_LOCAL_OCR_MIN_CHARS = 12
         /** 唤醒截图临时文件的保留时长：覆盖浮窗关闭后 run 在 Runtime 继续执行的时间。 */
         private const val ENTRY_SCREEN_FILE_TTL_MS = 60 * 60 * 1000L
         private val mainHandler = Handler(Looper.getMainLooper())
@@ -2160,10 +2281,18 @@ internal class EtaAssistantOverlayService : Service(), LifecycleOwner, SavedStat
         }
 
         fun show(context: Context) {
-            context.applicationContext.startService(
-                Intent(context.applicationContext, EtaAssistantOverlayService::class.java)
-                    .setAction(ACTION_SHOW),
-            )
+            // 调用方是系统会话进程：应用整体在后台时 startService 可能被后台启动限制拦下。
+            // 不能让它把 :voice_session 进程带崩——至少留下可诊断的日志，会话侧照常收尾。
+            runCatching {
+                context.applicationContext.startService(
+                    Intent(context.applicationContext, EtaAssistantOverlayService::class.java)
+                        .setAction(ACTION_SHOW),
+                )
+            }.onFailure { throwable ->
+                AndroidAgentLogger.warnThrottled("eta_assistant_overlay_start_failed") {
+                    "Eta assistant overlay start failed, type=${throwable.javaClass.simpleName}"
+                }
+            }
         }
 
         fun dismiss(context: Context) {

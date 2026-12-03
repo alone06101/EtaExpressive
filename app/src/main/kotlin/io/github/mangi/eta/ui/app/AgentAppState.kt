@@ -406,26 +406,6 @@ internal class AgentAppState(
     private val runtimeRefreshPending = AtomicBoolean(false)
     // Main-thread cursor: bounded recovery passes rotate rather than dropping older owners.
     private var questionRecoveryQueryOffset = 0
-    /**
-     * 新会话默认的思考深度：设置页「默认思考深度」写入，OFF 视为跟随模型（DEFAULT）。
-     *
-     * 刻意用 getter 而不是构造时读一次：否则改完设置必须重启应用才生效。
-     */
-    private val defaultReasoningEffort: io.github.mangi.eta.data.model.ReasoningEffort
-        get() = Prefs.defaultReasoningEffort()
-
-    /**
-     * 兼容位：历史代码用布尔判断「默认是否开启思考」。
-     *
-     * 由 [defaultReasoningEffort] 派生，避免两处各自读一个开关导致不一致。
-     */
-    private val defaultThinkingEnabled: Boolean
-        get() = defaultReasoningEffort.enablesReasoning
-
-    /** 新会话的初始状态：思考开关与档位都取设置页的默认深度。 */
-    private fun defaultConversationState(): AgentChatHomeUiState =
-        emptyChatState(defaultReasoningEffort.enablesReasoning)
-            .copy(reasoningEffort = defaultReasoningEffort)
     private var skillNoticeSequence = 0L
     private var pendingSkillZipUri: Uri? = null
     private var pendingSkillZipSha256: String? = null
@@ -449,6 +429,7 @@ internal class AgentAppState(
     private var overheadConfigurationGeneration = 0L
 
     private var currentReasoningCapabilities: ModelReasoningCapabilities? = null
+    private var currentDraftReasoningCustomized = false
     private var fileAttachmentOwnerVersion = 0L
     private var conversationSelectionVersion = 0L
     private var conversationSelectionJob: Job? = null
@@ -569,6 +550,7 @@ internal class AgentAppState(
                 conversationDeletedAt = snapshot.deletedAt
                 conversationFolders = snapshot.folders
                 conversationDispatchMarks = snapshot.dispatchMarkedIds
+                currentDraftReasoningCustomized = false
                 homeState = selectedConversationId?.let(::conversationState) ?: newDraftChatState()
                 conversationPaneState = conversationPaneState.copy(selectedConversationId = selectedConversationId)
                 refreshConversationSummaries()
@@ -1720,7 +1702,7 @@ internal class AgentAppState(
         private set
 
     var homeState by mutableStateOf(
-        selectedConversationId?.let(::conversationState) ?: emptyChatState(false)
+        selectedConversationId?.let(::conversationState) ?: emptyChatState(configuredDefaultReasoningEffort())
     )
         private set
 
@@ -1898,6 +1880,7 @@ internal class AgentAppState(
         observeRuntimeArchiveCompletions()
         observeLiveRunHandoffs()
         observeAutoCompressEnabled()
+        observeDefaultReasoningPreferences()
         scope.launch(Dispatchers.Main.immediate) {
             conversationSubAgentPreferences.revision.collectLatest { refreshRequestOverhead() }
         }
@@ -2064,6 +2047,27 @@ internal class AgentAppState(
         }
     }
 
+    private fun observeDefaultReasoningPreferences() {
+        scope.launch(Dispatchers.Main.immediate) {
+            val prefs = Prefs.localAgentPreferences()
+            val keys = setOf(
+                Prefs.Keys.AGENT_THINKING_ENABLED,
+                Prefs.Keys.AGENT_DEFAULT_REASONING_EFFORT,
+            )
+            val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+                if (key == null || key in keys) {
+                    scope.launch(Dispatchers.Main.immediate) { applyDefaultReasoningToPureDraft() }
+                }
+            }
+            prefs?.registerOnSharedPreferenceChangeListener(listener)
+            try {
+                kotlinx.coroutines.awaitCancellation()
+            } finally {
+                prefs?.unregisterOnSharedPreferenceChangeListener(listener)
+            }
+        }
+    }
+
     private fun requestOverheadAssistant(state: AgentChatHomeUiState = homeState) =
         AssistantRepository.profile(resolvedAssistantId(state)) ?: AssistantRepository.active()
 
@@ -2071,7 +2075,7 @@ internal class AgentAppState(
         owner = when (val owner = subAgentConfigOwner) {
             is SubAgentConfigKey.Conversation -> "conversation:${owner.value}"
             is SubAgentConfigKey.Draft -> "draft:${owner.value}"
-            is SubAgentConfigKey.Preset -> error("预设不能作为会话运行配置")
+            is SubAgentConfigKey.Global -> error("全局目录不能作为会话运行配置")
         },
         providerId = homeState.providerId,
         modelId = homeState.modelId,
@@ -2230,7 +2234,6 @@ internal class AgentAppState(
             bindingRefreshAfterArchive = true
             return
         }
-        val initializingDraftBinding = selectedConversationId == null && homeState.modelId.isBlank() && homeState.providerId.isBlank()
         if (homeState.modelId.isBlank() && homeState.providerId.isBlank() && selectionProviders.isNotEmpty()) {
             updateCurrentConversation(homeState.copy(providerId = defaultProviderId.orEmpty(), modelId = defaultModelId.orEmpty()))
             if (selectedConversationId != null) persistConversations()
@@ -2248,8 +2251,8 @@ internal class AgentAppState(
         }, isChanging = false)
         currentReasoningCapabilities = if (provider != null && model != null)
             RuntimeConfigRepository.buildRuntimeConfig(provider, model, assistant = null).reasoningCapabilities else null
-        // Display effective choices, but retain the user's saved preference until they explicitly change it.
-        val next = if (initializingDraftBinding && model != null) {
+        // 仅纯净草稿跟随默认值；带内容草稿与既有空会话都保留自己的 effort。
+        val next = if (isPureUnboundDraft() && !currentDraftReasoningCustomized) {
             homeState.withPreferredReasoningEffort()
         } else homeState.copy(availableReasoningEfforts = currentReasoningCapabilities?.selectableEfforts.orEmpty())
         val scopedNext = if (provider != null && model != null && next.cloudRouteSignature != null &&
@@ -2305,7 +2308,7 @@ internal class AgentAppState(
         providerId: String,
         modelId: String,
         stored: ReasoningEffort?,
-    ): ReasoningEffort = modelReasoningMemory[modelReasoningKey(providerId, modelId)] ?: stored ?: ReasoningEffort.OFF
+    ): ReasoningEffort? = modelReasoningMemory[modelReasoningKey(providerId, modelId)] ?: stored
 
     private fun rememberModelReasoningEffort(providerId: String, modelId: String, effort: ReasoningEffort) {
         if (providerId.isBlank() || modelId.isBlank()) return
@@ -2317,14 +2320,46 @@ internal class AgentAppState(
         }
     }
 
+    private fun configuredDefaultReasoningEffort(): ReasoningEffort =
+        if (agentBooleanForUi(Prefs.Keys.AGENT_THINKING_ENABLED)) {
+            Prefs.defaultReasoningEffort()
+        } else {
+            ReasoningEffort.OFF
+        }
+
     private fun preferredReasoningEffortForCurrentModel(): ReasoningEffort {
         val model = modelPickerState.selectedModel
-        val preferred = if (model == null) {
-            ReasoningEffort.OFF
-        } else {
-            rememberedModelReasoningEffort(model.providerId, model.id, model.preferredReasoningEffort)
+        val remembered = model?.let {
+            rememberedModelReasoningEffort(it.providerId, it.id, it.preferredReasoningEffort)
         }
-        return ConversationReasoningPolicy.resolve(preferred, currentReasoningCapabilities)
+        val requested = remembered ?: configuredDefaultReasoningEffort()
+        return currentReasoningCapabilities?.normalize(requested) ?: requested
+    }
+
+    private fun isPureUnboundDraft(): Boolean {
+        val state = homeState
+        return selectedConversationId == null &&
+            state.conversationContentLoaded &&
+            state.messages.isEmpty() &&
+            state.history.isEmpty() &&
+            state.loadedFromSortIndex == 0 &&
+            state.earlierPersistedCount == 0 &&
+            state.input.isBlank() &&
+            currentDraftField().text.isBlank() &&
+            state.pendingImages.isEmpty() &&
+            state.pendingFileReferences.isEmpty() &&
+            state.pendingConversationMentions.isEmpty() &&
+            state.appliedRuntimeRunIds.isEmpty() &&
+            state.activeRunId == null &&
+            state.messageEdit == null &&
+            !state.isStreaming &&
+            !state.isPaused &&
+            !state.isRemote
+    }
+
+    private fun applyDefaultReasoningToPureDraft() {
+        if (!isPureUnboundDraft() || currentDraftReasoningCustomized) return
+        homeState = homeState.withPreferredReasoningEffort()
     }
 
     private fun AgentChatHomeUiState.withPreferredReasoningEffort(): AgentChatHomeUiState {
@@ -2453,7 +2488,7 @@ internal class AgentAppState(
         val conversationId = archiveConversationId(notice.source, payload.conversationKey)
         val effort = payload.reasoningEffort
             ?: payload.thinkingEnabled?.let(ReasoningEffort::fromLegacy)
-            ?: defaultReasoningEffort
+            ?: configuredDefaultReasoningEffort()
         val existingState = conversationState(conversationId)
             ?: emptyChatState(effort.enablesReasoning).copy(reasoningEffort = effort)
         if (AgentRuntimeHistoryReducer.wasApplied(existingState, runId)) return
@@ -2880,6 +2915,7 @@ internal class AgentAppState(
             selectedRemoteServerId = null
             pendingNewConversationFolderId = null
             fileAttachmentOwnerVersion += 1
+            currentDraftReasoningCustomized = false
             homeState = selectedConversationId
                 ?.let(::conversationState)
                 ?: newDraftChatState()
@@ -3346,7 +3382,7 @@ internal class AgentAppState(
         )
         val archivedEffort = payload.reasoningEffort
             ?: payload.thinkingEnabled?.let(ReasoningEffort::fromLegacy)
-            ?: defaultReasoningEffort
+            ?: configuredDefaultReasoningEffort()
         val existingState = conversationState(conversationId) ?: emptyChatState(
             archivedEffort.enablesReasoning
         ).copy(reasoningEffort = archivedEffort)
@@ -3420,6 +3456,8 @@ internal class AgentAppState(
     fun updateReasoningEffort(effort: ReasoningEffort) {
         if (rejectConversationArchiveMutation()) return
         if (homeState.isStreaming && !homeState.isPaused) return
+        val unboundDraft = selectedConversationId == null
+        if (unboundDraft) currentDraftReasoningCustomized = true
         val normalized = ConversationReasoningPolicy.resolve(effort, currentReasoningCapabilities)
         if (normalized == homeState.reasoningEffort) return
         val replacedRun = activeRunIdForSelectedConversation().takeIf { homeState.isPaused }
@@ -3429,7 +3467,7 @@ internal class AgentAppState(
                 reasoningEffort = normalized,
             )
         )
-        rememberModelReasoningEffort(homeState.providerId, homeState.modelId, normalized)
+        if (!unboundDraft) rememberModelReasoningEffort(homeState.providerId, homeState.modelId, normalized)
         if (selectedConversationId != null) persistConversations()
         replacedRun?.let { stopRun(it, reason = AgentChildControlPolicy.Reason.SETTINGS_CHANGED) }
     }
@@ -3517,8 +3555,14 @@ internal class AgentAppState(
         val replacedRun = activeRunIdForSelectedConversation().takeIf { homeState.isPaused }
         modelBindingGeneration++
         val config = RuntimeConfigRepository.buildRuntimeConfig(provider, model, assistant = null)
-        val requestedEffort = rememberedModelReasoningEffort(provider.id, model.id, model.preferredReasoningEffort)
-        val nextEffort = ConversationReasoningPolicy.resolve(requestedEffort, config.reasoningCapabilities)
+        // 未绑定草稿的手工档位优先于目标模型记忆；仅未手工选择的草稿才恢复目标模型默认。
+        val requestedEffort = if (selectedConversationId == null && currentDraftReasoningCustomized) {
+            homeState.reasoningEffort
+        } else {
+            rememberedModelReasoningEffort(provider.id, model.id, model.preferredReasoningEffort)
+                ?: configuredDefaultReasoningEffort()
+        }
+        val nextEffort = config.reasoningCapabilities?.normalize(requestedEffort) ?: requestedEffort
         updateCurrentConversation(homeState.copy(providerId = provider.id, modelId = model.id,
             gptSpeedMode = rememberedGptSpeedMode(provider.id, model.id),
             reasoningEffort = nextEffort, thinkingEnabled = nextEffort.enablesReasoning,
@@ -3561,10 +3605,9 @@ internal class AgentAppState(
         val next = if (targetModel != null) {
             val (provider, model) = targetModel
             val config = RuntimeConfigRepository.buildRuntimeConfig(provider, model, assistant = null)
-            val nextEffort = ConversationReasoningPolicy.resolve(
-                rememberedModelReasoningEffort(provider.id, model.id, model.preferredReasoningEffort),
-                config.reasoningCapabilities,
-            )
+            val requestedEffort = rememberedModelReasoningEffort(provider.id, model.id, model.preferredReasoningEffort)
+                ?: configuredDefaultReasoningEffort()
+            val nextEffort = config.reasoningCapabilities?.normalize(requestedEffort) ?: requestedEffort
             state.copy(
                 providerId = provider.id,
                 modelId = model.id,
@@ -3728,7 +3771,6 @@ internal class AgentAppState(
         selectedConversationId = conversationId
         pendingNewConversationFolderId = selectedFolderId
         homeState = newDraftChatState()
-        rememberModelReasoningEffort(homeState.providerId, homeState.modelId, homeState.reasoningEffort)
         billedOverheadConversationId = null
         billedOverheadTokens = null
         conversationPaneState = conversationPaneState.copy(
@@ -4881,7 +4923,7 @@ internal class AgentAppState(
                 if (stillCurrent()) {
                     if (failure is BranchArchiveCopyException) Toast.makeText(appContext,
                         appContext.getString(R.string.appst_branch_archive_copy_failed), Toast.LENGTH_LONG).show()
-                    else showRevisionHistoryUnavailableNotice("entry=launchConversationRevision")
+                    else showRevisionHistoryUnavailableNotice()
                 }
             } finally {
                 withContext(NonCancellable + Dispatchers.Main.immediate) { conversationRevisionBusy = false }
@@ -5478,10 +5520,18 @@ internal class AgentAppState(
                         io.github.mangi.eta.agent.model.AgentToolGroups
                             .toolNamesFromToolCallsJson(prefix.map { it.toolCallsJson }),
                     )
-                    val committed = io.github.mangi.eta.agent.model.AgentToolGroups
-                        .openedGroupsMarker(markerGroups)
-                        ?.let { content -> result + AgentModelClient.ConversationMessage(role = "system", content = content) }
-                        ?: result
+                    // 已加载组的工具文档同样会被摘要掉；从原始前缀抽取，保留尾已有的不重复。
+                    val systemMarkers = buildList {
+                        io.github.mangi.eta.agent.model.AgentToolGroups.openedGroupsMarker(markerGroups)
+                            ?.let { add(AgentModelClient.ConversationMessage(role = "system", content = it)) }
+                        io.github.mangi.eta.agent.model.AgentToolDocsMarker.marker(
+                            history.take(cut),
+                            io.github.mangi.eta.agent.model.AgentToolDocsMarker.documentedNames(
+                                history.drop(cut).flatMap { listOf(it.content, it.contentJson) },
+                            ),
+                        )?.let { add(AgentModelClient.ConversationMessage(role = "system", content = it)) }
+                    }
+                    val committed = result + systemMarkers
                     boundArchive.record(id, "ready")
                     // attachReferences + compactionReduced + ready 全部成功之后才宣告摘要提交成功。
                     onSummaryCommitted?.invoke()
@@ -5696,13 +5746,7 @@ internal class AgentAppState(
         val initialPersistence = persistConversations(contentConversationIds = setOf(conversationId))
 
         val preparationJob = scope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
-            val permittedReasoningEffort = if (
-                agentBooleanForUi(Prefs.Keys.AGENT_THINKING_ENABLED)
-            ) {
-                ConversationReasoningPolicy.resolve(reasoningEffort, runConfig.reasoningCapabilities)
-            } else {
-                ReasoningEffort.OFF
-            }
+            val permittedReasoningEffort = ConversationReasoningPolicy.resolve(reasoningEffort, runConfig.reasoningCapabilities)
             val config = runConfig.copy(
                 errorReconnectPolicy = SettingsDataStore.settings().errorReconnectPolicy.persistedValue,
                 terminalTools = agentBooleanForUi(Prefs.Keys.AGENT_TERMINAL_TOOLS),
@@ -6560,6 +6604,25 @@ internal class AgentAppState(
 
     fun removePendingImage(id: String) {
         updateCurrentConversation(homeState.copy(pendingImages = homeState.pendingImages.filterNot { it.id == id }))
+    }
+
+    /**
+     * 划词翻译：把系统文本菜单交进来的文本落成待发送草稿，由用户确认后再发。
+     *
+     * 主界面 exported 且 PROCESS_TEXT 无调用方校验，任何应用都能投递文本；直接
+     * sendCurrentMessage 会让外部应用触发计费请求与工具调用。这里只填充输入框，
+     * 并限制长度，超大文本不会占满会话。
+     */
+    fun seedSelectionTranslationDraft(text: String) {
+        val trimmed = text.trim().take(MAX_PROCESS_TEXT_CHARS)
+        if (trimmed.isEmpty()) return
+        val conversationId = selectedConversationId
+        val prompt = appContext.getString(R.string.process_text_translate_prompt, trimmed)
+        val existing = currentDraftField().text.toString()
+        conversationDrafts.replace(
+            conversationId,
+            if (existing.isBlank()) prompt else existing + "\n" + prompt,
+        )
     }
 
     fun attachSharedUris(uris: List<String>) {
@@ -9347,10 +9410,9 @@ internal class AgentAppState(
         if (!beginNewSubAgentDraft()) return
         conversationDrafts.replace(null, draft.input)
         selectedConversationId = null
-        homeState = defaultConversationState().copy(
+        currentDraftReasoningCustomized = true
+        homeState = emptyChatState(draft.reasoningEffort).copy(
             input = draft.input,
-            thinkingEnabled = draft.reasoningEffort.enablesReasoning,
-            reasoningEffort = draft.reasoningEffort,
             availableReasoningEfforts = currentReasoningCapabilities?.selectableEfforts.orEmpty(),
             pendingImages = draft.pendingImages,
             pendingFileReferences = draft.pendingFileReferences,
@@ -9502,8 +9564,8 @@ internal class AgentAppState(
     }
 
     private fun conversationStateForRun(runId: String): AgentChatHomeUiState {
-        val conversationId = conversationIdForRun(runId) ?: return defaultConversationState()
-        return conversationState(conversationId) ?: defaultConversationState()
+        val conversationId = conversationIdForRun(runId) ?: return emptyChatState(configuredDefaultReasoningEffort())
+        return conversationState(conversationId) ?: emptyChatState(configuredDefaultReasoningEffort())
     }
 
     private fun conversationState(id: String?): AgentChatHomeUiState? {
@@ -10015,18 +10077,16 @@ internal class AgentAppState(
     }
 
     // Copy the active conversation once; later edits remain local to each conversation.
-    private fun newDraftChatState(): AgentChatHomeUiState =
-        emptyChatState(false)
-            .copy(
-                providerId = currentBoundProviderId(),
-                modelId = currentBoundModelId(),
-                assistantId = currentBoundAssistantId(),
-                // 新会话用设置里的「默认思考深度」：旧实现继承上一个会话的档位，
-                // 结果改完默认深度后新建会话仍是旧值（用户现场：设置 high、新建仍是原档位）。
-                reasoningEffort = defaultReasoningEffort,
-                thinkingEnabled = defaultReasoningEffort.enablesReasoning,
-                availableReasoningEfforts = currentReasoningCapabilities?.selectableEfforts.orEmpty(),
-            ).withCurrentGptSpeedBinding()
+    private fun newDraftChatState(): AgentChatHomeUiState {
+        currentDraftReasoningCustomized = false
+        val effort = preferredReasoningEffortForCurrentModel()
+        return emptyChatState(effort).copy(
+            providerId = currentBoundProviderId(),
+            modelId = currentBoundModelId(),
+            assistantId = currentBoundAssistantId(),
+            availableReasoningEfforts = currentReasoningCapabilities?.selectableEfforts.orEmpty(),
+        ).withCurrentGptSpeedBinding()
+    }
 
     private fun restoreConversationRuntimeModel() {
         modelBindingGeneration++
@@ -10052,6 +10112,8 @@ internal class AgentAppState(
     private companion object {
         const val MAX_TITLE_CHARS = 24
         const val MAX_PREVIEW_CHARS = 48
+        /** 外部 PROCESS_TEXT 文本上限：系统文本菜单投递不可信，避免超大文本拖垮会话。 */
+        const val MAX_PROCESS_TEXT_CHARS = 8_000
         const val LEGACY_STOPPED_ERROR = "已停止"
         const val SYNTHETIC_STATUS_STOPPED = "eta_status:stopped"
         // 数据状态以较粗粒度发布，文字显现由独立的帧时钟连续推进。
@@ -10069,13 +10131,18 @@ internal class AgentAppState(
         /** 归档快照内消息 id 前缀：`archive-<16位序号>-<原 id>`。 */
         const val ARCHIVE_MESSAGE_ID_PREFIX = "archive-"
 
-        fun emptyChatState(thinkingEnabled: Boolean): AgentChatHomeUiState =
+        fun emptyChatState(thinkingEnabled: Boolean): AgentChatHomeUiState = emptyChatState(
+            ReasoningEffort.fromLegacy(thinkingEnabled)
+        )
+
+        fun emptyChatState(reasoningEffort: ReasoningEffort): AgentChatHomeUiState =
             AgentChatHomeUiState(
                 messages = emptyList(),
                 history = emptyList(),
                 input = "",
                 isStreaming = false,
-                thinkingEnabled = thinkingEnabled,
+                thinkingEnabled = reasoningEffort.enablesReasoning,
+                reasoningEffort = reasoningEffort,
             )
 
         fun newConversationId(): String = "conv-${UUID.randomUUID()}"
@@ -10581,6 +10648,7 @@ private fun toolItemCatalog(context: Context): List<ToolItemUi> = listOf(
         ToolItemUi("launch_app", context.getString(R.string.tool_ui_open_app_7c65e7), context.getString(R.string.tool_ui_start_the_specified_package_name_or_application__beabff)),
         ToolItemUi("open_uri", context.getString(R.string.tool_ui_open_with_app_32c24e), context.getString(R.string.tool_ui_explicitly_hand_over_links_or_deep_links_to_exte_35ff26)),
         ToolItemUi("text_to_speech", context.getString(R.string.tool_ui_text_to_speech), context.getString(R.string.tool_ui_text_to_speech_summary)),
+        ToolItemUi("translate", context.getString(R.string.tool_ui_translate), context.getString(R.string.tool_ui_translate_summary)),
         ToolItemUi("memory_get", context.getString(R.string.tool_ui_read_memory_979135), context.getString(R.string.tool_ui_paged_to_read_or_retrieve_long_term_memory_in_me_88afc4)),
         ToolItemUi("ask_user", context.getString(R.string.tool_ui_ask_user), context.getString(R.string.tool_ui_ask_user_summary)),
         ToolItemUi("skills_list", context.getString(R.string.tool_ui_skills_list), context.getString(R.string.tool_ui_skills_list_summary)),

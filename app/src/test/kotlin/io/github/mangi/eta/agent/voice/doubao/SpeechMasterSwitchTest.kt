@@ -16,6 +16,7 @@ import org.robolectric.annotation.Config
 class SpeechMasterSwitchTest {
     private val context get() = RuntimeEnvironment.getApplication()
     @Before fun reset() {
+        DoubaoSecretStore.allowPlaintextFallbackForTests = true
         context.getSharedPreferences("doubao_voice", Context.MODE_PRIVATE).edit().clear().commit()
         context.getSharedPreferences("offline_speech", Context.MODE_PRIVATE).edit().clear().commit()
     }

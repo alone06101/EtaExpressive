@@ -114,6 +114,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object TitleModel : AppRoute
 
+    /** 翻译模型设置页：屏幕翻译与 translate 工具共用。 */
+    @Serializable
+    data object TranslateModel : AppRoute
+
     @Serializable
     data object ErrorReconnectSettings : AppRoute
 
@@ -124,9 +128,12 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object SubAgents : AppRoute
 
-    /** 子代理预设组详情：组内子代理配置。独立路由才能获得与兄弟页面一致的入栈/出栈转场。 */
+    /** 单个子代理的整屏配置页；sessionScoped 表示编辑本会话覆盖而非全局目录。 */
     @Serializable
-    data class SubAgentPresetDetail(val presetId: String) : AppRoute
+    data class SubAgentDetail(
+        val agentId: String,
+        val sessionScoped: Boolean = false,
+    ) : AppRoute
 
     @Serializable
     data object VoiceModeSettings : AppRoute
@@ -257,6 +264,10 @@ sealed interface AppRoute : NavKey {
     /** 端侧设备动作模型设置页：双源下载、令牌、推理后端。 */
     @Serializable
     data object MobileActionsSettings : AppRoute
+
+    /** 端侧 OCR 模型设置页：内置 PP-OCRv6 Tiny 的总开关与应用场景。 */
+    @Serializable
+    data object TraditionalOcrSettings : AppRoute
 
     /** 端侧设备动作试用页：指令 → 本地函数调用 → 真实执行。 */
     @Serializable

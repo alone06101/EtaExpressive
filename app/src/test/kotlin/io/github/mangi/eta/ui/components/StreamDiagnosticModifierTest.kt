@@ -31,10 +31,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +48,12 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w480dp-h900dp-mdpi")
 class StreamDiagnosticModifierTest {
+
+    // 产品默认关闭流式诊断（性能考虑），本测试验证的是诊断开启时的行为。
+    @Before fun enableDiagnosticsForTest() { StreamDiagnosticControl.update("0") }
+
+    @After fun restoreDiagnosticsAfterTest() { StreamDiagnosticControl.update("1") }
+
     @get:Rule val compose = createComposeRule()
 
     @Test fun disabledConstructionReturnsTheOriginalModifierChain() {
@@ -450,7 +458,7 @@ class StreamDiagnosticModifierTest {
                     }
                 }
             }
-            compose.runOnIdle { assertEquals(null, identity); logging.value = true }
+            compose.runOnIdle { assertEquals(null, identity); StreamDiagnosticControl.update("0"); logging.value = true }
             compose.waitForIdle()
             var firstSerial = 0L
             var frozen: Any? = null
@@ -501,8 +509,11 @@ class StreamDiagnosticModifierTest {
         val loggerEnabled = loggerField.get(null) as AtomicBoolean
         val previousActive = activeField.get(null)
         val previousEnabled = loggerEnabled.get()
+        // 诊断默认关闭后，用例必须显式开启（"0" 表示开），结束后恢复原状。
+        val previousAllowed = StreamDiagnosticControl.allowed
         val session = StreamPerformanceDiagnostics.Session()
         loggerEnabled.set(true)
+        StreamDiagnosticControl.update("0")
         activeField.set(null, session)
         try {
             assertTrue(StreamPerformanceDiagnostics.enabled)
@@ -510,6 +521,7 @@ class StreamDiagnosticModifierTest {
         } finally {
             activeField.set(null, previousActive)
             loggerEnabled.set(previousEnabled)
+            StreamDiagnosticControl.update(if (previousAllowed) "0" else "1")
         }
     }
 }

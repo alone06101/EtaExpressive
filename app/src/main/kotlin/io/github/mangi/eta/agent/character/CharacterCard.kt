@@ -90,12 +90,22 @@ internal object CharacterCardCodec {
     private fun normalize(root: kotlinx.serialization.json.JsonElement): kotlinx.serialization.json.JsonElement {
         if (root !is kotlinx.serialization.json.JsonObject) return root
         val data = root["data"]
-        if (data !is kotlinx.serialization.json.JsonObject) return root
-        val merged = buildMap {
-            putAll(root)
-            putAll(data)
+        val merged = if (data is kotlinx.serialization.json.JsonObject) {
+            buildMap {
+                putAll(root)
+                putAll(data)
+            }
+        } else {
+            // v1 平铺格式：字段直接在顶层，没有 data 包裹。
+            root.toMap()
         }
-        return kotlinx.serialization.json.JsonObject(merged)
+        // SillyTavern/酒馆 v2 卡片没有 id 字段：缺失时用 name 兜底，避免整卡解析失败。
+        val withId = if (merged.containsKey("id")) merged else merged + (
+            "id" to kotlinx.serialization.json.JsonPrimitive(
+                (merged["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: "card",
+            )
+            )
+        return kotlinx.serialization.json.JsonObject(withId)
     }
 
     private fun readInt(bytes: ByteArray, offset: Int): Int =

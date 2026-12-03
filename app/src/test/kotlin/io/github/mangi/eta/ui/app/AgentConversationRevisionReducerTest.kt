@@ -436,13 +436,9 @@ class AgentConversationRevisionReducerTest {
         )
 
         val revised = AgentConversationRevisionReducer.deleteFromTurn(state, "assistant-2")
-        assertNotNull(revised)
-        val prefix = revised!!.history
-        // 悬空 tool_calls 必须被降级为空，否则下一轮模型会等一个永远不会来的工具结果。
-        assertTrue(
-            prefix.none { it.role == "assistant" && it.toolCallsJson.isNotBlank() && it.toolCallsJson != "[]" },
-            "prefix 里仍有悬空 tool_calls: " + prefix.map { it.toolCallsJson },
-        )
+        // 上游严格身份契约：前缀里存在归属无法确认的悬空 tool_calls 时一律拒绝。
+        // 宁可提示「无法定位」，也不把可能属于别的轮次的工具结果带进模型上下文。
+        assertNull(revised)
     }
 
     private fun conversationState(): AgentChatUiState = AgentChatUiState(

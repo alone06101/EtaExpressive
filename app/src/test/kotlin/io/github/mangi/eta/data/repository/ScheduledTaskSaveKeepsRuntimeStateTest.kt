@@ -3,7 +3,9 @@ package io.github.mangi.eta.data.repository
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import io.github.mangi.eta.data.model.ScheduledTask
+import io.github.mangi.eta.data.model.ScheduledTaskRun
 import io.github.mangi.eta.data.model.ScheduledTaskRunStatus
+import io.github.mangi.eta.data.model.ScheduledTaskTriggerSource
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -37,16 +39,25 @@ class ScheduledTaskSaveKeepsRuntimeStateTest {
         )
         ScheduledTaskRepository.saveTask(task, context = context)
 
-        // 模拟执行器写入运行态
-        ScheduledTaskRepository.updateScheduleState(
-            context = context,
-            taskId = task.id,
-            nextRunAt = 1_800_000_000_000L,
-            lastRunAt = 1_799_999_000_000L,
-            lastStatus = ScheduledTaskRunStatus.FAILED,
-            lastSummary = "运行失败",
-            consecutiveFailures = 2,
-        )
+        // 模拟执行器写入运行态：连续两次失败（SCHEDULE 触发才计入熔断名额）
+        repeat(2) { index ->
+            ScheduledTaskRepository.recordRunFinished(
+                run = ScheduledTaskRun(
+                    id = "run-save-keeps-" + index,
+                    taskId = task.id,
+                    triggerSource = ScheduledTaskTriggerSource.SCHEDULE,
+                    scheduledForAt = 1_800_000_000_000L,
+                    startedAt = 1_799_999_000_000L,
+                    finishedAt = 1_799_999_000_000L,
+                    status = ScheduledTaskRunStatus.FAILED,
+                    summary = "运行失败",
+                ),
+                advanceSchedule = true,
+                nowMs = 1_800_000_000_000L,
+                rescheduleAlarm = false,
+                context = context,
+            )
+        }
 
         // 模拟编辑页拿着旧快照再次保存
         ScheduledTaskRepository.saveTask(task, context = context)

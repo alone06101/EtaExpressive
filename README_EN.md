@@ -123,121 +123,33 @@ System tools, sensitive reads, sensitive writes, terminal and files, web browsin
 
 ## What this fork changes
 
-Lineage: [alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive) → [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) → [Mangi-11/Eta](https://github.com/Mangi-11/Eta). Beyond the inherited M3E interface and earlier fixes, the changes are grouped below; per-change details live in [Releases](https://github.com/alone06101/EtaExpressive/releases), the [commit history](https://github.com/alone06101/EtaExpressive/commits/main) and [engineering failure modes](docs/engineering-failure-modes.md).
-
-**Prompt chain**
-
-- Restored the system-prompt field on the provider page and its full save path. Upstream commit `c0dc9aac` removed the input while `ProviderSetting.systemPrompt` and the `system_prompt` column stayed, leaving values invisible, uneditable and unclearable; an empty string now persists as `null`, which equals "never set".
-- Added a "follow provider" switch on the assistant persona page (on by default): a non-empty provider prompt becomes the base with the persona appended; off, or an empty provider field, behaves exactly like upstream.
-- Added the single merge point `AssistantPrompt.runtimeBase` with the order "provider prompt (when following) → persona → built-in default", wired into runtime config, external entry normalization, dispatched work-session fallback and `AssistantRepository.systemPrompt`. Old profiles decode missing fields by default with no database migration.
-
-**Backup and restore**
-
-- **WebDAV cloud backup**: upload backup archives to your own WebDAV server (Basic Auth) with daily or weekly automation and per-item cloud restore. Passwords use AndroidKeyStore AES-GCM hardware encryption, keys never leave the TEE, and the UI can show a temporary plaintext view while everything written to disk stays encrypted. Cloud restore shares the local import validation chain (format, schema version, size limits); transfers use cacheDir temp files that are deleted afterwards.
-- Failed automatic backups retry within 15 minutes instead of waiting a full period; uploads are mutex-guarded and temp files use random names so alarms and "backup right after save" cannot corrupt the same archive.
-- Encryption unavailability is reported instead of silently reusing an old ciphertext; cloud list decryption failures are errors rather than "no backups"; network detection only checks INTERNET capability so captive portals and enterprise Wi-Fi are no longer misread as offline; changing only the period or content options reschedules alarms without re-uploading.
-
-**Sessions, import and export**
-
-- **Conversation copies**: long-press a session in the sidebar to clone it with all messages, attachments and model history, suffixed "copy" and keeping its category and model binding; repeated clones do not stack suffixes. It reuses the verified "export analysis → import as new session" path for id and run-id remapping and attachment references, so copies keep full context.
-- **Analysis import and export**: gates on size and message count (64MB / 100k messages / 16M characters per message) without copying whole byte arrays; raw model I/O export redacts runtime event credentials; imported images are written into the attachment directory and referenced as files; oversized sessions degrade to a checkpoint-free history instead of failing the import; stale run-state notifications are dropped; a dialog then chooses between the exported and the current model and assistant, validating each item.
-- **Self-consistent import history**: orphaned `tool` lines or dangling `tool_calls` in exported files made upstream reject every request with HTTP 400 ("reconnect failed"). Import now drops orphaned lines and clears dangling declarations while keeping the body, on both import entry points.
-- **Import no longer blocked by run recovery**: recovery only refreshes the external state of existing runs and does not conflict with writing a new session, so it is no longer a precondition. Genuine conflicts — generating, compacting, subagent running, model switching, manual compaction pending — are still blocked.
-- **Recovery lock fallback**: startup recovery, the recovery pump and recursive re-pumping all have timeouts plus a 60-second watchdog, so import, export and restore cannot be blocked forever by "recovering the previous run".
-
-**Runtime and tools**
-
-- **Capability assist**: cross-provider capability fill (see Models and BYOK), deliberately conservative — normal chat never triggers, a preferred provider without its own key is never overridden, tool assist only when a model explicitly lacks tool support, and window assist only when the previous round measurably hit 90% of the window. Speech synthesis is excluded to avoid fighting the dedicated read-aloud model setting.
-- **Mid-run interjection**: content sent while generating is injected as steering into the current run (queued at turn boundaries, interrupting streaming text while keeping what was written) instead of silently waiting for the next turn.
-- **Token-saving tool profiles**: narrow local tools per task (all / chat only / code troubleshooting / phone operations), remembered per provider and model, narrowing only — tools the user disabled cannot be re-enabled by a profile.
-- **Long tool output as archived recall**: results over 8192 characters keep head 8000 / tail 2000, the full text goes into the compaction archive, and the prompt hands back a `context-checkpoint` reference for `read_compacted_history` instead of re-running shell or grep.
-- **MCP no longer truncates silently**: tool cap 128 → 512, page size 8 → 24 and a 512KB directory budget; over-limit results say they may be incomplete, and a non-advancing cursor stops immediately.
-- **Dangling tool declarations no longer lock a long session**: when a tool is killed mid-run, the assistant's call declarations never receive results, so upstream rejects every later request as invalid ("reconnect failed") and the compaction cut points disappear for good. Before sending, those declarations are degraded to plain text (content kept, only the call field dropped); when the same assistant turn was written twice, the first declaration is dropped so upstream stops answering every question with HTTP 400. Complete batches are untouched and strict validation stays fail-closed.
-- **Compaction marker aligns by content**: the marker no longer guesses its position by counting back N user messages; it aligns against the retained user contents, so editing and jumping to a history entry cannot be thrown off by a single off-by-one.
-- **MCP self-configuration and local Skill install**: see Context and extensions.
-- **Scenario presets**: seven built-in presets (default / concise / coding / life / research / rigorous / technical); the assistant editor applies the matching append instructions to the persona in one tap. They are plain JSON assets and can be added to.
-- **Browser address bar**: a dedicated row above the tab strip; tap to edit (URI keyboard, Enter to navigate, cancel), with back / forward / refresh (stop while loading) on the right. Submitting with no tab open creates one, bare hosts get `https://`, and other input is treated as a search.
-- **Scheduled tasks**: Settings → Scheduled tasks creates background prompt runs on daily / weekdays / fixed-interval / cron schedules, with always / on-change / silent delivery, isolated or dedicated conversations, per-run timeout and automatic pausing after repeated failures. A single system alarm wakes the app; reboots, clock or timezone changes reschedule automatically.
-- **Task detail**: lists status, trigger source and summary of every run, with run-now and edit in the top bar; the runner logs under the ScheduledTask logcat tag so "did not run" is diagnosable.
-- **Run-now feedback**: tapping run-now immediately toasts "started", the row shows a spinner and the notification offers a stop action; the runtime wait is capped at 120s, after which the run fails with an explicit reason.
-- **Timeout and stop**: a single run waits at most 120s (plus a 15s stop grace), then is recorded as `TIMEOUT` and the runtime is explicitly told to stop; the execution trace goes to `files/scheduled_run.log` and is gated by the `scheduled_run_diag` setting.
-- **Concurrency and validation**: background triggers consult the on-disk state to skip a task that just ran; manual runs do not consume the failure budget; result notifications open the task detail; an unparsable cron expression is rejected on save.
-- **Fix**: tapping a task result notification now opens the task detail (the intent was emitted before, but the navigation effect was declared before pushRoute, so it never resolved).
-- **Diagnostics**: revision-locate failures now record the immediate caller frame (R8 renames classes, so the previous class-name match always produced -1).
-- **Measured**: a manual scheduled run returned in 3.5s with its result persisted, and result notifications open the task detail.
-- **Revision diagnostics**: failures are tagged per entry (edit / delete / branch / regenerate); the edit path also records target-id hit count, message count, history size and turn count.
-- **Revision fallback**: when strict text alignment fails, the turn is located by its run turnId, fixing "cannot locate" for edit/delete/branch in large conversations.
-- **Finer diagnostics**: failure logs now include the failing stage (target / user / locate), the turn hit count in history and the resolved historyIndex.
-- **"Cannot locate" fixed**: the history prefix no longer rejects the whole range for a dangling tool_call (it is demoted to text), and a trailing-ordinal fallback locates the turn after compaction.
-- **Answer self-review**: Settings → Model features → "Answer self-review". When on, A answers, B challenges the answer (gaps, flaws, weak spots) and proposes fixes, then A rewrites a final reply that replaces the draft. With no explicit B, one enabled model of the same provider is picked at random; internal runs are tagged self_review so they never recurse.
-- **Self-review visibility**: progress shown as a collapsible block right under the answer (original draft / reviewer critique / refined answer), and the card is not persisted to the database.
-- **Reviewer picker**: choose "random" or a specific enabled model; the toggle now writes through the shared Prefs entry (it previously went to a different preferences file and appeared stuck off).
-- **Stable model page**: model rows are no longer separate recycled list items (one item carries the whole block) and the list state is rebuilt after a full remote replacement or a bulk "fill from models.dev" (scroll returns to top), so Compose 1.13-alpha no longer positions recycled nodes from a stale RectList and scrolling does not crash.
-- **Model usage tags**: each row reports Text / Image gen / Video gen / Speech / Vision / Video in from its modalities, shows "Usage unknown" when output modalities are missing, and adds "No tool calls" when the catalog declares no tool support.
-- **Hardened catalog import**: `data`, `models` and bare arrays are all accepted; models whose declared protocol does not match the current connection are no longer dropped silently — the fetch result reports the count and asks you to switch the endpoint mode; the model page gains "fill from models.dev", which only adds missing modelIds and never overwrites existing entries.
-- **models.dev catalog**: a bundled models.dev snapshot seeds models for built-in providers when the official list is empty — context window, modalities, tool calling and reasoning flags — without overwriting a hand-maintained list.
-- **GitHub sign-in and terminal credential sync**: device-code sign-in writes credentials into the Linux environment (`~/.git-credentials`, the `.gitconfig` credential helper and `gh hosts.yml`) so `git` and `gh` work in the terminal; the entry lives under Settings → Context extensions and the account page can revoke it at any time.
-- **Per-conversation memory pin**: the memory context is cached per conversation (revision + window) and reused while nothing external changed it, so rebuilding the system prefix no longer throws away a long session's cache. It also keeps the built-in system prompt byte-stable.
-
-**Interaction and rendering**
-
-- **Default thinking depth**: the initial level for new sessions is configurable (OFF stays with the "enable thinking by default" switch), fixing the case where high / max could not be selected in-chat after turning the default off.
-- **Real math typesetting (RaTeX)**: block formulas and `latex` / `tex` code blocks gain a formula preview rendered by RaTeX (pure Rust, KaTeX-compatible, no WebView); colours follow the text, wide formulas scale down, and unclosed formulas during streaming stay as source.
-- **Material Design 3 Expressive**: bubbles, cards, buttons and transitions follow [Material Design 3 Expressive](https://m3.material.io), with page transitions provided by miuix NavDisplay while components remain M3.
-
-**Build and quality**
-
-- **Crash diagnostics**: a crash writes version, device, thread, scene, the full stack and the last 200 log lines into `eta-crash.log`, which is included in the exported diagnostics archive; Releases ship `mapping.txt`, and `tools/retrace.sh` turns a release stack back into source locations.
-- **Static preflight**: `tools/preflight.py` runs before the build and checks DAO annotations for detached declarations, comments split by inserted code, missing icon and `withContext` imports, direct loading indicators in feature files, missing cross-package imports, `@Query` bindings versus function parameters, three-locale string key parity, and **a changed `versionName` without a README update**. It fails in seconds instead of after an 8-minute build; failure modes are documented in [engineering failure modes](docs/engineering-failure-modes.md).
-- **Crash fix**: skill-view cleanup (`revokeRunSkills` / `pruneRunSkills`) no longer asserts deletions with `check()` — a busy directory threw and killed the process (random crashes when opening a session on device). It now logs and skips; the delete function's own bounds checks keep the safety boundary.
-- **Test stability**: `DispatchSchemaDriftMigrationTest` and `EtaDatabaseIdentityRecoveryTest` share Robolectric's app-private directory, and connections left by other tests could write an old checkpoint back to the same path. `DatabaseTestRetryRule` adds deterministic retries (up to three, with backoff and singleton shutdown) so only persistent failures turn red.
-- **Build chain**: aligned the Compose AAR version downloaded by `build-debug` with `ComposeSemanticsAarTransform.VERSION` and `libs.versions.toml`, fixed the `buildSrc` version assertion and stale traversal-patch expectations, and switched signature verification to this repository's own certificate fingerprint. The release workflow publishes by `versionName` and checks for an existing release first, avoiding collisions with the tag path.
-
-> Prompt behaviour: with an empty provider prompt, behaviour matches upstream exactly.
-
-## Quick start
-
-1. Download the APK from [Releases](https://github.com/alone06101/EtaExpressive/releases/latest), open "Model providers", enter an API key (or sign in with a Codex / Grok subscription) and add a model. Tasks need tool calling; image understanding needs a vision-capable model.
-2. Open the permissions page and grant system and tool permissions as needed, then enable autostart and background locking for EtaExpressive in system settings.
-3. (Optional) Install a distribution, base tools and any developer tooling in the Linux environment page.
-4. (Optional, Root / LSPosed) Grant root, enable the module in the LSPosed manager, select its scopes and reboot.
-
-## Further reading
-
-- [Technical details](docs/TECHNICAL.md): device tools, data retrieval, browser, terminal and system integration.
-- [Agent Runtime](docs/AGENT_RUNTIME.md): Agent Loop, providers, steering, transcript and recovery.
-- [Device support and permission boundaries](docs/ROOTLESS_SUPPORT.md): no-Root / Root / LSPosed capabilities and background behaviour.
-- [HyperOS system entry](docs/HYPEROS_SYSTEM_ENTRY.md): power key and Circle to Search requirements.
-- [Terminal native components](docs/TERMINAL_NATIVE.md): PTY, PRoot and building the bundled sources.
-- [Engineering failure modes](docs/engineering-failure-modes.md): what preflight catches, why, and how to fix it.
-- [Decision model routing](docs/decision-model-routing.md), [semantic media search](docs/media-semantic-search.md), [third-party notices](docs/THIRD_PARTY_NOTICES.md).
-
-## Credits
-
-- [Eta](https://github.com/Mangi-11/Eta): the upstream project this repository is based on.
-- [y2485871697/Eta](https://github.com/y2485871697/Eta): reference repository; many practical features originate here.
-- [Number444/Eta](https://github.com/Number444/Eta): source of the Xiaomi Super Island implementation — focus-notification `param_v2` protocol, dual-channel expansion and on-device test documentation.
-- [liyunkkk/Eta](https://github.com/liyunkkk/Eta): source of the Dynamic Island thought stream — streaming preview of reasoning and output, semantic tool labels and breathing notification cards.
-- [NatumRagnag/Eta](https://github.com/NatumRagnag/Eta): source of the Xiaomi host bridge — HyperOS 4 UIAgent tool bridge, internal ToolsBridge and Vision / external agent services.
-- [yooma1/Eta666](https://github.com/yooma1/Eta666): source of the Mijia direct connection — mijia cloud client (OAuth2, device sync, property read/write, actions), MIoT spec parsing and Chinese voice matching ported unchanged; the settings UI was rewritten for this repo's M3 list layout.
-- [badnng/Hyper-pick-up-code](https://github.com/badnng/Hyper-pick-up-code): reference for pickup-code recognition, whose recognition and rule engine were ported (AGPL-3.0-only) — see [third-party notices](docs/THIRD_PARTY_NOTICES.md).
-- [Pi Coding Agent](https://github.com/earendil-works/pi): core reference for the Agent Runtime — Agent Loop, tool calling, steering and transcript state.
-- [dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype): proactive agent research prototype and origin of the dispatcher idea.
-- [TaiJi](https://github.com/zhushanwen321/tai-ji): AI agent desktop workspace; reference for the dispatcher session shape and mechanisms.
-- [OmniBot](https://github.com/omnimind-ai/OmniBot): an Android AI agent reference project.
-- [opencode](https://github.com/sst/opencode): terminal AI coding agent; protocol reference for remote access (second-generation wire format verified against its serve implementation).
-- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) / [sherpa-ncnn](https://github.com/k2-fsa/sherpa-ncnn): offline speech runtimes; Kotlin JNI bindings are bundled as-is (Apache-2.0) for local recognition, synthesis and VAD.
-- [OpenMinis](https://github.com/OpenMinis/OpenMinis): origin of the adapted built-in browser (GPL-3.0), with package and asset isolation, Linux guest path mapping, cookie offloading and user takeover.
-- [lzhhhhc/imagine](https://github.com/lzhhhhc/imagine): image generation protocol reference for reference-image and mask editing, size presets and the JSON editing protocol.
-- [st-chatu8](https://github.com/damoshen123/st-chatu8): SillyTavern plugin; design inspiration for the NovelAI workspace, with no source copied.
-- [libxposed API](https://github.com/libxposed/api): modern Xposed API.
-- [miuix](https://github.com/compose-miuix-ui/miuix): navigation and transition library only; UI components themselves are Material Design 3 Expressive.
-- [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer): Markdown rendering for messages and overlays.
-- [Zafiro](https://github.com/niki914/zafiro): style reference for user message bubbles.
-- [Material Design 3 Expressive](https://m3.material.io): the design language and visual reference.
-- [KernelSU](https://github.com/tiann/KernelSU): design reference for the appearance and theme sub-settings page.
-- vd-preview-gateway: a development-time local preview gateway (MIT, copyright AcidGr, see `tools/vd-preview-gateway/LICENSE`), not shipped in the APK.
-- And every open model that runs locally on phones — speech synthesis and recognition, embeddings and more — which lets EtaExpressive handle voice interaction, semantic search and local inference without a cloud.
+## References and Acknowledgements
+- [Eta](https://github.com/Mangi-11/Eta): The upstream project this project is based on.
+- [y2485871697/Eta](https://github.com/y2485871697/Eta): Reference repository; many practical features come from this branch.
+- [Number444/Eta](https://github.com/Number444/Eta): Reference branch, source of Xiaomi Super Island implementation: official protocol for focus notification param_v2, dual-channel island expansion mechanism (expands only on first post, auto-dismisses in 8 seconds), and full-link on-device measurement documentation.
+- [liyunkkk/Eta](https://github.com/liyunkkk/Eta): Reference branch, source of Dynamic Island thought stream implementation: streaming preview of thinking/output, semantic tool labeling, and notification card breathing chronometer.
+- [NatumRagnag/Eta](https://github.com/NatumRagnag/Eta): Reference branch, source of Xiaomi host bridging implementation: HyperOS 4 UIAgent tool bridge, internal ToolsBridge, and vision / external Agent services.
+- [yooma1/Eta666](https://github.com/yooma1/Eta666): Reference branch, source of Mijia direct-control support: the Mijia cloud client (OAuth2 login / device sync / property read-write / actions), MIoT spec parsing, and Chinese voice matching were ported as-is, with the `mijia_control` tool catalog adopted unchanged; the settings UI was rewritten in this repo's M3 segmented-list style.
+- [badnng/Hyper-pick-up-code](https://github.com/badnng/Hyper-pick-up-code): Implementation reference for pickup-code recognition. The core recognition and rule-engine logic is ported from this project (AGPL-3.0-only); attribution and licensing notes are in the [third-party notices](docs/THIRD_PARTY_NOTICES.md).
+- [Pi Coding Agent](https://github.com/earendil-works/pi): Core reference for Agent Runtime, including Agent Loop, Tool Calling, steering, and transcript state management.
+- [dsh-superagent](https://github.com/deepseek-ai/dsh-superagent-prototype): Open-source proactive agent research prototype by DeepSeek. Source of the "Dispatch Agent" concept: main Session only routes and assesses, ticket/authorization/admission pipeline, and behavioral disciplines like structured questioning and truthful reporting.
+- [TaiJi](https://github.com/zhushanwen321/tai-ji): AI Agent desktop workspace. Reference for the "Dispatch Console" session form and mechanism: restricted tool whitelist dispatch mode, self-contained briefs, notify-once completion notification claims, and anti-injection discipline.
+- [OmniBot](https://github.com/omnimind-ai/OmniBot): Reference project for Android AI Agent direction.
+- [opencode](https://github.com/sst/opencode): Terminal AI coding agent. Protocol reference for remote OpenCode integration; the second protocol wire was verified from its serve implementation (v2.2.5).
+- [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) / [sherpa-ncnn](https://github.com/k2-fsa/sherpa-ncnn): offline speech runtime. The Kotlin JNI bindings of both projects are bundled (Apache-2.0), powering local speech recognition, synthesis, and VAD.
+- [OpenMinis](https://github.com/OpenMinis/OpenMinis): adapted source of the built-in browser. The browser code is adapted from this project (GPL-3.0) with package/resource isolation, Linux guest path mapping, cookie offload, and user takeover; see `third_party/openminis-browser/NOTICE.md`.
+- [lzhhhhc/imagine](https://github.com/lzhhhhc/imagine): image-generation protocol reference. Reference-image/mask editing, size tiers, and the JSON edit protocol were verified against its ApiModels and ImageRepository implementations.
+- [st-chatu8](https://github.com/damoshen123/st-chatu8): a SillyTavern plugin and the design inspiration for the NovelAI workbench; no source was copied, only its public interface behavior as the compatibility target.
+- [libxposed API](https://github.com/libxposed/api): Modern Xposed API.
+- [miuix](https://github.com/compose-miuix-ui/miuix): Page transition dedicated library — NavDisplay navigation container provides stack transition animations and system screen corner adaptation; the UI components themselves are Material Design 3 Expressive, not using miuix components.
+- [multiplatform-markdown-renderer](https://github.com/mikepenz/multiplatform-markdown-renderer): Markdown rendering library for chat messages and overlay content, with Compose multiplatform rendering and Material 3 styling.
+- [erweixin/RaTeX](https://github.com/erweixin/RaTeX): native LaTeX layout engine for chat formulas, with its Android native library bundled (MIT).
+- [KaTeX fonts](https://github.com/KaTeX/KaTeX): font assets used by the formula renderer and bundled under the SIL Open Font License 1.1.
+- [Zafiro](https://github.com/niki914/zafiro): Style reference for user conversation bubbles. Its bubble design is highly similar to Google Material Design 3 Expressive example bubbles, hence adopted and adapted into this project.
+- [Material Design 3 Expressive](https://m3.material.io): Official Google Material Design 3 Expressive site; the program's interface design language and visual style are referenced from its examples and specifications.
+- [KernelSU](https://github.com/tiann/KernelSU): Design reference for this app's "Appearance and Theme" sub-settings page.
+- vd-preview-gateway: local preview gateway for development-time forensics (MIT, copyright AcidGr, full text in `tools/vd-preview-gateway/LICENSE`); not distributed with the APK.
+- Additionally, thanks to all open-source models deployed and run locally on phones—including speech synthesis and recognition models, Embedding models, etc.—they enable EtaExpressive to complete voice interaction, semantic retrieval, and local inference without relying on the cloud.
 
 ## Community
 

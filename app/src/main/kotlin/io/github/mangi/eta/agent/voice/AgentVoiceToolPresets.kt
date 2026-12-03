@@ -3,7 +3,7 @@ package io.github.mangi.eta.agent.voice
 /**
  * 语音浮窗「屏幕快捷功能」的预设工具集。
  *
- * 三个快捷功能要做什么在点击时就已确定，因此这次运行不需要渐进加载
+ * 各快捷功能要做什么在点击时就已确定，因此这次运行不需要渐进加载
  * （`tools_search` / `tools_use_group`），也不交给判断模型收窄组：
  * Runtime 直接把预设里的工具 schema 一次性下发，模型拿到即可调用。
  *
@@ -12,7 +12,10 @@ package io.github.mangi.eta.agent.voice
  * 普通对话（包括先加屏幕截图再自由提问）不会带预设 id，仍走应用内同一套配置。
  */
 internal object AgentVoiceToolPresets {
-    /** 翻译屏幕：截图已附在用户消息里，纯对话，不下发工具。 */
+    /**
+     * 翻译屏幕：默认把截图交给视觉识别模型 / 专用翻译模型；用户开启端侧 OCR 的
+     * 「图片翻译优先用本地 OCR」后，先本地转写、文字足够时只发文本。纯对话，不下发工具。
+     */
     const val SCREEN_TRANSLATE = "screen_translate"
 
     /** 创建屏幕日程：只下发日程创建链，截图已附在用户消息里。 */
@@ -27,12 +30,23 @@ internal object AgentVoiceToolPresets {
      */
     const val CALENDAR_FAST_MAX_ROUNDS = 3
 
-    /** 整理屏幕内容：截图已附在用户消息里，纯对话，不下发工具。 */
+    /**
+     * 整理屏幕内容：截图已附在用户消息里，纯对话，不下发工具。
+     * 端侧 OCR 的「整理屏幕内容」场景开启且文字足够时，面板会先提字、去掉截图再交给模型。
+     */
     const val SCREEN_ORGANIZE = "screen_organize"
 
     /**
+     * 解答屏幕题目：截图已附在用户消息里，纯对话，不下发工具。
+     *
+     * 解题目标开放（一屏可能同时有好几道题、还要追问），因此既不走低思考档的快速路径，
+     * 也不注入当前时间——这两项都只为「目标单一、参数可直接抽取」的确定性任务服务。
+     */
+    const val SCREEN_SOLVE = "screen_solve"
+
+    /**
      * 记取餐码：截图已附在用户消息里，只下发取餐码工具链。
-     * 面板宿主会先对截图跑本地 PP-OCR + 规则引擎，命中时把结构化结果注入 prompt，
+     * 面板宿主会先按端侧 OCR 的取码场景开关尝试本地 PP-OCR + 规则引擎，命中时把结构化结果注入 prompt，
      * 模型只需调 `pickup_code` 落库，零视觉往返；未命中则由模型视觉兜底。
      */
     const val SCREEN_PICKUP_CODE = "screen_pickup_code"
@@ -76,6 +90,7 @@ internal object AgentVoiceToolPresets {
         SCREEN_TRANSLATE to emptySet(),
         SCREEN_CALENDAR to CALENDAR_CREATE,
         SCREEN_ORGANIZE to emptySet(),
+        SCREEN_SOLVE to emptySet(),
         SCREEN_PICKUP_CODE to PICKUP_CODE_TOOLS,
     )
 
@@ -89,6 +104,7 @@ internal object AgentVoiceToolPresets {
         SCREEN_TRANSLATE to emptySet(),
         SCREEN_CALENDAR to setOf("calendar"),
         SCREEN_ORGANIZE to emptySet(),
+        SCREEN_SOLVE to emptySet(),
         SCREEN_PICKUP_CODE to emptySet(),
     )
 

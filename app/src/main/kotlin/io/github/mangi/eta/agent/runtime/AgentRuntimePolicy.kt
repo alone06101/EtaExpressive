@@ -27,7 +27,6 @@ internal object AgentRuntimePolicy {
         val screenTools: Boolean = true,
         val deviceTools: Boolean = false,
         val personalTools: Boolean = false,
-        val thinking: Boolean,
         val virtualDisplay: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED),
     )
 
@@ -38,21 +37,19 @@ internal object AgentRuntimePolicy {
             screenTools = preferences.allowed(Prefs.Keys.AGENT_SCREEN_TOOLS),
             deviceTools = preferences.allowed(Prefs.Keys.AGENT_DEVICE_TOOLS),
             personalTools = preferences.allowed(Prefs.Keys.AGENT_PERSONAL_TOOLS),
-            thinking = preferences.allowed(Prefs.Keys.AGENT_THINKING_ENABLED),
             virtualDisplay = preferences.allowed(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED),
         )
 
     fun withoutOptionalThinking(config: AgentModelClient.ModelConfig): AgentModelClient.ModelConfig {
         if (config.reasoningCapabilities?.mandatory == true) return config
         return constrain(
-            config,
+            config.copy(reasoningEffort = ReasoningEffort.OFF, thinkingEnabled = false),
             Permissions(
                 terminalTools = true,
                 browserTools = true,
                 screenTools = true,
                 deviceTools = true,
                 personalTools = true,
-                thinking = false,
             ),
             forceThinkingOff = true,
         )
@@ -86,7 +83,6 @@ internal object AgentRuntimePolicy {
                 screenTools = true,
                 deviceTools = true,
                 personalTools = true,
-                thinking = effort.enablesReasoning,
             ),
         )
         return disabled.copy(reasoningEffort = effort, thinkingEnabled = effort.enablesReasoning)
@@ -121,10 +117,13 @@ internal object AgentRuntimePolicy {
         // 旧行为是「全局关 → 一律 OFF」，结果是在设置里关掉默认思考后，
         // 对话里手动选 high/xhigh 也点不动，看起来像开关坏了（上游 issue 现场）。
         // 现在：对话显式选择的档位优先，全局开关只决定 DEFAULT 的落地值。
+        // DEFAULT 表示「跟随模型」：上游 Permissions 已无 thinking 字段，这里只保留
+        // 探针类调用（forceThinkingOff）的强制关闭，不再把 DEFAULT 压成 OFF。
         val effectiveEffort = when {
             forceThinkingOff -> ReasoningEffort.OFF
-            permissions.thinking -> requestedEffort
-            requestedEffort == ReasoningEffort.DEFAULT -> ReasoningEffort.OFF
+            // 模型的思考开关是关的，且对话没有显式选档（DEFAULT=跟随模型）时落到 OFF；
+            // 显式 high/xhigh 仍然生效，避免「设置里关掉默认思考后对话里点不动」。
+            !config.thinkingEnabled && requestedEffort == ReasoningEffort.DEFAULT -> ReasoningEffort.OFF
             else -> requestedEffort
         }
         val thinkingEnabled = effectiveEffort.enablesReasoning
