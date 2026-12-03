@@ -42,7 +42,6 @@ class AgentToolProfilePrefsTest {
         screenTools = true,
         deviceTools = true,
         personalTools = true,
-        thinking = false,
     )
 
     @Test

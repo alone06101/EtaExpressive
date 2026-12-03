@@ -185,7 +185,6 @@ class AgentRuntimePolicyTest {
             screenTools = true,
             deviceTools = true,
             personalTools = true,
-            thinking = false,
         )
 
         val chat = AgentRuntimePolicy.constrain(
@@ -228,7 +227,6 @@ class AgentRuntimePolicyTest {
             permissions = AgentRuntimePolicy.Permissions(
                 terminalTools = false,
                 browserTools = true,
-                thinking = false,
             ),
             toolProfile = AgentToolProfile.ALL,
         )
@@ -248,7 +246,6 @@ class AgentRuntimePolicyTest {
             permissions = AgentRuntimePolicy.Permissions(
                 terminalTools = true,
                 browserTools = true,
-                thinking = false,
             ),
         )
 
@@ -265,7 +262,6 @@ class AgentRuntimePolicyTest {
             permissions = AgentRuntimePolicy.Permissions(
                 terminalTools = true,
                 browserTools = true,
-                thinking = false,
             ),
         )
 

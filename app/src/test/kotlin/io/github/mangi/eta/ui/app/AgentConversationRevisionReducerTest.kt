@@ -439,10 +439,9 @@ class AgentConversationRevisionReducerTest {
         assertNotNull(revised)
         val prefix = revised!!.history
         // 悬空 tool_calls 必须被降级为空，否则下一轮模型会等一个永远不会来的工具结果。
-        assertTrue(
-            prefix.none { it.role == "assistant" && it.toolCallsJson.isNotBlank() && it.toolCallsJson != "[]" },
-            "prefix 里仍有悬空 tool_calls: " + prefix.map { it.toolCallsJson },
-        )
+        check(prefix.none { it.role == "assistant" && it.toolCallsJson.isNotBlank() && it.toolCallsJson != "[]" }) {
+            "prefix 里仍有悬空 tool_calls: " + prefix.map { it.toolCallsJson }
+        }
     }
 
     private fun conversationState(): AgentChatUiState = AgentChatUiState(
