@@ -14,6 +14,7 @@ import io.github.mangi.eta.ui.components.LocalAssistantFocusConsumed
 import io.github.mangi.eta.ui.components.LocalAssistantFocusRequest
 import io.github.mangi.eta.ui.MainActivity
 import io.github.mangi.eta.ui.remote.ChatTarget
+import io.github.mangi.eta.ui.haptics.ViewedConversation
 import android.Manifest
 import android.app.Activity
 import android.content.Intent
@@ -150,6 +151,7 @@ import io.github.mangi.eta.ui.screens.memory.AgentMemoryScreen
 import io.github.mangi.eta.ui.screens.permissions.PermissionHealthScreen
 import io.github.mangi.eta.ui.screens.settings.MobileActionsScreen
 import io.github.mangi.eta.ui.screens.settings.MobileActionsSettingsScreen
+import io.github.mangi.eta.ui.screens.settings.TraditionalOcrSettingsScreen
 import io.github.mangi.eta.ui.screens.tools.ToolRecipeEditScreen
 import io.github.mangi.eta.ui.screens.tools.ToolRecipesScreen
 import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
@@ -195,6 +197,10 @@ fun AgentAppRoot(
     openVoiceSettingsRequest: Int = 0,
     inboundShareUris: List<String> = emptyList(),
     onInboundShareConsumed: () -> Unit = {},
+    /** 划词翻译请求令牌；文本非空时落地主页并发起一轮翻译，随后由 [onProcessTextConsumed] 复位。 */
+    processTextRequest: Int = 0,
+    processTextValue: String = "",
+    onProcessTextConsumed: () -> Unit = {},
     onLiveTargetConsumed: () -> Unit = {},
     onOpenPickupCodesRequestConsumed: () -> Unit = {},
     onVoiceSettingsRequestConsumed: () -> Unit = {},
@@ -341,6 +347,15 @@ fun AgentAppRoot(
             cachedReported = it.cached > 0 || shellHomeState.tokenUsage.cachedReported,
         )
     } ?: shellHomeState.tokenUsage
+
+    // 正在查看的会话登记：终态与提问提醒的「按会话前台抑制」依据（见 ViewedConversation）。
+    // 对话面板只挂在 Home 路由上，其它路由（设置、调度台、媒体…）看着的并不是这一路会话，
+    // 必须复位成 null——否则后台 run 完成的通知会被静默吞掉。
+    DisposableEffect(currentRoute, agentState.conversationPaneState.selectedConversationId) {
+        ViewedConversation.conversationId =
+            if (currentRoute is AppRoute.Home) agentState.conversationPaneState.selectedConversationId else null
+        onDispose { ViewedConversation.conversationId = null }
+    }
 
     DisposableEffect(currentRoute, agentState.conversationPaneState.selectedConversationId) {
         onDispose { io.github.mangi.eta.agent.voice.tts.SpeechPlayback.stopUiBound("route_change") }
@@ -674,6 +689,15 @@ fun AgentAppRoot(
         agentState.attachSharedUris(inboundShareUris)
         navigator.popToHome()
         onInboundShareConsumed()
+    }
+
+    // 划词翻译：落回主页后把选中文本塞进输入框草稿，由用户确认再发送
+    // （外部应用可伪造 PROCESS_TEXT，不能替用户直接发请求）。
+    LaunchedEffect(processTextRequest) {
+        if (processTextRequest == 0) return@LaunchedEffect
+        navigator.popToHome()
+        agentState.seedSelectionTranslationDraft(processTextValue)
+        onProcessTextConsumed()
     }
 
     /**
@@ -1494,19 +1518,32 @@ fun AgentAppRoot(
                                         }
                                     }
                                     "background" -> {
-                                        if (RootAccess.isGranted && Build.MANUFACTURER.lowercase() in setOf("oppo", "realme", "oneplus")) {
-                                            uiScope.launch(Dispatchers.IO) {
-                                                BoundedRootCommandExecutor(AndroidAgentLogger).use {
-                                                    it.execute(
-                                                        "am start --user current -n " +
-                                                            "com.oplus.battery/com.oplus.powermanager.fuelgaue.PowerControlActivity " +
-                                                            "--es title Eta --es pkgName io.github.mangi.eta --es drainType APP",
-                                                    )
+                                        // 优先直达本应用的「电池优化」豁免页（一次点击即完成），
+                                        // 部分 OEM 未实现该 intent 会抛 ActivityNotFoundException，
+                                        // 此时回落到厂商电源管理页 / 系统电池优化列表页。
+                                        val requested = runCatching {
+                                            context.startActivity(
+                                                Intent(
+                                                    Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                                                    Uri.parse("package:${context.packageName}")
+                                                )
+                                            )
+                                        }.isSuccess
+                                        if (!requested) {
+                                            if (RootAccess.isGranted && Build.MANUFACTURER.lowercase() in setOf("oppo", "realme", "oneplus")) {
+                                                uiScope.launch(Dispatchers.IO) {
+                                                    BoundedRootCommandExecutor(AndroidAgentLogger).use {
+                                                        it.execute(
+                                                            "am start --user current -n " +
+                                                                "com.oplus.battery/com.oplus.powermanager.fuelgaue.PowerControlActivity " +
+                                                                "--es title Eta --es pkgName io.github.mangi.eta --es drainType APP",
+                                                        )
+                                                    }
                                                 }
-                                            }
-                                        } else {
-                                            runCatching {
-                                                context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                            } else {
+                                                runCatching {
+                                                    context.startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                                                }
                                             }
                                         }
                                     }
@@ -1703,10 +1740,13 @@ fun AgentAppRoot(
                 )
             }
             entry<AppRoute.SubAgentStatus>(swipeDismiss = navSwipeDismiss) {
-                // 与旧弹窗同源：取当前会话的实时子助手名册。
+                // 会话作用域的「子代理」页：本会话委派开关 + 可见性 + 实时运行名册。
                 SubAgentStatusScreen(
                     agents = shellHomeState.childStatusRoster,
                     onBack = ::popRoute,
+                    onOpenAgent = { agentId ->
+                        pushRoute(AppRoute.SubAgentDetail(agentId, sessionScoped = true))
+                    },
                 )
             }
             entry<AppRoute.Settings>(swipeDismiss = navSwipeDismiss) {
@@ -1808,6 +1848,9 @@ fun AgentAppRoot(
                     onBack = ::popRoute,
                 )
             }
+            entry<AppRoute.TraditionalOcrSettings>(swipeDismiss = navSwipeDismiss) {
+                TraditionalOcrSettingsScreen(onBack = ::popRoute)
+            }
             entry<AppRoute.MobileActions>(swipeDismiss = navSwipeDismiss) {
                 MobileActionsScreen(
                     onOpenSettings = { pushRoute(AppRoute.MobileActionsSettings) },
@@ -1863,19 +1906,25 @@ fun AgentAppRoot(
             entry<AppRoute.SubAgents>(swipeDismiss = navSwipeDismiss) {
                 io.github.mangi.eta.ui.SubAgentSettingsScreen(
                     onBack = ::popRoute,
-                    onOpenPreset = { presetId -> pushRoute(AppRoute.SubAgentPresetDetail(presetId)) },
+                    onOpenAgent = { agentId, sessionScoped ->
+                        pushRoute(AppRoute.SubAgentDetail(agentId, sessionScoped))
+                    },
                 )
             }
-            entry<AppRoute.SubAgentPresetDetail>(swipeDismiss = navSwipeDismiss) { route ->
-                io.github.mangi.eta.ui.SubAgentPresetDetailScreen(
-                    presetId = route.presetId,
+            entry<AppRoute.SubAgentDetail>(swipeDismiss = navSwipeDismiss) { route ->
+                io.github.mangi.eta.ui.SubAgentDetailScreen(
+                    agentId = route.agentId,
+                    sessionScoped = route.sessionScoped,
                     onBack = ::popRoute,
-                    isCurrentRoute = currentRoute == route,
                 )
             }
             entry<AppRoute.TitleModel>(swipeDismiss = navSwipeDismiss) {
                 io.github.mangi.eta.ui.ModelFeatureSettingsScreen(
                     feature = io.github.mangi.eta.agent.model.ModelFeature.TITLE, onBack = ::popRoute)
+            }
+            entry<AppRoute.TranslateModel>(swipeDismiss = navSwipeDismiss) {
+                io.github.mangi.eta.ui.ModelFeatureSettingsScreen(
+                    feature = io.github.mangi.eta.agent.model.ModelFeature.TRANSLATE, onBack = ::popRoute)
             }
             entry<AppRoute.ErrorReconnectSettings>(swipeDismiss = navSwipeDismiss) {
                 ErrorReconnectSettingsScreen(onBack = ::popRoute)

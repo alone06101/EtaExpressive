@@ -16,6 +16,7 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.Dns
 import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.Checkbox
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.mcp.McpDiscoveryTruncation
 import io.github.mangi.eta.agent.mcp.McpServerManager
 import io.github.mangi.eta.data.model.McpAuthorizationType
+import io.github.mangi.eta.data.model.McpDiscoveryTruncation
 import io.github.mangi.eta.data.model.McpToolDefinition
 import io.github.mangi.eta.data.repository.McpServerRepository
 import io.github.mangi.eta.ui.adaptive.EtaDialog
@@ -206,7 +208,11 @@ internal fun McpServersScreen(
                         McpServerRow(
                             serverName = server.name,
                             summary = stringResource(
-                                R.string.mcp_server_row_summary,
+                                if (server.toolsTruncationReason != null) {
+                                    R.string.mcp_server_row_summary_truncated
+                                } else {
+                                    R.string.mcp_server_row_summary
+                                },
                                 server.activeTools.size,
                                 server.tools.size,
                             ),
@@ -369,28 +375,15 @@ internal fun McpServerDetailScreen(
                         Toast.makeText(
                             context,
                             result.fold(
-                                onSuccess = { refreshed ->
-                                    // 工具被截断时必须说出来：否则界面上只看到一部分工具，
-                                    // 用户会以为是服务器没提供，模型也会反复尝试不存在的工具。
-                                    val truncation = McpServerManager.lastTruncation
-                                    if (truncation == null) {
-                                        resources.getString(R.string.mcp_refreshed, refreshed.tools.size)
-                                    } else {
-                                        resources.getString(
-                                            R.string.mcp_refreshed_truncated,
-                                            refreshed.tools.size,
-                                            resources.getString(
-                                                when (truncation) {
-                                                    McpDiscoveryTruncation.TOOL_COUNT ->
-                                                        R.string.mcp_truncation_tool_count
-                                                    McpDiscoveryTruncation.PAGE_LIMIT ->
-                                                        R.string.mcp_truncation_page_limit
-                                                    McpDiscoveryTruncation.CATALOG_BYTES ->
-                                                        R.string.mcp_truncation_catalog_bytes
-                                                },
-                                            ),
-                                        )
-                                    }
+                                onSuccess = {
+                                    resources.getString(
+                                        if (it.toolsTruncationReason != null) {
+                                            R.string.mcp_refreshed_truncated
+                                        } else {
+                                            R.string.mcp_refreshed
+                                        },
+                                        it.tools.size,
+                                    )
                                 },
                                 onFailure = { it.message ?: resources.getString(R.string.mcp_refresh_failed) },
                             ),
@@ -430,6 +423,20 @@ internal fun McpServerDetailScreen(
                     )
                 }
                 item {
+                    // 常驻加载：开启后该 server 的工具直接进 tools，不再折叠成延迟组。
+                    EtaSwitchRow(
+                        title = stringResource(R.string.mcp_always_load),
+                        summary = stringResource(R.string.mcp_always_load_summary),
+                        checked = server.alwaysLoad,
+                        leading = { PreferenceIcon(icon = Icons.Rounded.Layers) },
+                        onCheckedChange = { enabled ->
+                            scope.launch(Dispatchers.IO) {
+                                McpServerRepository.update(server.copy(alwaysLoad = enabled))
+                            }
+                        },
+                    )
+                }
+                item {
                     McpClickableRow(
                         title = stringResource(R.string.mcp_update_token),
                         summary = stringResource(
@@ -443,6 +450,15 @@ internal fun McpServerDetailScreen(
                         onClick = { showToken = true },
                     )
                 }
+            }
+        }
+        server.toolsTruncationReason?.let { reason ->
+            item(key = "tools-truncated") {
+                EtaNoticeText(
+                    title = stringResource(R.string.mcp_tools_truncated_title, server.tools.size),
+                    summary = stringResource(reason.summaryRes()),
+                    modifier = mcpGroupModifier(),
+                )
             }
         }
         item(key = "tools") {
@@ -641,11 +657,8 @@ private fun McpDestructiveRow(
         onClick = onClick,
         modifier = Modifier.fillMaxWidth(),
         leadingContent = {
-            Icon(
-                imageVector = Icons.Rounded.DeleteOutline,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.error,
-            )
+            // 破坏性行首图标统一走 PreferenceIcon(destructive)：错误色由组件给，禁用随官方 38%。
+            PreferenceIcon(icon = Icons.Rounded.DeleteOutline, destructive = true)
         },
         content = {
             M3Text(
@@ -683,4 +696,11 @@ internal fun McpTextField(
         keyboardOptions = keyboardOptions,
         visualTransformation = visualTransformation,
     )
+}
+
+private fun McpDiscoveryTruncation.summaryRes(): Int = when (this) {
+    McpDiscoveryTruncation.TOOL_LIMIT -> R.string.mcp_tools_truncated_tool_limit
+    McpDiscoveryTruncation.PAGE_LIMIT -> R.string.mcp_tools_truncated_page_limit
+    McpDiscoveryTruncation.SIZE_LIMIT -> R.string.mcp_tools_truncated_size_limit
+    McpDiscoveryTruncation.CURSOR_LOOP -> R.string.mcp_tools_truncated_cursor_loop
 }

@@ -27,7 +27,6 @@ internal object AgentRuntimePolicy {
         val screenTools: Boolean = true,
         val deviceTools: Boolean = false,
         val personalTools: Boolean = false,
-        val thinking: Boolean,
         val virtualDisplay: Boolean = Prefs.Keys.BOOLEAN_DEFAULTS.getValue(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED),
     )
 
@@ -38,21 +37,19 @@ internal object AgentRuntimePolicy {
             screenTools = preferences.allowed(Prefs.Keys.AGENT_SCREEN_TOOLS),
             deviceTools = preferences.allowed(Prefs.Keys.AGENT_DEVICE_TOOLS),
             personalTools = preferences.allowed(Prefs.Keys.AGENT_PERSONAL_TOOLS),
-            thinking = preferences.allowed(Prefs.Keys.AGENT_THINKING_ENABLED),
             virtualDisplay = preferences.allowed(Prefs.Keys.AGENT_VIRTUAL_DISPLAY_ENABLED),
         )
 
     fun withoutOptionalThinking(config: AgentModelClient.ModelConfig): AgentModelClient.ModelConfig {
         if (config.reasoningCapabilities?.mandatory == true) return config
         return constrain(
-            config,
+            config.copy(reasoningEffort = ReasoningEffort.OFF, thinkingEnabled = false),
             Permissions(
                 terminalTools = true,
                 browserTools = true,
                 screenTools = true,
                 deviceTools = true,
                 personalTools = true,
-                thinking = false,
             ),
             forceThinkingOff = true,
         )
@@ -86,7 +83,6 @@ internal object AgentRuntimePolicy {
                 screenTools = true,
                 deviceTools = true,
                 personalTools = true,
-                thinking = effort.enablesReasoning,
             ),
         )
         return disabled.copy(reasoningEffort = effort, thinkingEnabled = effort.enablesReasoning)

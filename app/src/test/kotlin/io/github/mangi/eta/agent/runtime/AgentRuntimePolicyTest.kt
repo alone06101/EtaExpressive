@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.runtime
 import android.content.SharedPreferences
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.model.AgentToolProfile
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.data.model.CustomBody
 import io.github.mangi.eta.data.model.ModelReasoningCapabilities
 import io.github.mangi.eta.data.model.ReasoningEffort
@@ -36,7 +37,6 @@ class AgentRuntimePolicyTest {
                 terminalTools = false,
                 browserTools = false,
                 screenTools = false,
-                thinking = false,
                 virtualDisplay = false,
             ),
             AgentRuntimePolicy.permissions(null),
@@ -54,7 +54,6 @@ class AgentRuntimePolicyTest {
                 screenTools = true,
                 deviceTools = true,
                 personalTools = true,
-                thinking = true,
                 virtualDisplay = true,
             ),
             AgentRuntimePolicy.permissions(preferences),
@@ -70,7 +69,6 @@ class AgentRuntimePolicyTest {
                 terminalTools = false,
                 browserTools = false,
                 screenTools = false,
-                thinking = false,
                 virtualDisplay = false,
             ),
             AgentRuntimePolicy.permissions(preferences),
@@ -78,7 +76,7 @@ class AgentRuntimePolicyTest {
     }
 
     @Test
-    fun callerCannotEnableCapabilitiesThatRuntimeDidNotAuthorize() {
+    fun callerCannotEnableToolCapabilitiesThatRuntimeDidNotAuthorize() {
         val constrained = AgentRuntimePolicy.constrain(
             config = modelConfig(
                 terminalTools = true,
@@ -91,16 +89,29 @@ class AgentRuntimePolicyTest {
             permissions = AgentRuntimePolicy.Permissions(
                 terminalTools = false,
                 browserTools = false,
-                thinking = false,
             ),
         )
 
         assertFalse(constrained.terminalTools)
         assertFalse(constrained.browserTools)
-        assertFalse(constrained.thinkingEnabled)
-        assertEquals(ReasoningEffort.OFF, constrained.reasoningEffort)
+        assertTrue(constrained.thinkingEnabled)
+        assertEquals(ReasoningEffort.DEFAULT, constrained.reasoningEffort)
         assertFalse(constrained.deviceTools)
         assertFalse(constrained.personalTools)
+    }
+
+    @Test fun draftDefaultPreferenceDoesNotGatePersistedConversationEffort() {
+        val preferences = booleanPreferences { key, default ->
+            if (key == Prefs.Keys.AGENT_THINKING_ENABLED) false else default
+        }
+        val constrained = AgentRuntimePolicy.constrain(
+            modelConfig(terminalTools = true, browserTools = true, thinking = true).copy(
+                reasoningEffort = ReasoningEffort.HIGH,
+            ),
+            AgentRuntimePolicy.permissions(preferences),
+        )
+        assertTrue(constrained.thinkingEnabled)
+        assertEquals(ReasoningEffort.HIGH, constrained.reasoningEffort)
     }
 
     @Test
@@ -114,7 +125,6 @@ class AgentRuntimePolicyTest {
             permissions = AgentRuntimePolicy.Permissions(
                 terminalTools = true,
                 browserTools = true,
-                thinking = true,
             ),
         )
 
@@ -129,8 +139,9 @@ class AgentRuntimePolicyTest {
             config = modelConfig(
                 terminalTools = false,
                 browserTools = false,
-                thinking = true,
+                thinking = false,
             ).copy(
+                reasoningEffort = ReasoningEffort.OFF,
                 extraBodyJson = """{"thinking":{"budget_tokens":4096},"temperature":0.2}""",
                 customBody = listOf(
                     CustomBody("reasoning_effort", JsonPrimitive("high")),
@@ -148,7 +159,6 @@ class AgentRuntimePolicyTest {
             permissions = AgentRuntimePolicy.Permissions(
                 terminalTools = false,
                 browserTools = false,
-                thinking = false,
             ),
         )
 
