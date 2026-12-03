@@ -148,7 +148,7 @@ internal class AgentRuntimeClient(
             }
             val ready = resultRef.get()
             diag("result runId=${request.runId} ok=${ready?.ok} err=${(ready?.error ?: "").take(80)}")
-            return ready ?: AgentRuntimeWire.RunResult("", false, "", "Agent Runtime 未返回结果")
+            return resultRef.get() ?: AgentRuntimeWire.RunResult("", false, "", "Agent Runtime 未返回结果")
         } catch (interrupted: InterruptedException) {
             Thread.currentThread().interrupt()
             runCatching {

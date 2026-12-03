@@ -71,27 +71,23 @@ internal object AgentConversationRevisionReducer {
         )
     }
 
-    /**
-     * 只用于诊断：把 boundary 内部失败的位置摊平成一句话，避免用户只看到同一句提示。
-     * 返回 target/messages/history/user 索引、该 turn 在历史里的命中数、以及 historyIndex。
-     */
+    /** 只用于诊断：把定位失败的位置摊平成一句话，避免用户只看到同一句提示。 */
     internal fun diagnose(state: AgentChatUiState, targetMessageId: String): String {
-        val targetIndex = state.messages.indices.singleOrNull { state.messages[it].id == targetMessageId }
-        if (targetIndex == null) {
-            return "stage=target targetHits=${state.messages.count { it.id == targetMessageId }}"
-        }
+        val targetHits = state.messages.count { it.id == targetMessageId }
+        val targetIndex = state.messages.indexOfFirst { it.id == targetMessageId }
+        if (targetHits != 1 || targetIndex < 0) return "stage=target targetHits=" + targetHits
         val userIndex = (targetIndex downTo 0).firstOrNull { state.messages[it] is UserMessageUi }
-            ?: return "stage=user targetIndex=$targetIndex"
+            ?: return "stage=user targetIndex=" + targetIndex
         val userMessage = state.messages[userIndex] as UserMessageUi
         val owner = runCatching { ownerRunId(userMessage.id) }.getOrDefault("")
         val turnHits = state.history.count { it.role == "user" && it.turnId == owner }
         val historyIndex = historyUserIndex(state, userIndex)
-        val ownerIndex = ownerFallbackIndex(state, userMessage)
-        val trailingIndex = trailingUserFallbackIndex(state, userIndex)
-        return "stage=locate targetIndex=$targetIndex userIndex=$userIndex owner=${owner.take(24)} " +
-            "turnHits=$turnHits historyIndex=$historyIndex ownerIndex=$ownerIndex trailingIndex=$trailingIndex " +
-            "histUserTurns=${state.history.count { it.role == "user" }} " +
-            "histTurns=${state.history.mapNotNull { it.turnId }.distinct().size}"
+        val histUserTurns = state.history.count { it.role == "user" }
+        val histTurns = state.history.mapNotNull { it.turnId }.distinct().size
+        return "stage=locate targetIndex=" + targetIndex + " userIndex=" + userIndex +
+            " owner=" + owner.take(24) + " turnHits=" + turnHits +
+            " historyIndex=" + historyIndex + " histUserTurns=" + histUserTurns +
+            " histTurns=" + histTurns
     }
 
     fun boundary(state: AgentChatUiState, targetMessageId: String,
@@ -122,8 +118,7 @@ internal object AgentConversationRevisionReducer {
             it is UserMessageUi && !it.isSteerSupplement()
         }
         // A summary/visible marker is not original history. Restore before calling this reducer.
-        val verifiedIndex = historyIndex ?: ownerFallbackIndex(state, userMessage)
-            ?: trailingUserFallbackIndex(state, userMessageIndex) ?: return null
+        val verifiedIndex = historyIndex ?: return null
         val prefix = completePrefix(state.history, verifiedIndex) ?: return null
         return Boundary(
             userMessage = userMessage,
@@ -237,14 +232,6 @@ internal object AgentConversationRevisionReducer {
         (message is AgentMessageUi && message.content.isNotBlank())
 
     /** Extend only the retained assistant's contiguous tool batch, and reject incomplete known batches. */
-    /**
-     * 取到 end 为止、可安全发送的历史前缀。
-     *
-     * 以前这里对每个 assistant 的 tool_calls 要求「声明与结果完全配对」，否则整段返回 null；
-     * 大会话里只要有一条悬空声明（进程中断、历史修复只作用于发送副本），编辑/删除/分支就会
-     * 全部提示「无法定位」。现在改为容忍：配不上对的声明降级成普通正文（清空 tool_calls 与其
-     * 残缺结果），前缀仍然合法可发。
-     */
     private fun completePrefix(
         history: List<AgentModelClient.ConversationMessage>, requestedEnd: Int,
     ): List<AgentModelClient.ConversationMessage>? {
@@ -252,44 +239,24 @@ internal object AgentConversationRevisionReducer {
         if (end > 0 && history[end - 1].role == "assistant" && history[end - 1].toolCallsJson.isNotBlank()) {
             while (end < history.size && history[end].role == "tool") end++
         }
-        val out = ArrayList<AgentModelClient.ConversationMessage>(end)
         var index = 0
         while (index < end) {
             val message = history[index]
             if (message.role == "assistant" && message.toolCallsJson.isNotBlank()) {
-                val ids = runCatching {
+                val ids = try {
                     val calls = org.json.JSONArray(message.toolCallsJson)
-                    (0 until calls.length()).map { calls.getJSONObject(it).getString("id") }
-                }.getOrNull()
+                    (0 until calls.length()).map { calls.getJSONObject(it).getString("id").also { id ->
+                        if (id.isBlank()) return null
+                    } }
+                } catch (_: Exception) { return null }
                 var next = index + 1
                 val results = mutableListOf<String>()
                 while (next < end && history[next].role == "tool") results += history[next++].toolCallId
-                val declared = ids?.filter { it.isNotBlank() }.orEmpty()
-                if (declared.isEmpty()) {
-                    // 空声明（toolCallsJson="[]"）不算悬空：原样保留，避免连带吞掉紧随其后的 tool 结果。
-                    out += message
-                    for (i in index + 1 until next) out += history[i]
-                    index = next
-                    continue
-                }
-                val paired = declared.isNotEmpty() &&
-                    declared.size == declared.distinct().size &&
-                    results.size == declared.size &&
-                    results.toSet() == declared.toSet()
-                if (paired) {
-                    out += message
-                    for (i in index + 1 until next) out += history[i]
-                } else {
-                    // 悬空声明：清空工具声明，丢掉残缺的 tool 结果，保留正文语义。
-                    out += message.copy(toolCallsJson = "")
-                }
+                if (ids.isNotEmpty() && (ids.size != ids.distinct().size || results.size != ids.size || results.toSet() != ids.toSet())) return null
                 index = next
-            } else {
-                out += message
-                index++
-            }
+            } else index++
         }
-        return out
+        return history.take(end)
     }
 
     /** Branch includes precisely the target, not all later replies in the same run. */
@@ -301,47 +268,6 @@ internal object AgentConversationRevisionReducer {
 
 
     /** Branch copies prefix message ids with the new conversation id. The run id stays after the last colon. */
-    /**
-     * 严格内容匹配失败时的兜底：用这条用户消息所属 run 的 turnId 在历史里定位。
-     *
-     * 现场（4396 条消息的会话）：目标消息 hits=1，但内容对齐失败，导致编辑/删除/分支全部
-     * 提示「无法定位」。turnId 唯一标识一轮，比逐字比对更稳；仍只取最后一个匹配，避免跨轮误配。
-     */
-    private fun ownerFallbackIndex(state: AgentChatUiState, userMessage: UserMessageUi): Int? {
-        val owner = ownerRunId(userMessage.id).takeIf { it.isNotBlank() } ?: return null
-        // 唯一性门槛：同一 turnId 在历史里出现多次时说明有重复/交叉锚点，
-        // 取哪一条都可能是别人的轮次，一律拒绝（上游身份契约的 fail-closed 要求）。
-        val hits = state.history.indices.filter { state.history[it].role == "user" && state.history[it].turnId == owner }
-        return if (hits.size == 1) hits.single() else null
-    }
-
-    /**
-     * 第三级兜底：从「末尾」数用户消息做序数对齐。
-     *
-     * 压缩只会裁掉历史前部，末尾顺序不受影响，因此从末尾往前数第 k 条用户消息，
-     * 比 turnId 或文本比对稳定得多；仍然跳过 steer 补充，避免把追加当成原问题。
-     */
-    private fun trailingUserFallbackIndex(state: AgentChatUiState, userIndex: Int): Int? {
-        // 序数对齐只在「界面用户消息与历史用户消息一一对应」时才成立。
-        // 压缩、摘要替换、追加补充都会打破这个等式，此时按末尾数第 k 条会落到别人的轮次上。
-        val uiUsers = state.messages.count { it is UserMessageUi && !it.isSteerSupplement() }
-        val historyUsers = state.history.indices.filter { state.history[it].role == "user" }
-        if (uiUsers == 0 || uiUsers != historyUsers.size) return null
-        var rank = 0
-        for (index in userIndex..state.messages.lastIndex) {
-            val message = state.messages[index]
-            if (message is UserMessageUi && !message.isSteerSupplement()) rank++
-        }
-        if (rank <= 0 || historyUsers.size < rank) return null
-        val candidate = historyUsers[historyUsers.size - rank]
-        // 兜底命中后仍要过 turnId 一致性：两边都有 run 标识且不一致，说明这是同文本的另一轮。
-        val member = state.messages[userIndex] as? UserMessageUi ?: return null
-        val owner = ownerRunId(member.id)
-        val historyTurn = state.history[candidate].turnId
-        if (owner.isNotBlank() && historyTurn.isNotBlank() && historyTurn != owner) return null
-        return candidate
-    }
-
     private fun ownerRunId(userMessageId: String): String =
         userMessageId.substringAfterLast(':').removePrefix("user-").substringBefore("-supplement-")
 

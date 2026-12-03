@@ -31,10 +31,12 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.constrainHeight
 import androidx.compose.ui.unit.constrainWidth
 import androidx.compose.ui.unit.dp
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +48,12 @@ import org.robolectric.annotation.GraphicsMode
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], qualifiers = "w480dp-h900dp-mdpi")
 class StreamDiagnosticModifierTest {
+
+    // 产品默认关闭流式诊断（性能考虑），本测试验证的是诊断开启时的行为。
+    @Before fun enableDiagnosticsForTest() { StreamDiagnosticControl.update("0") }
+
+    @After fun restoreDiagnosticsAfterTest() { StreamDiagnosticControl.update("1") }
+
     @get:Rule val compose = createComposeRule()
 
     @Test fun disabledConstructionReturnsTheOriginalModifierChain() {
