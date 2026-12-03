@@ -33,6 +33,9 @@ class PrefsDefaultsTest {
     fun defaultsMatchRecommendedInitialSettings() {
         assertEquals(
             mapOf(
+                Prefs.Keys.HIDE_THINKING_BLOCKS to true,
+                Prefs.Keys.SCHEDULED_RUN_DIAG to true,
+                Prefs.Keys.AGENT_SELF_REVIEW_ENABLED to false,
                 Prefs.Keys.POWER_KEY_TAKEOVER to false,
                 Prefs.Keys.ASSISTANT_AUTO_CONFIG to false,
                 Prefs.Keys.HOTWORD_SELF_HEAL to false,
@@ -101,6 +104,11 @@ class PrefsDefaultsTest {
     fun localAgentKeysMatchRuntimeOwnedSettings() {
         assertEquals(
             setOf(
+                Prefs.Keys.AGENT_SELF_REVIEW_ENABLED,
+                Prefs.Keys.AGENT_SELF_REVIEW_MODEL,
+                Prefs.Keys.AGENT_SELF_REVIEW_MODE,
+                Prefs.Keys.HIDE_THINKING_BLOCKS,
+                Prefs.Keys.ACTIVE_CHARACTER_CARD,
                 Prefs.Keys.AGENT_TERMINAL_TOOLS,
                 Prefs.Keys.AGENT_SHELL_TOOLS,
                 Prefs.Keys.AGENT_BROWSER_TOOLS,

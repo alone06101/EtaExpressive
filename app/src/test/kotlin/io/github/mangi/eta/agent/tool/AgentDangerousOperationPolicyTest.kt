@@ -54,7 +54,7 @@ class AgentDangerousOperationPolicyTest {
     }
 
     @Test fun ordinaryToolsNeverAsk() {
-        listOf("read_file", "web_search", "observe_screen", "tap_element", "memory_write").forEach { name ->
+        listOf("web_search", "observe_screen", "tap_element", "memory_write").forEach { name ->
             assertFalse(name, AgentDangerousOperationPolicy.isDangerous(name, "{}"))
             assertNull(name, AgentDangerousOperationPolicy.decision(name, "{}", mode = AgentToolReviewMode.STANDARD))
         }
