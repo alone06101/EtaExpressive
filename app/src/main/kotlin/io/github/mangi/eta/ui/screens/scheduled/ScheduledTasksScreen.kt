@@ -77,7 +77,7 @@ internal fun ScheduledTasksScreen(
     var tasks by remember { mutableStateOf<List<ScheduledTask>>(emptyList()) }
     var pendingDelete by remember { mutableStateOf<ScheduledTask?>(null) }
     var query by remember { mutableStateOf("") }
-    var pageSize by remember { mutableIntStateOf(20) }
+    var pageSize by remember { mutableStateOf(20) }
     // 定时任务要可靠触发，需要三件事：通知权限、精确闹钟、电池优化白名单。
     var needsNotification by remember { mutableStateOf(false) }
     var needsExactAlarm by remember { mutableStateOf(false) }
