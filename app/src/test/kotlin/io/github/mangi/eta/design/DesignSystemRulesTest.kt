@@ -466,4 +466,30 @@ class DesignSystemRulesTest {
         }
         return ""
     }
+    /**
+     * R9：ui/screens 下的 Compose 页面必须引用 EtaDimens 令牌。
+     *
+     * 拦住新页面绕过尺寸索引、直接写 dp 字面量。只约束含 Compose 组合注解的文件，
+     * 纯数据/工具类不在此列；浏览器页是 OpenMinis 移植、不套 EtaExpressiveKit，单独白名单。
+     */
+    @Test
+    fun screenComposablesUseEtaDimensTokens() {
+        val exempt = setOf(
+            "app/src/main/kotlin/io/github/mangi/eta/ui/screens/browser/AgentBrowserScreen.kt",
+        )
+        val offenders = mainSources
+            .filter { (path, text) ->
+                path.contains("/ui/screens/") &&
+                    path in exempt.not() &&
+                    text.contains(COMPOSE_ANNOTATION) &&
+                    text.contains("EtaDimens").not()
+            }
+            .map { (path, _) -> path }
+        assertTrue("以下页面未使用 EtaDimens 令牌：" + offenders, offenders.isEmpty())
+    }
+
+    private companion object {
+        const val COMPOSE_ANNOTATION = "@" + "Composable"
+    }
+
 }

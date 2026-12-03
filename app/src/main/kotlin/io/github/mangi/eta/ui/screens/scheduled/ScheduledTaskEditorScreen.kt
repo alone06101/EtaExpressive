@@ -46,6 +46,7 @@ import io.github.mangi.eta.data.model.ScheduledTaskTriggerKind
 import io.github.mangi.eta.data.repository.ScheduledTaskRepository
 import java.util.UUID
 import kotlinx.coroutines.launch
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 
 /**
  * 定时任务编辑页（新建 / 修改同一个页面）。
@@ -214,8 +215,8 @@ internal fun ScheduledTaskEditorScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+                .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceMd),
+            verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
         ) {
             OutlinedTextField(
                 value = name,
@@ -233,7 +234,7 @@ internal fun ScheduledTaskEditorScreen(
             )
 
             Text(stringResource(R.string.scheduled_field_trigger), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 listOf(
                     ScheduledTaskTriggerKind.DAILY to R.string.scheduled_trigger_daily,
                     ScheduledTaskTriggerKind.WEEKDAYS to R.string.scheduled_trigger_weekdays,
@@ -264,7 +265,7 @@ internal fun ScheduledTaskEditorScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
 
-                else -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                else -> Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                     OutlinedTextField(
                         value = hour,
                         onValueChange = { hour = it.filter(Char::isDigit).take(2) },
@@ -283,7 +284,7 @@ internal fun ScheduledTaskEditorScreen(
             }
 
             Text(stringResource(R.string.scheduled_field_delivery), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 listOf(
                     ScheduledTaskDeliveryMode.ALWAYS to R.string.scheduled_delivery_always,
                     ScheduledTaskDeliveryMode.ON_CHANGE to R.string.scheduled_delivery_on_change,
@@ -302,7 +303,7 @@ internal fun ScheduledTaskEditorScreen(
             }
 
             Text(stringResource(R.string.scheduled_field_session), style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 listOf(
                     ScheduledTaskSessionMode.ISOLATED to R.string.scheduled_session_isolated,
                     ScheduledTaskSessionMode.DEDICATED to R.string.scheduled_session_dedicated,
@@ -333,7 +334,7 @@ internal fun ScheduledTaskEditorScreen(
                 Switch(checked = quietEnabled, onCheckedChange = { quietEnabled = it })
             }
             if (quietEnabled) {
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                     OutlinedTextField(
                         value = quietStart,
                         onValueChange = { quietStart = it },
@@ -370,7 +371,7 @@ internal fun ScheduledTaskEditorScreen(
             }
 
             Text("漏跑策略", style = MaterialTheme.typography.titleSmall)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 listOf(
                     ScheduledTaskMisfirePolicy.RUN_ONCE_WITHIN_WINDOW to "窗口内补跑一次",
                     ScheduledTaskMisfirePolicy.SKIP to "错过即跳过",

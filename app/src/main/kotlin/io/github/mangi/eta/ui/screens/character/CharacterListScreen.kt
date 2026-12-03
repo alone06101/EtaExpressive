@@ -42,6 +42,7 @@ import io.github.mangi.eta.agent.character.CharacterCard
 import io.github.mangi.eta.agent.character.CharacterCardStore
 import io.github.mangi.eta.config.Prefs
 import java.io.File
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 
 /**
  * 角色卡列表：导入（PNG/JSON）、选用、删除。
@@ -115,7 +116,7 @@ internal fun CharacterListScreen(
                     text = text,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
                 )
             }
             if (cards.isEmpty()) {
@@ -123,11 +124,11 @@ internal fun CharacterListScreen(
                     text = stringResource(R.string.character_empty_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(16.dp),
+                    modifier = Modifier.padding(EtaDimens.SpaceLg),
                 )
             } else {
                 LazyColumn(
-                    contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
+                    contentPadding = androidx.compose.foundation.layout.PaddingValues(EtaDimens.SpaceLg),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     items(cards, key = { it.id }) { card ->

@@ -51,6 +51,7 @@ import androidx.compose.material3.IconButton as M3IconButton
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as M3Text
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 
 private const val MIN_ZOOM = 1f
 private const val MAX_ZOOM = 5f
@@ -162,7 +163,7 @@ internal fun AvatarCropDialog(
                 modifier = Modifier
                     .fillMaxWidth()
                     .statusBarsPadding()
-                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                    .padding(horizontal = EtaDimens.SpaceSm, vertical = EtaDimens.SpaceXs),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {

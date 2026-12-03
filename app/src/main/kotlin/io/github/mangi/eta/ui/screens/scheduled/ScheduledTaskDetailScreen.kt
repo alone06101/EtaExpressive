@@ -49,6 +49,7 @@ import java.util.Date
 import java.util.Locale
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 
 /**
  * 定时任务详情：任务信息 + 运行记录，支持立即试跑与进入编辑。
@@ -131,13 +132,13 @@ internal fun ScheduledTaskDetailScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(padding),
-            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceMd),
+            verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
         ) {
             item {
                 val current = task
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Column(modifier = Modifier.padding(EtaDimens.SpaceLg), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         if (current == null) {
                             Text(stringResource(R.string.scheduled_detail_missing))
                         } else {
@@ -181,13 +182,13 @@ internal fun ScheduledTaskDetailScreen(
                 Text(
                     text = stringResource(R.string.scheduled_detail_runs),
                     style = MaterialTheme.typography.titleSmall,
-                    modifier = Modifier.padding(top = 4.dp),
+                    modifier = Modifier.padding(top = EtaDimens.SpaceXs),
                 )
             }
             items(runs, key = { it.id }) { run ->
                 Card(modifier = Modifier.fillMaxWidth()) {
-                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceXs)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                             Text(
                                 text = formatTime(run.startedAt),
                                 style = MaterialTheme.typography.bodySmall,
