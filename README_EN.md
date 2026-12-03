@@ -259,3 +259,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Hide thinking blocks**: a switch removes reasoning blocks from the chat (display only; model context unchanged).
 - **Character card tests**: cover v2 JSON with nested data, PNG chara chunk parsing and keyword-gated lorebook injection.
 - **Self-review log completed**: cancellations triggered by a new message are logged, so every start has an ending.
+- **Fixed hide-thinking switch stuck off**: the key was written locally but read from the remote store; it is now registered as a local agent key. Also added a render fallback that finalizes in-progress thinking blocks whenever the chat is idle.

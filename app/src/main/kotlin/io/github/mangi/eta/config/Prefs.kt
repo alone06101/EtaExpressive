@@ -459,6 +459,8 @@ internal object Prefs {
         val LOCAL_AGENT_KEYS: Set<String> = setOf(
             AGENT_SELF_REVIEW_ENABLED,
             AGENT_SELF_REVIEW_MODEL,
+            AGENT_SELF_REVIEW_MODE,
+            HIDE_THINKING_BLOCKS,
             ACTIVE_CHARACTER_CARD,
             AGENT_TERMINAL_TOOLS,
             AGENT_SHELL_TOOLS,

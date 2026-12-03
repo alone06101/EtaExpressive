@@ -9098,8 +9098,11 @@ internal class AgentAppState(
      */
     private fun reconcileSelfReviewNotices(conversationId: String) {
         val state = conversationsById[conversationId] ?: return
-        val activeRun = homeState.activeRunId
-        val running = state.isStreaming || state.isCompressingContext
+        // 判定要用「当前界面」的实时状态：conversationsById 里的缓存可能还是旧的 running 值，
+        // 用它判断会让已经结束的块永远收不了尾。
+        val live = if (conversationId == selectedConversationId) homeState else state
+        val activeRun = live.activeRunId
+        val running = live.isStreaming || live.isCompressingContext
         val stale = state.messages.filterIsInstance<ThinkingMessageUi>().filter { message ->
             if (!message.isStreaming) return@filter false
             // 自审卡片：一律收尾。

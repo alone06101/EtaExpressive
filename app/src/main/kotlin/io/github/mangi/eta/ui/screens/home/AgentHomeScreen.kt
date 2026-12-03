@@ -53,14 +53,29 @@ internal fun AgentHomeScreen(
         AgentChatBody(
             collaborationConversationId = conversationKey,
             voiceController = voiceController,
-            // 隐藏推理块：只在展示层过滤，模型上下文不受影响。
-            messages = if (io.github.mangi.eta.config.Prefs.isEnabled(
+            // 展示层两道处理：
+            // 1) 开关打开时直接不展示推理块；
+            // 2) 界面已经不在生成中，却还有块标着「进行中」——按完成态渲染，避免尾部一直转。
+            messages = run {
+                val hideThinking = io.github.mangi.eta.config.Prefs.isEnabled(
                     io.github.mangi.eta.config.Prefs.Keys.HIDE_THINKING_BLOCKS,
                 )
-            ) {
-                state.messages.filterNot { it is io.github.mangi.eta.ui.model.ThinkingMessageUi }
-            } else {
-                state.messages
+                val visible = if (hideThinking) {
+                    state.messages.filterNot { it is io.github.mangi.eta.ui.model.ThinkingMessageUi }
+                } else {
+                    state.messages
+                }
+                if (state.isStreaming || state.isCompressingContext) {
+                    visible
+                } else {
+                    visible.map { message ->
+                        if (message is io.github.mangi.eta.ui.model.ThinkingMessageUi && message.isStreaming) {
+                            message.copy(isStreaming = false)
+                        } else {
+                            message
+                        }
+                    }
+                }
             },
             // Editing re-derives the outbound prefix (a boundary walk over history); outside
             // edit mode this returns state.history directly. Memoise so a streaming
