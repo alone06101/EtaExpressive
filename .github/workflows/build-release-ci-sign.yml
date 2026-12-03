@@ -1,0 +1,50 @@
+name: Release APK (CI temp signing)
+
+# 用 CI 内临时生成的 keystore 出 minified release 包，仅用于与 debug 包做性能 A/B。
+# 该包签名与正式发布不同，不可用于覆盖升级正式版。
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-apk-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-release-apk:
+    name: 构建临时签名 Release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      - name: 生成临时签名并构建 Release
+        run: |
+          set -euo pipefail
+          keytool -genkeypair -v \
+            -keystore ci-release.jks -storetype JKS \
+            -alias ci -keyalg RSA -keysize 2048 -validity 10000 \
+            -storepass cipass123 -keypass cipass123 \
+            -dname "CN=CI Eta, OU=Build, O=Eta, L=NA, ST=NA, C=CN"
+          export ETA_RELEASE_STORE_FILE="$PWD/ci-release.jks"
+          export ETA_RELEASE_STORE_PASSWORD=cipass123
+          export ETA_RELEASE_KEY_ALIAS=ci
+          export ETA_RELEASE_KEY_PASSWORD=cipass123
+          ./gradlew --no-daemon --no-configuration-cache :app:assembleRelease
+
+      - name: 上传 Release APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: eta-release-apk
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 14
