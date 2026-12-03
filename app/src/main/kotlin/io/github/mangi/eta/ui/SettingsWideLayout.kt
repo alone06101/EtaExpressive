@@ -103,6 +103,9 @@ internal val SettingsDetailFirstRoute: AppRoute = AppRoute.ModelProviders
  * `SettingsDestination.Route` 一一对应，新增设置项时必须同步补一行。
  */
 private val settingsDetailAnchorKeys: Map<KClass<out AppRoute>, String> = mapOf(
+    AppRoute.GitHubAccount::class to SettingsKeys.GITHUB_ACCOUNT,
+    AppRoute.CharacterList::class to SettingsKeys.CHARACTER_LIST,
+    AppRoute.ScheduledTasks::class to SettingsKeys.SCHEDULED_TASKS,
     AppRoute.ModelProviders::class to SettingsKeys.MODEL_PROVIDER,
     AppRoute.MobileActionsSettings::class to SettingsKeys.MOBILE_ACTIONS,
     AppRoute.TraditionalOcrSettings::class to SettingsKeys.TRADITIONAL_OCR,

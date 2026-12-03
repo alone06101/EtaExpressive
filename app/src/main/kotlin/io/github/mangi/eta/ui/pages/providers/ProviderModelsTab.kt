@@ -208,8 +208,8 @@ internal fun ProviderModelsTab(
                                         )
                                         return@launch
                                     }
-                                    skippedProtocols = fetchedCatalog.skippedProtocols
                                     if (ProviderAuthModes.isOAuth(provider.authMode)) {
+                                        skippedProtocols = fetchedCatalog.skippedProtocols
                                         val syncResult = ModelRepository.syncRemoteCatalog(fetchedCatalog)
                                         if (syncResult.applied) {
                                             RuntimeConfigRepository.syncToRemotePreferences(EtaApp.serviceInstance)
@@ -222,6 +222,7 @@ internal fun ProviderModelsTab(
                                         )
                                         return@launch
                                     }
+                                        skippedProtocols = fetchedCatalog.skippedProtocols
                                     val models = fetchedCatalog.models
                                     val chatModels = models.filter(RemoteModelFetcher::isChatCapableModel)
                                     val syncResult = ModelRepository.syncRemoteCatalog(fetchedCatalog, emptySet())
