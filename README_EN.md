@@ -262,3 +262,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Fixed hide-thinking switch stuck off**: the key was written locally but read from the remote store; it is now registered as a local agent key. Also added a render fallback that finalizes in-progress thinking blocks whenever the chat is idle.
 - **Thinking blocks removed from the chat view** (no switch needed; model context and history unchanged); the hide-thinking setting is gone.
 - **Scheduled list pagination** (20 per page with load-more) and **review card shown only when finished** (no in-progress banner; the 3-part comparison card is unchanged).
+- **Thinking blocks hidden by default**: the chat no longer shows reasoning blocks; the "Hide thinking blocks" switch defaults to on and can be turned off to inspect reasoning (display only).

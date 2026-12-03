@@ -403,7 +403,7 @@ internal object Prefs {
          * 会让「非本地 Agent 键」的遍历（增强页历史快照）继续当成在用开关处理。
          */
         val BOOLEAN_DEFAULTS: Map<String, Boolean> = mapOf(
-            HIDE_THINKING_BLOCKS to false,
+            HIDE_THINKING_BLOCKS to true,
             POWER_KEY_TAKEOVER to false,
             ASSISTANT_AUTO_CONFIG to false,
             HOTWORD_SELF_HEAL to false,

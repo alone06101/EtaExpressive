@@ -282,6 +282,9 @@ internal fun SettingsScreen(
     var prefs by remember { mutableStateOf(initialPreferences.initialValueForUi()) }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
     val diagContext = androidx.compose.ui.platform.LocalContext.current
+    var hideThinking by remember {
+        mutableStateOf(Prefs.isEnabled(Prefs.Keys.HIDE_THINKING_BLOCKS))
+    }
     var selfReviewOn by remember {
         mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_ENABLED))
     }
@@ -528,6 +531,19 @@ internal fun SettingsScreen(
                     }
                 }
 
+
+                row(key = SettingsKeys.HIDE_THINKING) {
+                    EtaSwitchRow(
+                        title = "隐藏推理块",
+                        summary = "聊天里不显示推理过程块（默认开启；只影响显示，不影响模型上下文）",
+                        checked = hideThinking,
+                        leading = { PreferenceIcon(icon = Icons.Rounded.VisibilityOff) },
+                        onCheckedChange = { enabled ->
+                            hideThinking = enabled
+                            Prefs.putBoolean(Prefs.Keys.HIDE_THINKING_BLOCKS, enabled)
+                        },
+                    )
+                }
 
                 row(key = SettingsKeys.SELF_REVIEW) {
                     EtaSwitchRow(
