@@ -71,6 +71,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import rikka.shizuku.Shizuku
+import androidx.compose.material.icons.rounded.Sort
 
 /**
  * 系统助手接管子页：原先散在设置主页的四个 hook 分组（系统助手接管 / 厂商助手兼容 /
