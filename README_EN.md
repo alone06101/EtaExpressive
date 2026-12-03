@@ -264,3 +264,4 @@ Licensed under [GPL-3.0](LICENSE), the same as upstream Eta; see [LICENSE](LICEN
 - **Scheduled list pagination** (20 per page with load-more) and **review card shown only when finished** (no in-progress banner; the 3-part comparison card is unchanged).
 - **Thinking blocks hidden by default**: the chat no longer shows reasoning blocks; the "Hide thinking blocks" switch defaults to on and can be turned off to inspect reasoning (display only).
 - **Release version fixed**: .117/.118 shipped without bumping versionName, so releases kept reusing .116; corrected in .119.
+- **Shorter release names**: from .120 the version is `5.7.0-etaexp.NNN` (was `5.7.0-etaexpressive.NNN`), tags follow `v5.7.0-etaexp.NNN`.
