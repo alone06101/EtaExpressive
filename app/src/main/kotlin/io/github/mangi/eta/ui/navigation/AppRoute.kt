@@ -279,11 +279,11 @@ sealed interface AppRoute : NavKey {
      * 配方是模型自进化的成果，用户必须能审计、接管与收回，因此它需要独立页面，
      * 而不是只活在对话里。
      */
-    @Serializable
     /** 本地画廊：模型生成过的图片，点击可全屏查看。 */
     @Serializable
     data object ImageGenGallery : AppRoute
 
+    @Serializable
     data object ToolRecipes : AppRoute
 
     /**

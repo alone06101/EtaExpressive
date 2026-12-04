@@ -124,7 +124,11 @@ private fun GalleryPreviewDialog(target: GeneratedGalleryImage, onDismiss: () ->
     val bitmap by produceState<Bitmap?>(initialValue = null, target.file.absolutePath) {
         value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(target.file.absolutePath) }
     }
-    EtaDialog(show = true, onDismissRequest = onDismiss) {
+    EtaDialog(
+        show = true,
+        title = stringResource(R.string.route_image_gallery),
+        onDismissRequest = onDismiss,
+    ) {
         Column(modifier = Modifier.padding(EtaDimens.SpaceSm)) {
             val image = bitmap
             if (image != null) {
