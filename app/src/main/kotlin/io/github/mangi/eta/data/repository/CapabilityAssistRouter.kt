@@ -60,9 +60,9 @@ internal object CapabilityAssistRouter {
             val assist = runCatching {
                 RuntimeConfigRepository.configForProviderAndModel(providerId, model.id, assistant = null)
             }.getOrNull() ?: continue
-            AndroidAgentLogger.debug {
-                "capability assist: ${config.model} -> ${assist.model} (image=$needsImage video=$needsVideo)"
-            }
+            AndroidAgentLogger.info(
+                "capability assist(input): ${config.model} -> ${assist.model} (image=$needsImage video=$needsVideo)",
+            )
             val requested = config.effectiveReasoningEffort
             val capabilities = assist.reasoningCapabilities
             val assistedEffort = if (requested == ReasoningEffort.OFF || capabilities == null) {
@@ -162,9 +162,9 @@ internal object CapabilityAssistRouter {
                 .filter { minContextTokens == null || (it.effectiveContextWindow ?: 0) >= minContextTokens }
                 .sortedBy { it.sortOrder }
                 .firstOrNull() ?: continue
-            AndroidAgentLogger.debug {
-                "capability assist (${capability.name.lowercase()}): ${provider.id}/${model.modelId}"
-            }
+            AndroidAgentLogger.info(
+                "capability assist(${capability.name.lowercase()}): ${provider.id}/${model.modelId}",
+            )
             return@withContext provider to model
         }
         null

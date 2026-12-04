@@ -5676,6 +5676,14 @@ internal class AgentAppState(
                 assistModel = windowAssist.second
             }
         }
+        if (assistProvider != null && assistModel != null) {
+            // 落盘日志：换模型是本轮最关键的决策，事后要能查（info 会写进 eta-app.log）。
+            io.github.mangi.eta.core.AndroidAgentLogger.info(
+                "capability assist(effective): ${runProvider.id}/${runModel.modelId} -> " +
+                    "${assistProvider.id}/${assistModel.modelId} " +
+                    "(image=$wantsImage video=$wantsVideo window=${windowAssist != null})",
+            )
+        }
         val effectiveProvider = assistProvider ?: runProvider
         val effectiveModel = assistModel ?: runModel
         if (effectiveModel.supportsSpeechSynthesis) {

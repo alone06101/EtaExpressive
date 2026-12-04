@@ -65,6 +65,11 @@ internal class CloudSpeechSynthesizer(
             val request = SpeechProtocols.mimoClone(config, text, reference)
             return executeAudio(doubaoClient, request, rawMp3 = false) { _, bytes -> SpeechProtocols.decodeMimoClone(bytes) }
         }
+        // host 命中 generativelanguage 但模型不是 *-tts 时，回的是普通文本模型，
+        // 直接说清楚，别让用户看到笼统的「没有返回音频」。
+        speechCheck(engine != SpeechEngine.GEMINI || config.model.contains("tts", ignoreCase = true)) {
+            "该 Gemini 模型不支持语音合成，请改用名字里带 tts 的模型（如 gemini-2.5-flash-preview-tts）"
+        }
         if (engine == SpeechEngine.DOUBAO) return synthesizeDoubao(config, text, voice)
         val request = SpeechProtocols.request(engine, config, text, voice)
         val client = if (engine == SpeechEngine.MIMO || engine == SpeechEngine.MINIMAX || engine == SpeechEngine.QWEN) {

@@ -309,7 +309,7 @@ private fun ModelEditPage(
             ) {
                 ContextWindowPresets.forEach { preset ->
                     FilterChip(
-                        selected = contextWindowOverrideText.trim() == preset.value.toString(),
+                        selected = contextWindowOverrideText.filter { it.isDigit() } == preset.value.toString(),
                         onClick = { contextWindowOverrideText = preset.value.toString() },
                         label = { MaterialText(text = preset.label) },
                     )
