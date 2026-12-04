@@ -35,7 +35,7 @@
 
 - **七个渠道**：OpenAI 兼容、xAI Grok、火山 Seedream、硅基流动、Gemini AI Studio、阿里 Qwen-Image、Vertex AI，通过 eta_image_config 的 endpoint 切换（默认 / gemini_generate_content / qwen_multimodal / vertex_generate_content）。
 - **模型主动出图**：新增 generate_image 工具，结果直接显示在聊天里，可全屏、保存到相册、分享。
-- **本地画廊**：设置 → 扩展 → 图片画廊，只列模型生成过的图片（用户上传的附件不入内），点开全屏预览。
+- **本地画廊**：设置 → 扩展 → 图片画廊，网格缩略图按时间倒序，只列模型生成过的图片（用户上传的附件不入内）；点开全屏预览，长按删除。
 - 配置示例见 [生图渠道说明](docs/ai-image-channels.md) 与 [Vertex 接入](docs/vertex-ai-via-openai-compat.md)。
 
 ### 会话、备份与数据
@@ -87,7 +87,7 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.123**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.124**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
 
