@@ -167,7 +167,7 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
 @Composable
 private fun GalleryTile(entry: GeneratedGalleryImage, onClick: () -> Unit, onLongClick: () -> Unit) {
     val bitmap by produceState<Bitmap?>(initialValue = null, entry.file.absolutePath) {
-        value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(entry.file.absolutePath) }
+        value = withContext(Dispatchers.IO) { decodeThumbnail(entry.file.absolutePath) }
     }
     Column(modifier = Modifier.fillMaxWidth()) {
         Box(
@@ -241,4 +241,22 @@ private fun galleryGroups(
         groups.getOrPut(label) { mutableListOf() }.add(entry)
     }
     return groups.map { it.key to it.value }
+}
+
+/** 目标缩略图边长（dp×3 屏密度，略留余量）。 */
+private const val ThumbnailTargetPx = 360
+
+/**
+ * 网格缩略图按目标边长降采样解码：原图动辄 2MB、边长上千，
+ * 直接全尺寸解码会在滚动时把堆吃满。
+ */
+private fun decodeThumbnail(path: String, targetPx: Int = ThumbnailTargetPx): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= targetPx && bounds.outHeight / (sample * 2) >= targetPx) {
+        sample *= 2
+    }
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
 }
