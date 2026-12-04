@@ -358,6 +358,12 @@ internal class AgentRuntimeRunExecutor(
                 agentConversationId = request.effectiveModelSessionId,
                 // 对话内翻译：与语音浮窗「翻译屏幕」共用同一份翻译模型配置，
                 // 配置解析在首次调用时进行（未配置时工具返回明确报错，不阻塞目录）。
+                imageGenExecutor = AgentImageGenTool(
+                    context = appContext,
+                    main = request.config,
+                    controller = runController,
+                    conversationId = request.effectiveModelSessionId,
+                )::generate,
                 translateExecutor = AgentTranslateTool(
                     context = appContext,
                     main = request.config,

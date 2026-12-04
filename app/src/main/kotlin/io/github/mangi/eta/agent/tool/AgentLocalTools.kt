@@ -183,6 +183,8 @@ internal class AgentLocalTools(
      * 本类只负责取图与参数校验。null = 本 run 没有翻译能力，调用时回退为明确报错。
      */
     private val translateExecutor: ((String, String, String?) -> String)? = null,
+    /** 模型主动出图：由 AgentRuntimeRunExecutor 注入，携带本次 run 的模型配置。 */
+    private val imageGenExecutor: ((String, String?) -> AgentModelClient.ToolResult)? = null,
     /**
      * 动态延迟组（MCP server）：tools_use_group / tools_search 与静态组同一套闸门。
      * 成员由各 run 的 MCP 快照决定，run 内冻结。
@@ -1137,6 +1139,7 @@ internal class AgentLocalTools(
                     structuredDeviceTools.execute(toolCall.name, args)
                         ?: textResult(errorResult("UNKNOWN_TOOL", "未知设备工具"))
                 "read_image" -> fileVisionTool(toolCall.name) { imageTools.readImage(args) }
+                "generate_image" -> imageGenTool(args)
                 "terminal" -> textResult(terminalTool(toolCall.name) { terminal(args) })
                 "run_command" -> textResult(terminalTool(toolCall.name) { runCommand(args) })
                 "read_file" -> textResult(terminalTool(toolCall.name) { readFile(args) })
@@ -1369,6 +1372,12 @@ internal class AgentLocalTools(
             content = errorResult("MEMORY_DISABLED", "当前助手未启用记忆"),
             sensitive = true,
         )
+    }
+
+    private fun imageGenTool(args: JSONObject): AgentModelClient.ToolResult {
+        val executor = imageGenExecutor
+            ?: return textResult(errorResult("UNSUPPORTED", "当前 run 未启用生图工具"))
+        return executor(args.optString("prompt"), args.optString("size").takeIf { it.isNotBlank() })
     }
 
     private fun memoryGet(args: JSONObject): String = try {

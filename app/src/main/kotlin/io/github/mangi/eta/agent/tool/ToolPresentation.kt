@@ -305,6 +305,7 @@ internal object ToolPresentation {
         "press_key" -> Icons.Rounded.KeyboardCommandKey
         "open_system_panel" -> Icons.Rounded.WebAsset
         "read_image" -> Icons.Rounded.Image
+        "generate_image" -> Icons.Rounded.Image
         "set_alarm" -> Icons.Rounded.Alarm
         "set_timer" -> Icons.Rounded.Alarm
         "list_alarms", "list_active_timers" -> Icons.Rounded.Alarm
