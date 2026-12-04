@@ -55,6 +55,27 @@ internal object ImageEndpointPlan {
                 pathOverride = "/api/v1/services/aigc/multimodal-generation/generation",
             )
         }
+        if (prepared.endpoint == "vertex_generate_content") {
+            if (imageCount != 0 || hasMask)
+                AgentImageGenerationOptions.invalid("Vertex 生图当前仅支持文生图；参考图与遮罩请用 OpenAI 兼容渠道")
+            val model = prepared.body.optString("model").ifBlank { "gemini-2.5-flash-image-preview" }
+            val project = prepared.body.optString("vertex_project")
+            val location = prepared.body.optString("vertex_location").ifBlank { "global" }
+            val body = GeminiImageProtocol.request(prepared)
+            val path = if (project.isBlank()) {
+                "/publishers/google/models/" + model + ":generateContent"
+            } else {
+                "/projects/" + project + "/locations/" + location +
+                    "/publishers/google/models/" + model + ":generateContent"
+            }
+            return Plan(
+                kind = Kind.GEMINI_IMAGE,
+                body = body,
+                options = prepared.options,
+                expectedSize = prepared.expectedSize,
+                pathOverride = path,
+            )
+        }
         if (prepared.endpoint == "gemini_generate_content") {
             if (imageCount != 0 || hasMask)
                 AgentImageGenerationOptions.invalid("Gemini 生图当前仅支持文生图；参考图与遮罩请用 OpenAI 兼容渠道")

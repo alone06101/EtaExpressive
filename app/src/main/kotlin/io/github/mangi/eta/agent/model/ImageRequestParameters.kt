@@ -51,14 +51,14 @@ internal object ImageRequestParameters {
             is JSONObject -> rawConfig
             else -> AgentImageGenerationOptions.invalid("eta_image_config 必须是对象")
         }
-        if (config.keys().asSequence().any { it !in setOf("endpoint", "protocol", "fields", "values", "sizes", "edit_protocol", "native_parameters", "profile") })
+        if (config.keys().asSequence().any { it !in setOf("endpoint", "protocol", "fields", "values", "sizes", "edit_protocol", "native_parameters", "profile", "project", "location") })
             AgentImageGenerationOptions.invalid("eta_image_config 含未知配置")
         fun text(key: String, default: String): String = if (!config.has(key)) default else
             config.opt(key) as? String ?: AgentImageGenerationOptions.invalid("$key 必须是字符串")
         fun obj(key: String): JSONObject = if (!config.has(key)) JSONObject() else
             config.optJSONObject(key) ?: AgentImageGenerationOptions.invalid("$key 必须是对象")
         val endpoint = text("endpoint", "openai_images")
-        if (endpoint !in setOf("openai_images", "novelai_native", "gemini_generate_content", "qwen_multimodal"))
+        if (endpoint !in setOf("openai_images", "novelai_native", "gemini_generate_content", "qwen_multimodal", "vertex_generate_content"))
             AgentImageGenerationOptions.invalid("不支持该生图端点协议；Chat/Responses/Anthropic 不能冒充 Images")
         val fields = obj("fields")
         val values = obj("values")
@@ -72,6 +72,11 @@ internal object ImageRequestParameters {
             AgentImageGenerationOptions.invalid("NovelAI 原生协议不使用 OpenAI 字段映射或编辑协议")
         if (endpoint != "novelai_native" && native.length() > 0)
             AgentImageGenerationOptions.invalid("native_parameters 仅用于 novelai_native")
+        // Vertex 需要 project/location 拼 URL；先带进请求体，Plan 组装时取出并从发送体移除。
+        if (endpoint == "vertex_generate_content") {
+            body.put("vertex_project", text("project", ""))
+            body.put("vertex_location", text("location", "global"))
+        }
         val edit = text("edit_protocol", "multipart")
         if (edit !in setOf("multipart", "json_image_url", "generations_image"))
             AgentImageGenerationOptions.invalid("编辑协议应为 multipart、json_image_url 或 generations_image")
