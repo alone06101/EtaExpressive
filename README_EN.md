@@ -17,25 +17,77 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-1677FF" alt="GPL-3.0"></a>
 </p>
 
-> **This repository is a fork of [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive)**, which derives from [Mangi-11/Eta](https://github.com/Mangi-11/Eta). It follows upstream and adds:
->
-> 1. **Upstream sync**: merged all 53 commits of v5.7.6 (security hardening, selected-text translation, on-device OCR, RaTeX math), resolving 14 files / 28 conflict hunks — upstream implementation wins, while this fork keeps its tool profiles, pagination, self-review and icon system. Notes live in [the sync log](docs/upstream-sync-notes.md).
-> 2. **Seven image-generation channels**: OpenAI-compatible, xAI Grok, Volcengine Seedream, SiliconFlow, Gemini AI Studio, Alibaba Qwen-Image and Vertex AI. A new generate_image tool lets the model draw on its own, and results render inline in chat.
-> 3. **Local image gallery**: Settings → Extensions → Image gallery lists every generated image with full-screen preview; saving and sharing reuse the existing chat-image pipeline.
-> 4. **Capability hand-off and prompt chain**: when the preferred model lacks a capability for the current turn, the turn is temporarily routed to another provider in a configurable order, then returns to the preferred one.
-> 5. **HyperOS power-key de-duplication**: one long press triggers exactly one launch; Xiaomi's assistant re-writes are corrected back to the managed target.
-> 6. **Math preprocessing fix**: a CRLF code fence that never closes no longer crashes the cursor (upstream 71a3e9cdd); inline and block LaTeX both render.
-> 7. **Notification listener self-healing**: reading active notifications before the grant lands no longer kills the process.
-> 8. **Design-system rule R9**: Compose pages under ui/screens must reference EtaDimens; R1–R8 cover color literals, icon sources and empty-state containers.
-> 9. **CI and release rules for this fork**:
->    - Releases are produced by auto-release only when the pushed commit changes versionName; **versionName and README must land in the same commit**, otherwise preflight blocks the release commit. Use gh workflow run auto-release.yml --ref main to re-publish manually.
->    - pr-check runs lintDebug, 5878 unit tests, assembleDebug and the Room schema gate (~22 min); the signed-release pipeline also runs 856 python contracts plus tools/preflight.py.
->    - Run both gates locally first: python3 tools/preflight.py and unittest discover under app/src/test/python.
->    - On an 11 GB phone the Kotlin + Compose build can be killed by the OS (exit 137); judge performance only with a release APK on device.
->
-> The full change list (**115 entries**, grouped by theme: prompt chain, sessions and backup, runtime tools, UI and interaction, build and quality) is in [fork changes](docs/fork-changes.md).
->
-> Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.123**.
+## Differences from upstream
+
+With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstream and [Mangi-11/Eta](https://github.com/Mangi-11/Eta) as the origin, this fork differs as follows, grouped by area. Reverted items are already removed; the full 112-entry list is in [fork changes](docs/fork-changes.md), with details in [Releases](https://github.com/alone06101/EtaExpressive/releases) and the [commit history](https://github.com/alone06101/EtaExpressive/commits/main).
+
+### AI and models
+
+- **Capability hand-off**: when the preferred model lacks a capability for the current turn, the turn goes to another provider in a configurable order and returns to the preferred one next turn. Six dimensions: vision, video, image output, video output, tool calling, context window. Deliberately conservative — plain chat never triggers it, a preferred provider without a key is not bypassed, and window hand-off only kicks in at 90% of the measured window.
+- **Prompt chain**: restored the provider-level system prompt field; the assistant page gains a follow-provider switch (default on); a single merge point AssistantPrompt.runtimeBase resolves provider prompt (when following) → assistant persona → built-in default.
+- **Answer self-review**: A answers, B lists doubts / gaps / additions / suggestions, A produces the final reply; pick a reviewer model or a random one from the same provider; trigger policy is every turn / long replies only / manual; only your own typed turns apply, scheduled tasks and sub-agents never trigger it; log at files/self_review.log.
+- **Default reasoning depth**: choose the starting effort for new conversations, and the in-chat high / max picker no longer goes dead after disabling default thinking.
+- **Hide reasoning blocks**: reasoning blocks are hidden by default and can be shown again in settings (display only).
+- **Token-saving tool profiles**: narrow local tools per task (all / chat only / code debugging / phone control), remembered per provider + model, narrowing only.
+- **Model page and catalog**: model rows render as one block to avoid recycling crashes; modality usage labels; a bundled models.dev snapshot seeds models by modelId (add-only); catalog import accepts data / models / plain-array containers.
+
+### Image generation
+
+- **Seven channels**: OpenAI-compatible, xAI Grok, Volcengine Seedream, SiliconFlow, Gemini AI Studio, Alibaba Qwen-Image and Vertex AI, switched via eta_image_config endpoint (default / gemini_generate_content / qwen_multimodal / vertex_generate_content).
+- **Model-initiated drawing**: a new generate_image tool; results render inline with full-screen view, save to gallery and share.
+- **Local gallery**: Settings → Extensions → Image gallery lists only model-generated images (uploads stay out) with full-screen preview.
+- Examples in [image channels](docs/ai-image-channels.md) and [Vertex access](docs/vertex-ai-via-openai-compat.md).
+
+### Sessions, backup and data
+
+- **Conversation copy**: long-press in the drawer clones a conversation with all messages, attachments and model history, suffixed copy, without stacking suffixes on repeated clones.
+- **Analysis import/export**: gates before import (64MB / 100k messages / 16M chars per message); credential redaction when exporting raw model I/O; a failing model-history encoding degrades to no-checkpoint instead of failing the import; after import you choose between the exported or the current model and assistant.
+- **Self-consistent import history**: orphan tool rows and dangling tool_calls make upstream reject requests with HTTP 400, so import drops orphan rows, clears dangling declarations and keeps the content.
+- **Run-recovery lock fallback**: startup recovery, the recovery pump and recursive re-pumps all have timeouts plus a 60-second watchdog, so import, export and restore cannot be blocked forever by recovering the last run.
+- **WebDAV backup**: Basic Auth with an AndroidKeyStore AES-GCM encrypted password; daily / weekly automatic backups and per-entry cloud restore; failures retry on a 15-minute window.
+- **Backups include scheduled tasks**: a full backup carries the task snapshot and restores it atomically after the transaction commits, re-arming alarms; the confirmation says replace, not merge.
+- **Per-conversation memory snapshot**: memory is cached per conversation (revision + window) and reused until changed externally, so long chats keep their prefix cache.
+- **Content-aligned compaction marks**: compaction no longer locates the cut by the Nth user message from the end but aligns by the retained user message content.
+- **Long tool output becomes a stored read-back**: results over 8192 chars keep the first 8000 and last 2000 characters, the full text goes to the compaction archive, and the model is told to read it back with read_compacted_history instead of rerunning commands.
+
+### Scheduled tasks
+
+- Trigger daily / weekdays / fixed interval / cron, running prompts in the background; three delivery modes (always notify / notify on change / silent); 120-second timeout and automatic circuit breaking on consecutive failures.
+- The detail page lists each run status, trigger source and conclusion with an immediate trial run; the executor logs under the ScheduledTask tag and writes diagnostics to files/scheduled_run.log.
+- The editor covers quiet hours, capability trimming (browser / terminal / device / GUI), missed-run policy and a memo; the list supports search and load-more pagination.
+- Reliability hints detect notification permission, exact alarms and battery optimization, each with a one-tap jump.
+
+### Character cards
+
+- SillyTavern v2 cards (JSON and PNG with an embedded chara block) are parsed, imported and stored locally.
+- Choosing a character prepends persona / traits / scenario / example dialogue / system requirements as a setting block; world book entries are injected only on keyword hits; the greeting becomes the first assistant message in a new conversation.
+- Settings → Character cards imports PNG / JSON, selects or disables entries, deletes them, and exports JSON.
+
+### System and interaction
+
+- **HyperOS power-key de-duplication**: one long press triggers exactly one launch, and boot-time assistant re-writes are corrected to the managed target (ported from upstream Mangi-11 0b7095345).
+- **Math handling**: a CRLF code fence that never closes no longer crashes the cursor (upstream 71a3e9cdd); block math and latex / tex blocks render through RaTeX, colored like body text and scaled down when too wide.
+- **Notification listener self-healing**: reading active notifications before the grant lands degrades to skipping history this time instead of killing the process.
+- **Optional top-bar blur**: switch between Gaussian and progressive in appearance settings.
+- **Browser address bar**: its own row with an editing state (URI keyboard, enter to navigate, cancel), plus back / forward / reload; bare domains get https:// and everything else becomes a search.
+- **M3E interface**: bubbles, cards, buttons and transitions follow Material Design 3 Expressive, with page transitions handled by miuix NavDisplay.
+
+### Tools and extensions
+
+- **MCP without silent truncation**: tool limit 128→512 and pagination 8→24 with a 512KB catalog character budget; overflow says may be incomplete, and a non-advancing cursor stops immediately.
+- **MCP self-configuration and local Skill install**: the agent manages MCP servers and tools itself and installs Skills from local directories, effective next turn.
+- **GitHub login and terminal credential sync**: device-code login writes credentials into the Linux environment (.git-credentials, .gitconfig, gh hosts.yml) so git and gh work in the terminal.
+- **Scenario presets**: seven built-ins (default / concise / coding / life / research / rigorous / technical), one tap applies the append instruction to a persona; plain JSON under assets.
+
+### Build and quality
+
+- **Pre-build static preflight** (tools/preflight.py) checks DAO annotations, split comments, missing icon and withContext imports, direct progress-indicator instantiation, cross-package imports, @Query parameter names, three-language key parity, and **a versionName bump without a README change** — failing in seconds instead of a 22-minute build.
+- **Design-system rules R1–R9**: Compose pages under ui/screens must reference EtaDimens, plus color literals, icon sources and empty-state containers; legacy debt is pinned by an allowlist while new pages must pass.
+- **Crash diagnostics**: version, device, thread, scene, full stack and the last 200 log lines go to eta-crash.log and the diagnostics bundle; releases ship mapping.txt and tools/retrace.sh restores obfuscated stacks.
+- **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
+- **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
+
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.123**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
@@ -74,7 +126,9 @@ Requires **Android 14 (API 34) or newer on ARM64 (arm64-v8a)**; the APK ships AR
 | :-------: | :-----------: |
 | ![EtaExpressive GUI Agent in action](docs/Screenshots/demo_gui_agent.gif) | ![Launching EtaExpressive from the XiaoBu assistant entry](docs/Screenshots/demo_tools.gif) |
 
-## Core capabilities
+## Shared capabilities (same as upstream)
+
+These come from the common base this fork and upstream share; differences live in the first chapter above.
 
 ### System assistant and personal ecosystem
 
