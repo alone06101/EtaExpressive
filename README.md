@@ -89,7 +89,7 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.130**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.131**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
 
@@ -176,6 +176,7 @@ AI 功能使用自备 API Key。Provider 层支持 OpenAI-compatible Chat Comple
 - **Linux 环境**：可选 Alpine 或 Debian。普通设备用 PRoot，Root 设备还能选 chroot；两种后端独立安装，PRoot 里的模拟 root 不提供 Android 系统权限。
 - **开发工具**：Python、Node.js、SSH、APK 分析与 Kimi Code 可按需安装。
 - **文件管理**：私有工作区支持导入导出；已授权的 Android 目录可共享到 Linux 的 /workspace/mounts/。
+- **环境维护**：安装前检查可用空间（Alpine 320MB / Debian 1GB，不足直接报差值）；就绪判定除标记文件外还要求存在 `bin/sh`，半损坏环境不会被当成可用；设置里可「环境体检」（空间、rootfs 结构、就绪标记、最小 shell、镜像可达）与「删除环境」（清空该发行版 rootfs 后重装）。
 
 ## 系统助手入口与系统增强
 

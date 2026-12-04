@@ -89,7 +89,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.130**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.131**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
@@ -173,6 +173,7 @@ The terminal is usable by the agent and by you. Sessions keep their own working 
 - **Linux environments**: Alpine or Debian. PRoot on ordinary devices, chroot additionally on rooted ones; the two backends install independently and a simulated root inside PRoot grants no Android privileges.
 - **Toolchain**: Python, Node.js, SSH, APK analysis and Kimi Code install on demand.
 - **Files**: private workspace with import/export; authorized Android directories mount at /workspace/mounts/.
+- **Environment upkeep**: free space is checked before install (320MB for Alpine, 1GB for Debian, with the shortfall reported); readiness now also requires `bin/sh`, so a half-broken rootfs is no longer reported as usable; settings offer an environment check (space, rootfs layout, ready marker, minimum shell, mirror reachability) and "remove environment" to wipe that distribution's rootfs before reinstalling.
 
 ## System assistant entry and enhancements
 
