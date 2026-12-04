@@ -3664,4 +3664,6 @@
   <string name="route_image_gallery">圖片畫廊</string>
   <string name="image_gallery_empty">還沒有生成過圖片。讓助手畫一張試試。</string>
   <string name="image_gallery_open">檢視</string>
+  <string name="image_gallery_delete_title">刪除這張圖片？</string>
+  <string name="image_gallery_delete_message">生成的圖片檔案會從本機刪除。</string>
 </resources>

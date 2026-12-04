@@ -2,46 +2,60 @@ package io.github.mangi.eta.ui.screens.imagegen
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as M3Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.media.GeneratedGalleryImage
 import io.github.mangi.eta.agent.media.GeneratedImageGalleryIndex
 import io.github.mangi.eta.ui.adaptive.EtaDialog
 import io.github.mangi.eta.ui.adaptive.EtaDimens
-import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
+import io.github.mangi.eta.ui.adaptive.EtaScaffold
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
+/** 网格单格最小边长；宽屏自适应列数。 */
+private val TileMinSize = 108.dp
+
 /**
- * 本地画廊：列出模型生成过的图片。
+ * 本地画廊：只列模型生成的图片。
  *
- * 数据源是聊天图片缓存里带 generated- 前缀的文件（用户上传的附件不在其列）。
- * 列表项显示缩略图与生成时间，点击后弹出全屏预览；保存与分享沿用聊天图片的既有能力。
+ * 网格缩略图按修改时间倒序；点开全屏预览，长按删除（先确认，再删文件并刷新）。
+ * 数据源是聊天图片缓存里带 generated- 前缀的文件，用户上传的附件不在其列。
  */
 @Composable
 internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
@@ -49,26 +63,49 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
     var loading by remember { mutableStateOf(true) }
     var items by remember { mutableStateOf<List<GeneratedGalleryImage>>(emptyList()) }
     var preview by remember { mutableStateOf<GeneratedGalleryImage?>(null) }
+    var pendingDelete by remember { mutableStateOf<GeneratedGalleryImage?>(null) }
+    val scope = rememberCoroutineScope()
+
+    suspend fun reload() {
+        items = withContext(Dispatchers.IO) { GeneratedImageGalleryIndex.scan(context) }
+    }
 
     LaunchedEffect(Unit) {
         loading = true
-        items = withContext(Dispatchers.IO) { GeneratedImageGalleryIndex.scan(context) }
+        reload()
         loading = false
     }
 
-    EtaScaffoldPage(title = stringResource(R.string.settings_image_gallery), onBack = onBack) {
-        if (items.isEmpty() && !loading) {
-            item {
+    EtaScaffold(title = stringResource(R.string.settings_image_gallery), onBack = onBack) { padding, scrollConnection, sidePadding ->
+        Box(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (items.isEmpty() && !loading) {
                 M3Text(
                     text = stringResource(R.string.image_gallery_empty),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(EtaDimens.SpaceLg),
+                    modifier = Modifier.align(Alignment.Center).padding(EtaDimens.SpaceLg),
                 )
-            }
-        } else {
-            items(items, key = { it.file.absolutePath }) { entry ->
-                GalleryRow(entry = entry, onClick = { preview = entry })
+            } else {
+                LazyVerticalGrid(
+                    columns = GridCells.Adaptive(minSize = TileMinSize),
+                    modifier = Modifier.fillMaxSize().nestedScroll(scrollConnection),
+                    contentPadding = PaddingValues(
+                        start = EtaDimens.SpaceLg + sidePadding,
+                        end = EtaDimens.SpaceLg + sidePadding,
+                        top = EtaDimens.SpaceSm,
+                        bottom = EtaDimens.SpaceLg,
+                    ),
+                    horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
+                    verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
+                ) {
+                    items(items, key = { it.file.absolutePath }) { entry ->
+                        GalleryTile(
+                            entry = entry,
+                            onClick = { preview = entry },
+                            onLongClick = { pendingDelete = entry },
+                        )
+                    }
+                }
             }
         }
     }
@@ -76,46 +113,65 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
     preview?.let { target ->
         GalleryPreviewDialog(target = target, onDismiss = { preview = null })
     }
+
+    pendingDelete?.let { target ->
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.image_gallery_delete_title),
+            summary = stringResource(R.string.image_gallery_delete_message),
+            onDismissRequest = { pendingDelete = null },
+            actions = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    M3Text(text = stringResource(R.string.action_cancel))
+                }
+                TextButton(
+                    onClick = {
+                        pendingDelete = null
+                        scope.launch {
+                            withContext(Dispatchers.IO) { runCatching { target.file.delete() } }
+                            reload()
+                        }
+                    },
+                ) {
+                    M3Text(text = stringResource(R.string.action_delete))
+                }
+            },
+        )
+    }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun GalleryRow(entry: GeneratedGalleryImage, onClick: () -> Unit) {
+private fun GalleryTile(entry: GeneratedGalleryImage, onClick: () -> Unit, onLongClick: () -> Unit) {
     val bitmap by produceState<Bitmap?>(initialValue = null, entry.file.absolutePath) {
         value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(entry.file.absolutePath) }
     }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
-        horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        val image = bitmap
-        if (image != null) {
-            Image(
-                bitmap = image.asImageBitmap(),
-                contentDescription = null,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier
-                    .size(EtaDimens.EmptyStateHintIconSize)
-                    .aspectRatio(1f),
-            )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick),
+        ) {
+            val image = bitmap
+            if (image != null) {
+                Image(
+                    bitmap = image.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    modifier = Modifier.fillMaxSize(),
+                )
+            }
         }
-        Column(modifier = Modifier.fillMaxWidth()) {
-            M3Text(
-                text = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
-                    .format(Date(entry.modifiedAt)),
-                style = MaterialTheme.typography.bodyMedium,
-            )
-            M3Text(
-                text = (entry.sizeBytes / 1024).toString() + " KB",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        }
-        androidx.compose.material3.TextButton(onClick = onClick) {
-            M3Text(text = stringResource(R.string.image_gallery_open))
-        }
+        M3Text(
+            text = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT)
+                .format(Date(entry.modifiedAt)),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(top = EtaDimens.SpaceSm),
+        )
     }
 }
 
@@ -129,16 +185,14 @@ private fun GalleryPreviewDialog(target: GeneratedGalleryImage, onDismiss: () ->
         title = stringResource(R.string.route_image_gallery),
         onDismissRequest = onDismiss,
     ) {
-        Column(modifier = Modifier.padding(EtaDimens.SpaceSm)) {
-            val image = bitmap
-            if (image != null) {
-                Image(
-                    bitmap = image.asImageBitmap(),
-                    contentDescription = null,
-                    contentScale = ContentScale.Fit,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+        val image = bitmap
+        if (image != null) {
+            Image(
+                bitmap = image.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Fit,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }

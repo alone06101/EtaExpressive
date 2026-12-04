@@ -3698,4 +3698,6 @@
   <string name="route_image_gallery">Image gallery</string>
   <string name="image_gallery_empty">No generated images yet. Ask the assistant to draw something.</string>
   <string name="image_gallery_open">Open</string>
+  <string name="image_gallery_delete_title">Delete this image?</string>
+  <string name="image_gallery_delete_message">The generated image file will be removed from this device.</string>
 </resources>
