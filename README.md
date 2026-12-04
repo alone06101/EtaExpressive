@@ -17,25 +17,77 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-GPL--3.0-1677FF" alt="GPL-3.0"></a>
 </p>
 
-> **本仓库是 [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) 的 fork**，源自 [Mangi-11/Eta](https://github.com/Mangi-11/Eta)，跟随上游同步并做了如下改动：
->
-> 1. **上游同步**：合入 v5.7.6 全部 53 个提交（安全加固批、划词翻译、端侧 OCR、RaTeX 公式），解 14 文件 28 块冲突，取上游实现为主，保留本 fork 的工具档、分页、自审与图标体系。过程与判据写在 [上游同步实录](docs/upstream-sync-notes.md)。
-> 2. **AI 生图七渠道**：OpenAI 兼容、xAI Grok、火山 Seedream、硅基流动、Gemini AI Studio、阿里 Qwen-Image、Vertex AI 全部可配；新增 generate_image 工具让模型主动出图，结果直接显示在聊天里。
-> 3. **本地图片画廊**：设置 → 扩展 → 图片画廊，列出模型生成过的图片，点开可全屏查看；保存与分享沿用聊天图片的既有能力。
-> 4. **能力协助与提示词链路**：首选模型缺少本轮所需能力时，按可配置顺序临时交给其他提供商完成这一轮，下一轮自动回到首选；服务商系统提示词、助手人格与内置默认合成唯一基座。
-> 5. **HyperOS 电源键去重**：同一次长按只唤起一次；开机助理被超级小爱覆写时按当前托管目标校正。
-> 6. **公式预处理修复**：CRLF 文档里代码围栏未闭合导致的游标越界崩溃（同步上游 71a3e9cdd），并支持行内与块级 LaTeX 排版。
-> 7. **通知监听自愈**：系统在授权前拒绝读取活动通知时不再打崩进程（此前会被系统反复拉起）。
-> 8. **设计系统执法 R9**：ui/screens 下含 Compose 的页面必须引用 EtaDimens，白名单外新增即失败；另有 R1–R8 覆盖颜色字面量、图标来源、空态容器等。
-> 9. **CI 与发版（本 fork 的规矩）**：
->    - **发版**：auto-release 只在「本次提交改了 versionName」时发版；**versionName 与 README 必须放在同一个提交**，否则 preflight 以「README 没跟着改」拦下发版提交。漏发时用 gh workflow run auto-release.yml --ref main 手动补发。
->    - **检查**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门，约 22 分钟；正式包流水线额外跑 856 个 python 契约与 tools/preflight.py。
->    - **本地先过两道闸**：python3 tools/preflight.py，以及在 app/src/test/python 下跑 unittest discover，能提前拦住三语不一致、图标缺 import、目录未登记这类问题。
->    - **调试内存**：Kotlin + Compose 在 11G 手机上峰值超过可用内存时会直接被系统杀掉（exit 137），判断流畅度与性能要装机用 release 包。
->
-> 完整历史改动清单（**115 条**，按主题分组：提示词链路、会话与备份、运行时工具、界面与交互、构建与质量）见 [本 Fork 完整改动](docs/fork-changes.md)。
->
-> Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.123**。
+## 与上游的不同点
+
+以 [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) 为上游、[Mangi-11/Eta](https://github.com/Mangi-11/Eta) 为源头，本仓库的差异按能力域分组如下。已知回退项已从清单移除；逐条原文见 [完整改动清单](docs/fork-changes.md)，实现细节见 [Releases](https://github.com/alone06101/EtaExpressive/releases) 与 [提交历史](https://github.com/alone06101/EtaExpressive/commits/main)。
+
+### AI 与模型
+
+- **能力协助**：首选模型缺少本轮所需能力时，按可配置顺序临时交给其他提供商完成这一轮，下一轮自动回到首选。覆盖视觉输入、视频输入、图像输出、视频输出、工具调用、上下文窗口六个维度；判定保守——普通对话不触发，首选自身没配密钥不接管，窗口协助只在实测顶到 90% 时介入。
+- **提示词链路**：恢复「AI 服务提供商」页的系统提示词入口；助手人格页新增「跟随服务商」开关（默认开）；新增唯一合流点 AssistantPrompt.runtimeBase，优先级为「服务商提示词（跟随时）→ 助手人格 → 内置默认」。
+- **答复自查**：A 先答，B 挑出疑点 / 漏洞 / 补足 / 建议，A 再整理终稿并替换首答；可指定审查模型或从同提供商随机挑；触发策略可选「每一轮 / 仅长答复 / 仅手动」；只对你自己手打的一轮生效，定时任务与子代理不触发；日志在 files/self_review.log。
+- **默认思考深度**：可选择新会话的初始档位，并修掉「关掉默认思考后对话内手选 high / max 也点不动」。
+- **隐藏推理块**：默认不显示聊天尾部的推理块，需要时在设置里打开（只影响显示，不影响上下文）。
+- **省 token 工具档**：按任务收窄可用本地工具（全部 / 纯聊天 / 代码排障 / 手机操作），按「服务商 + 模型」分别记忆，只收窄不放宽。
+- **模型页稳定化与目录**：模型行整块承载避免回收闪退；模型用途标签（文本 / 生图 / 生视频 / 语音 / 看图 / 看视频）；随包携带 models.dev 快照补种模型，按 modelId 只增不改；目录导入支持 data / models / 纯数组三种容器。
+
+### 生图
+
+- **七个渠道**：OpenAI 兼容、xAI Grok、火山 Seedream、硅基流动、Gemini AI Studio、阿里 Qwen-Image、Vertex AI，通过 eta_image_config 的 endpoint 切换（默认 / gemini_generate_content / qwen_multimodal / vertex_generate_content）。
+- **模型主动出图**：新增 generate_image 工具，结果直接显示在聊天里，可全屏、保存到相册、分享。
+- **本地画廊**：设置 → 扩展 → 图片画廊，只列模型生成过的图片（用户上传的附件不入内），点开全屏预览。
+- 配置示例见 [生图渠道说明](docs/ai-image-channels.md) 与 [Vertex 接入](docs/vertex-ai-via-openai-compat.md)。
+
+### 会话、备份与数据
+
+- **会话副本**：侧栏长按克隆出独立会话，含全部消息、附件与模型历史，标题加「副本」后缀，重复克隆不叠加。
+- **分析文件导入导出**：导入前按体积与条数设闸门（64MB / 10 万条 / 单条 16M 字符）；导出「原始模型 I/O」时做凭据脱敏；模型历史编码失败降级为不带 checkpoint；完成后可选「沿用导出时的模型与助手」或「使用当前的」。
+- **导入历史自洽化**：孤立 tool 行或悬空 tool_calls 会让上游以 400 拒收，导入前统一丢弃孤立行、清空悬空声明并保留正文。
+- **运行恢复锁兜底**：启动恢复、恢复泵、递归重泵三条路径加超时与 60 秒看门狗，恢复卡住时强制释放，导入导出与备份恢复不会被「正在恢复上次运行」永久挡住。
+- **WebDAV 云端备份**：Basic Auth，密码用 AndroidKeyStore 的 AES-GCM 硬件加密；支持每天 / 每周自动备份与云端逐条恢复；失败按 15 分钟窗口重试。
+- **备份覆盖定时任务**：完整备份写入定时任务快照，恢复时在事务提交后原子写回并重排闹钟；确认框明确「整体替换而非合并」。
+- **会话级记忆快照**：记忆按会话缓存（revision + 窗口），未被外部改动时沿用首次快照，避免每轮重建系统前缀把长会话缓存作废。
+- **压缩标记按内容对齐**：不再靠「倒数第 N 条用户消息」定位，改按保留下来的用户消息内容逆序对齐。
+- **长工具输出改为存档回查**：超过 8192 字符只留头 8000 / 尾 2000，完整原文进压缩存档，提示模型用 read_compacted_history 读回，而不是重跑一遍命令。
+
+### 定时任务
+
+- 按「每天 / 工作日 / 固定间隔 / Cron」触发，后台执行提示词；三种交付方式（总是通知 / 有变化才通知 / 静默）；单次超时 120 秒，连续失败自动熔断。
+- 详情页列出每次运行的状态、触发来源与结论，可「立即试跑」；执行器在 logcat 以 ScheduledTask 标签埋点，诊断日志写 files/scheduled_run.log。
+- 编辑页补齐免打扰时段、能力裁剪（浏览器 / 终端 / 设备 / GUI）、漏跑策略与备注；任务列表支持搜索与「加载更多」分页。
+- 可靠性引导：任务列表顶部检测通知权限、精确闹钟、电池优化白名单，缺哪项给一键跳转。
+
+### 角色卡
+
+- 支持酒馆 v2 卡片（JSON 与 PNG 内嵌 chara）解析、导入与本地存储。
+- 选定角色后，人设 / 性格 / 场景 / 示例对话 / 系统要求作为设定块拼在提问前；世界书按关键字命中才注入；新建会话时开场白成为第一条助手消息。
+- 设置 → 角色卡 可导入 PNG / JSON、选用或停用、删除，也能导出为 JSON。
+
+### 系统与交互
+
+- **HyperOS 电源键去重**：同一次长按只唤起一次；开机助理被超级小爱覆写时按当前托管目标校正（移植自上游 Mangi-11 的 0b7095345）。
+- **公式处理**：修掉 CRLF 文档里代码围栏未闭合导致的游标越界崩溃（同步上游 71a3e9cdd）；块公式与 latex / tex 代码块用 RaTeX 渲染，颜色跟随正文、过宽等比缩小。
+- **通知监听自愈**：系统在授权前拒绝读取活动通知时降级为「这次不加载历史」，不再打崩进程被反复拉起。
+- **顶栏模糊可选**：外观设置里在高斯与渐进两档之间切换。
+- **浏览器地址栏**：独立一行，点按进入编辑（URI 键盘、回车导航、取消），右侧后退 / 前进 / 刷新；纯域名自动补 https://，其余按搜索处理。
+- **M3E 界面**：对话气泡、卡片、按钮与转场参考 Material Design 3 Expressive 重做，页面转场由 miuix NavDisplay 承担。
+
+### 工具与扩展
+
+- **MCP 不再静默截断**：工具上限 128→512、分页 8→24，新增 512KB 目录字符预算；超限提示「可能不全」，游标不推进时立即收手。
+- **MCP 自主配置与本地 Skill 安装**：Agent 可通过工具自行增删改查 MCP 服务器与工具，也能安装手机本地目录里的 Skill，下一轮生效。
+- **GitHub 登录与终端凭据同步**：设备码登录后把凭据写进 Linux 环境的 .git-credentials、.gitconfig 与 gh hosts.yml，终端里 git / gh 直接可用。
+- **场景预设**：内置七套（默认 / 简洁 / 编码 / 生活 / 研究 / 严谨 / 技术），助手编辑页可一键套进人格；assets 里是纯 JSON，可自行增删。
+
+### 构建与质量
+
+- **编译前静态预检**（tools/preflight.py）：检查 DAO 注解、注释被拆开、图标与 withContext 漏 import、直接实例化进度指示器、跨包符号未 import、@Query 的 :name 与参数一致、三语 key 齐全，以及**改了 versionName 却没同步改 README**。几十秒失败，不必等一轮 22 分钟构建。
+- **设计系统执法 R1–R9**：ui/screens 下含 Compose 的页面必须引用 EtaDimens；另有颜色字面量、图标来源、空态容器等规则，历史债用白名单钉住，新页面必须通过。
+- **崩溃诊断**：崩溃时把版本、机型、线程、场景、完整栈与最近 200 条日志写进 eta-crash.log 并随诊断包导出；Release 附 mapping.txt，tools/retrace.sh 可还原混淆栈。
+- **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
+- **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
+
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.123**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
 
@@ -77,7 +129,9 @@ App 本体不限品牌，基础功能免 Root；Root 与 LSPosed 可进一步解
 | :-------: | :-----------: |
 | ![EtaExpressive GUI Agent 执行演示](docs/Screenshots/demo_gui_agent.gif) | ![从小布助手入口发起 EtaExpressive 任务](docs/Screenshots/demo_tools.gif) |
 
-## 核心能力
+## 基础能力（与上游一致）
+
+以下为上游与本仓库共同的底座，差异只在文首「与上游的不同点」里。
 
 ### 系统级助手与个人生态
 
