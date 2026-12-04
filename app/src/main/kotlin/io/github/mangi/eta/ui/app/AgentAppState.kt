@@ -5681,7 +5681,7 @@ internal class AgentAppState(
             io.github.mangi.eta.core.AndroidAgentLogger.info(
                 "capability assist(effective): ${runProvider.id}/${runModel.modelId} -> " +
                     "${assistProvider.id}/${assistModel.modelId} " +
-                    "(image=$wantsImage video=$wantsVideo window=${windowAssist != null})",
+                    "(image=$wantsImage video=$wantsVideo)",
             )
         }
         val effectiveProvider = assistProvider ?: runProvider

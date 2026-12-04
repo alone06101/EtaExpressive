@@ -298,3 +298,44 @@ private fun GalleryPreviewDialog(target: GeneratedGalleryImage, onDismiss: () ->
         }
     }
 }
+
+/** 按生成日期分组：今天、昨天，再往前的显示具体日期；组内保持时间倒序。 */
+private fun galleryGroups(
+    items: List<GeneratedGalleryImage>,
+    todayLabel: String,
+    yesterdayLabel: String,
+): List<Pair<String, List<GeneratedGalleryImage>>> {
+    if (items.isEmpty()) return emptyList()
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val dateFormat = DateTimeFormatter.ofPattern("M/d")
+    val groups = LinkedHashMap<String, MutableList<GeneratedGalleryImage>>()
+    items.forEach { entry ->
+        val date = Instant.ofEpochMilli(entry.modifiedAt).atZone(zone).toLocalDate()
+        val label = when {
+            date == today -> todayLabel
+            date == today.minusDays(1) -> yesterdayLabel
+            else -> date.format(dateFormat)
+        }
+        groups.getOrPut(label) { mutableListOf() }.add(entry)
+    }
+    return groups.map { it.key to it.value }
+}
+
+/** 目标缩略图边长（dp×3 屏密度，略留余量）。 */
+private const val ThumbnailTargetPx = 360
+
+/**
+ * 网格缩略图按目标边长降采样解码：原图动辄 2MB、边长上千，
+ * 直接全尺寸解码会在滚动时把堆吃满。
+ */
+private fun decodeThumbnail(path: String, targetPx: Int = ThumbnailTargetPx): Bitmap? {
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    BitmapFactory.decodeFile(path, bounds)
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+    var sample = 1
+    while (bounds.outWidth / (sample * 2) >= targetPx && bounds.outHeight / (sample * 2) >= targetPx) {
+        sample *= 2
+    }
+    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
+}
