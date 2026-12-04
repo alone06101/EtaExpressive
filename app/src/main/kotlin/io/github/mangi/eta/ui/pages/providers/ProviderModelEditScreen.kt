@@ -51,6 +51,10 @@ import io.github.mangi.eta.ui.components.TopBarIconButton
 import io.github.mangi.eta.ui.haptics.TouchHaptics
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.FilterChip
 
 private val allReasoningEffortTiers = listOf(
     ReasoningEffort.MINIMAL,
@@ -298,6 +302,19 @@ private fun ModelEditPage(
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+            Spacer(modifier = Modifier.height(8.dp))
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            ) {
+                ContextWindowPresets.forEach { preset ->
+                    FilterChip(
+                        selected = contextWindowOverrideText.trim() == preset.value.toString(),
+                        onClick = { contextWindowOverrideText = preset.value.toString() },
+                        label = { MaterialText(text = preset.label) },
+                    )
+                }
+            }
             contextError?.let { validationError ->
                 MaterialText(
                     text = validationError,
@@ -420,3 +437,14 @@ private fun ModelEditPage(
     ) {
     }
 }
+
+/** 常见上下文窗口快捷档；点一下填数，仍可手改。 */
+private data class ContextWindowPreset(val label: String, val value: Int)
+
+private val ContextWindowPresets = listOf(
+    ContextWindowPreset("32K", 32_768),
+    ContextWindowPreset("128K", 131_072),
+    ContextWindowPreset("200K", 200_000),
+    ContextWindowPreset("512K", 524_288),
+    ContextWindowPreset("1M", 1_048_576),
+)
