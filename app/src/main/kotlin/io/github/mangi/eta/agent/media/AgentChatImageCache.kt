@@ -54,7 +54,7 @@ internal class AgentChatImageCache(context: Context) {
         return AgentFileReference(
             displayName = safeName,
             absolutePath = destination.absolutePath,
-            kind = AgentFileReferenceKind.IMAGE,
+            kind = AgentFileReferenceKind.File,
         )
     }
 
