@@ -240,7 +240,12 @@ internal class AgentImageGenerationClient(
             .add("Accept", "application/json")
             .apply {
                 if (config.apiKey.isNotBlank()) {
-                    add("Authorization", "Bearer ${config.apiKey}")
+                    // Gemini AI Studio 用 x-goog-api-key 鉴权；Bearer 会被拒。
+                    if (config.baseUrl.contains("generativelanguage.googleapis.com")) {
+                        add("x-goog-api-key", config.apiKey)
+                    } else {
+                        add("Authorization", "Bearer ${config.apiKey}")
+                    }
                 }
             }
             .also { ProviderRequestHeaders.mergeInto(it, config.baseUrl, config.customHeaders) }

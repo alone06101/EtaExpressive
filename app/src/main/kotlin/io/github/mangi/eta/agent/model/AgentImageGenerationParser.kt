@@ -30,6 +30,7 @@ internal object AgentImageGenerationParser {
         val images = ArrayList<ImageRef>()
         val texts = ArrayList<String>()
         collect(root, images, texts, keyHint = "")
+        collectGeminiInlineData(root, images)
         val unique = dedupe(images)
         val text = texts
             .map { it.trim() }
@@ -224,4 +225,28 @@ internal object AgentImageGenerationParser {
 
     private val MARKDOWN_IMAGE = Regex("""!\[[^\]]*]\(\s*<?([^)>\s]+)>?\s*\)""")
     private val HTML_IMAGE = Regex("""<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["'][^>]*>""", RegexOption.IGNORE_CASE)
+
+    /** Gemini 用 candidates[].content.parts[].inlineData{data,mimeType} 返回图像，单独提取。 */
+    private fun collectGeminiInlineData(value: Any?, images: MutableList<ImageRef>) {
+        when (value) {
+            null, JSONObject.NULL -> Unit
+            is JSONObject -> {
+                val inline = value.optJSONObject("inlineData") ?: value.optJSONObject("inline_data")
+                if (inline != null) {
+                    val data = inline.optString("data").trim()
+                    val mime = inline.optString("mimeType").ifBlank { inline.optString("mime_type") }
+                    if (data.isNotBlank() && (mime.isEmpty() || mime.startsWith("image/"))) {
+                        runCatching { Base64.getDecoder().decode(data) }.getOrNull()?.let { bytes ->
+                            images.add(ImageRef(bytes = bytes, mimeType = mime.ifBlank { "image/png" }))
+                        }
+                    }
+                }
+                value.keys().forEach { key -> collectGeminiInlineData(value.opt(key), images) }
+            }
+            is JSONArray -> {
+                for (index in 0 until value.length()) collectGeminiInlineData(value.opt(index), images)
+            }
+            else -> Unit
+        }
+    }
 }
