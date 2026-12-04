@@ -123,6 +123,11 @@ AI 功能使用自备 **API Key**。Provider 层支持 OpenAI-compatible Chat Co
 
 ## 本 Fork 的变化
 
+- **AI 生图与本地画廊**：六渠道（OpenAI 兼容 / xAI Grok / 火山 Seedream / 硅基流动 / Gemini AI Studio / 阿里 Qwen-Image）已接入；新增 generate_image 工具，模型可主动出图并直接显示在聊天里；设置 → 扩展 → 图片画廊可翻看历史生成图并全屏预览。
+- **HyperOS 电源键去重**：同一次长按只唤起一次；开机助理被超级小爱覆写时按当前托管目标校正（移植自上游 Mangi-11 的 0b7095345）。
+- **公式预处理修复**：CRLF 文档里代码围栏未闭合导致的游标越界崩溃（同步上游 71a3e9cdd）。
+- **设计系统执法 R9**：ui/screens 下含 Compose 的页面必须引用 EtaDimens，白名单外新增即失败。
+
 向上溯源：[alone06101/EtaExpressive](https://github.com/alone06101/EtaExpressive) → [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) → [Mangi-11/Eta](https://github.com/Mangi-11/Eta)。在继承 M3E 界面与既有改进的基础上，本仓库按主题整理出的改动如下；逐条实现细节见 [Releases](https://github.com/alone06101/EtaExpressive/releases)、[提交历史](https://github.com/alone06101/EtaExpressive/commits/main) 与 [工程失败模式](docs/engineering-failure-modes.md)。
 
 **提示词链路**
