@@ -117,10 +117,11 @@ class ContextOverheadBudgetTest {
         // 当前实测 system 3111（2026-11-14 CI）：相比 3022 的增量来自归档历史的 query
         // 聚焦检索指引（9d7ebc449 扩写定向回读段）；同一份配置全部打开是 40905 上下。
         // 常驻的 translate 工具 schema 另计约 50 token。
+        // 2026-12-04：常驻 generate_image schema 另计约 140 token（实测 tools 2941），上界相应放宽。
         val resident = measure(allOn, extensionsTools = true, personalTools = true)
         assertTrue(
             "resident prefix grew to ${resident}",
-            resident.total <= 5_900,
+            resident.total <= 6_200,
         )
         // 常驻开销里系统提示占大头，单独钉一条上界：它是唯一每轮必付、且与任务无关的部分。
         assertTrue("resident system prompt grew to ${resident.system}", resident.system <= 3_200)
