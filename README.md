@@ -36,7 +36,7 @@
 ### 生图
 
 - **七个渠道**：OpenAI 兼容、xAI Grok、火山 Seedream、硅基流动、Gemini AI Studio、阿里 Qwen-Image、Vertex AI，通过 eta_image_config 的 endpoint 切换（默认 / gemini_generate_content / qwen_multimodal / vertex_generate_content）。
-- **模型主动出图**：新增 generate_image 工具，结果直接显示在聊天里，可全屏、保存到相册、分享。
+- **模型主动出图**：新增 generate_image 工具，结果直接显示在聊天里，可全屏、保存到相册、分享。工具与界面「图片」按钮都会自动挑一个真正能生图的模型（不拿会话模型硬打生图端点），并按渠道补 endpoint；一个都没有时明确提示该配什么，而不是返回 404。
 - **本地画廊**：设置 → 扩展 → 图片画廊，网格缩略图按生成日期分组（今天 / 昨天 / 具体日期），只列模型生成过的图片（用户上传的附件不入内）；点开全屏预览，长按删除。生成图存在应用私有目录（filesDir），**重启或清缓存都不会丢**；旧版留在缓存里的图首次启动自动迁移。历史消息若还指着旧缓存路径，会按文件名回退到持久目录同名文件，不会破图。
 - 配置示例见 [生图渠道说明](docs/ai-image-channels.md) 与 [Vertex 接入](docs/vertex-ai-via-openai-compat.md)。
 
@@ -61,7 +61,7 @@
 
 ### 角色卡
 
-- 支持酒馆 v2 卡片（JSON 与 PNG 内嵌 chara）解析、导入与本地存储。
+- 支持酒馆 v2 卡片（JSON 与 PNG 内嵌 chara）解析、导入与本地存储；PNG 的 tEXt 与 iTXt 两种块都认（酒馆新版用 iTXt），JSON 兼容 UTF-8 BOM。导入失败会说明原因（没找到 chara 块 / chara 解析失败 / 不是角色卡 / 文件为空），纯文本人设会直接提示该贴到助手人格里。
 - 选定角色后，人设 / 性格 / 场景 / 示例对话 / 系统要求作为设定块拼在提问前；世界书按关键字命中才注入；新建会话时开场白成为第一条助手消息。
 - 设置 → 角色卡 可导入 PNG / JSON、选用或停用、删除，也能导出为 JSON。
 
@@ -89,7 +89,7 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.129**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.130**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
 

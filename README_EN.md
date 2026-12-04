@@ -36,7 +36,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 ### Image generation
 
 - **Seven channels**: OpenAI-compatible, xAI Grok, Volcengine Seedream, SiliconFlow, Gemini AI Studio, Alibaba Qwen-Image and Vertex AI, switched via eta_image_config endpoint (default / gemini_generate_content / qwen_multimodal / vertex_generate_content).
-- **Model-initiated drawing**: a new generate_image tool; results render inline with full-screen view, save to gallery and share.
+- **Model-initiated drawing**: a new generate_image tool; results render inline with full-screen view, save to gallery and share. Both the tool and the composer image button pick a model that can actually generate images (never the chat model's endpoint), add the right channel endpoint, and say what to configure when none exists instead of returning 404.
 - **Local gallery**: Settings → Extensions → Image gallery shows generated images as a thumbnail grid grouped by day (today / yesterday / date), newest first (uploads stay out); tap for full-screen view, long-press to delete. Generated files live in the app-private directory (filesDir), so **a restart or a cache wipe no longer loses them**; images left in the old cache are migrated on first launch, and history that still points at the old cache path falls back to the same file name in the persistent directory.
 - Examples in [image channels](docs/ai-image-channels.md) and [Vertex access](docs/vertex-ai-via-openai-compat.md).
 
@@ -61,7 +61,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 
 ### Character cards
 
-- SillyTavern v2 cards (JSON and PNG with an embedded chara block) are parsed, imported and stored locally.
+- SillyTavern v2 cards (JSON and PNG with an embedded chara block) are parsed, imported and stored locally; both tEXt and iTXt PNG chunks are supported (newer SillyTavern exports use iTXt) and JSON tolerates a UTF-8 BOM. Import failures now state the reason (no chara chunk / chara parse failure / not a character card / empty file), and plain-text personas are told to go into the assistant persona instead.
 - Choosing a character prepends persona / traits / scenario / example dialogue / system requirements as a setting block; world book entries are injected only on keyword hits; the greeting becomes the first assistant message in a new conversation.
 - Settings → Character cards imports PNG / JSON, selects or disables entries, deletes them, and exports JSON.
 
@@ -89,7 +89,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.129**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.130**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
