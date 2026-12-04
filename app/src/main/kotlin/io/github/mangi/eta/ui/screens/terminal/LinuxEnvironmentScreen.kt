@@ -89,6 +89,7 @@ import io.github.mangi.eta.agent.terminal.LinuxEnvironmentDoctor
 import io.github.mangi.eta.agent.terminal.LinuxEnvironmentCheck
 import androidx.compose.foundation.layout.Column
 import io.github.mangi.eta.ui.adaptive.EtaTextStyle
+import io.github.mangi.eta.ui.adaptive.EtaText
 
 private enum class InstallTarget {
     BASE,
