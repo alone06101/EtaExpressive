@@ -49,6 +49,11 @@ internal object CharacterCardCodec {
         // 有些导出工具会写 UTF-8 BOM，直接 parse 会失败。
         val cleaned = raw.removePrefix("\uFEFF").trim()
         require(cleaned.isNotEmpty()) { "文件内容为空" }
+        // 纯文本人设（比如直接把提示词存成 .txt/.md 改名导入）在这里就拦下，
+        // 否则会抛一串 JSON 解析异常，用户看不懂。
+        require(cleaned.startsWith("{") || cleaned.startsWith("[")) {
+            "这不是角色卡：需要酒馆 v2 的 JSON 卡或带 chara 块的 PNG 卡；纯文本人设请贴到助手人格里"
+        }
         val normalized = normalize(json.parseToJsonElement(cleaned))
         json.decodeFromJsonElement(CharacterCard.serializer(), normalized)
     }
