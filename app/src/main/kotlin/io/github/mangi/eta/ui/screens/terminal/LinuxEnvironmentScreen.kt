@@ -88,6 +88,7 @@ import io.github.mangi.eta.agent.terminal.LinuxEnvironmentMaintenance
 import io.github.mangi.eta.agent.terminal.LinuxEnvironmentDoctor
 import io.github.mangi.eta.agent.terminal.LinuxEnvironmentCheck
 import androidx.compose.foundation.layout.Column
+import io.github.mangi.eta.ui.adaptive.EtaTextStyle
 
 private enum class InstallTarget {
     BASE,
@@ -261,21 +262,25 @@ internal fun LinuxEnvironmentScreen(
             summary = stringResource(R.string.linux_remove_confirm_message),
             onDismissRequest = { showRemoveEnvironment = false },
             actions = {
-                EtaTextButton(text = stringResource(R.string.action_cancel)) {
-                    showRemoveEnvironment = false
-                }
-                EtaTextButton(text = stringResource(R.string.action_delete)) {
-                    showRemoveEnvironment = false
-                    coroutineScope.launch {
-                        val removed = withContext(Dispatchers.IO) {
-                            LinuxEnvironmentMaintenance.remove(appContext, selectedDistribution)
+                EtaTextButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { showRemoveEnvironment = false },
+                )
+                EtaTextButton(
+                    text = stringResource(R.string.action_delete),
+                    onClick = {
+                        showRemoveEnvironment = false
+                        coroutineScope.launch {
+                            val removed = withContext(Dispatchers.IO) {
+                                LinuxEnvironmentMaintenance.remove(appContext, selectedDistribution)
+                            }
+                            resultMessage = context.getString(
+                                if (removed) R.string.linux_remove_done else R.string.linux_remove_failed,
+                            )
+                            environmentRevision++
                         }
-                        resultMessage = context.getString(
-                            if (removed) R.string.linux_remove_done else R.string.linux_remove_failed,
-                        )
-                        environmentRevision++
-                    }
-                }
+                    },
+                )
             },
         )
     }
@@ -286,14 +291,18 @@ internal fun LinuxEnvironmentScreen(
             summary = stringResource(R.string.linux_switch_distribution_message),
             onDismissRequest = { pendingDistribution = null },
             actions = {
-                EtaTextButton(text = stringResource(R.string.action_cancel)) {
-                    pendingDistribution = null
-                }
-                EtaTextButton(text = stringResource(R.string.action_confirm)) {
-                    pendingDistribution = null
-                    resultMessage = null
-                    coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(target) }
-                }
+                EtaTextButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { pendingDistribution = null },
+                )
+                EtaTextButton(
+                    text = stringResource(R.string.action_confirm),
+                    onClick = {
+                        pendingDistribution = null
+                        resultMessage = null
+                        coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(target) }
+                    },
+                )
             },
         )
     }
@@ -303,7 +312,10 @@ internal fun LinuxEnvironmentScreen(
             title = stringResource(R.string.linux_doctor_title),
             onDismissRequest = { doctorChecks = null },
             actions = {
-                EtaTextButton(text = stringResource(R.string.action_confirm)) { doctorChecks = null }
+                EtaTextButton(
+                    text = stringResource(R.string.action_confirm),
+                    onClick = { doctorChecks = null },
+                )
             },
         ) {
             Column {
