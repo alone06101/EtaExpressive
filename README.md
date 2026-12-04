@@ -26,6 +26,7 @@
 - **能力协助**：首选模型缺少本轮所需能力时，按可配置顺序临时交给其他提供商完成这一轮，下一轮自动回到首选。覆盖视觉输入、视频输入、图像输出、视频输出、工具调用、上下文窗口六个维度；判定保守——普通对话不触发，首选自身没配密钥不接管，窗口协助只在实测顶到 90% 时介入。
 - **提示词链路**：恢复「AI 服务提供商」页的系统提示词入口；助手人格页新增「跟随服务商」开关（默认开）；新增唯一合流点 AssistantPrompt.runtimeBase，优先级为「服务商提示词（跟随时）→ 助手人格 → 内置默认」。
 - **答复自查**：A 先答，B 挑出疑点 / 漏洞 / 补足 / 建议，A 再整理终稿并替换首答；可指定审查模型或从同提供商随机挑；触发策略可选「每一轮 / 仅长答复 / 仅手动」；只对你自己手打的一轮生效，定时任务与子代理不触发；日志在 files/self_review.log。
+- **语音播报**：多引擎朗读（OpenAI / xAI / Gemini / MiniMax / 通义 / 小米 MiMo / 豆包 / CosyVoice / MOSS / ElevenLabs），Gemini 走 responseModalities=AUDIO、MiniMax 走 t2a_v2（hex 流式），两家都内置音色候选；Gemini 在 Vertex 上自动切换 Bearer 鉴权。
 - **默认思考深度**：可选择新会话的初始档位，并修掉「关掉默认思考后对话内手选 high / max 也点不动」。
 - **上下文长度快捷档**：模型编辑页的上下文输入框下方提供 32K / 128K / 200K / 512K / 1M 一键填数，点一下即填入并高亮，仍可继续手改。
 - **隐藏推理块**：默认不显示聊天尾部的推理块，需要时在设置里打开（只影响显示，不影响上下文）。
@@ -88,7 +89,7 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.128**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.129**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
 
