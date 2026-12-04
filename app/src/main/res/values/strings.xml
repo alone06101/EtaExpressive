@@ -3700,4 +3700,6 @@
   <string name="image_gallery_open">Open</string>
   <string name="image_gallery_delete_title">Delete this image?</string>
   <string name="image_gallery_delete_message">The generated image file will be removed from this device.</string>
+  <string name="image_gallery_today">Today</string>
+  <string name="image_gallery_yesterday">Yesterday</string>
 </resources>

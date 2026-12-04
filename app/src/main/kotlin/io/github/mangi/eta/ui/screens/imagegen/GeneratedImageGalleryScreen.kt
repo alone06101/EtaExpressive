@@ -47,6 +47,11 @@ import java.util.Date
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 /** 网格单格最小边长；宽屏自适应列数。 */
 private val TileMinSize = 108.dp
@@ -65,6 +70,11 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
     var preview by remember { mutableStateOf<GeneratedGalleryImage?>(null) }
     var pendingDelete by remember { mutableStateOf<GeneratedGalleryImage?>(null) }
     val scope = rememberCoroutineScope()
+    val todayLabel = stringResource(R.string.image_gallery_today)
+    val yesterdayLabel = stringResource(R.string.image_gallery_yesterday)
+    val groups = remember(items, todayLabel, yesterdayLabel) {
+        galleryGroups(items, todayLabel, yesterdayLabel)
+    }
 
     suspend fun reload() {
         items = withContext(Dispatchers.IO) { GeneratedImageGalleryIndex.scan(context) }
@@ -98,12 +108,25 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
                     horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
                     verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
                 ) {
-                    items(items, key = { it.file.absolutePath }) { entry ->
-                        GalleryTile(
-                            entry = entry,
-                            onClick = { preview = entry },
-                            onLongClick = { pendingDelete = entry },
-                        )
+                    groups.forEach { (label, entries) ->
+                        item(key = "header-" + label, span = { GridItemSpan(maxLineSpan) }) {
+                            M3Text(
+                                text = label,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(
+                                    top = EtaDimens.SpaceMd,
+                                    bottom = EtaDimens.SpaceSm,
+                                ),
+                            )
+                        }
+                        items(entries, key = { it.file.absolutePath }) { entry ->
+                            GalleryTile(
+                                entry = entry,
+                                onClick = { preview = entry },
+                                onLongClick = { pendingDelete = entry },
+                            )
+                        }
                     }
                 }
             }
@@ -195,4 +218,27 @@ private fun GalleryPreviewDialog(target: GeneratedGalleryImage, onDismiss: () ->
             )
         }
     }
+}
+
+/** 按生成日期分组：今天、昨天，再往前的显示具体日期；组内保持时间倒序。 */
+private fun galleryGroups(
+    items: List<GeneratedGalleryImage>,
+    todayLabel: String,
+    yesterdayLabel: String,
+): List<Pair<String, List<GeneratedGalleryImage>>> {
+    if (items.isEmpty()) return emptyList()
+    val zone = ZoneId.systemDefault()
+    val today = LocalDate.now(zone)
+    val dateFormat = DateTimeFormatter.ofPattern("M/d")
+    val groups = LinkedHashMap<String, MutableList<GeneratedGalleryImage>>()
+    items.forEach { entry ->
+        val date = Instant.ofEpochMilli(entry.modifiedAt).atZone(zone).toLocalDate()
+        val label = when {
+            date == today -> todayLabel
+            date == today.minusDays(1) -> yesterdayLabel
+            else -> date.format(dateFormat)
+        }
+        groups.getOrPut(label) { mutableListOf() }.add(entry)
+    }
+    return groups.map { it.key to it.value }
 }

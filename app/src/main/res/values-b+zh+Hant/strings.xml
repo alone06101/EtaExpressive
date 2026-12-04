@@ -3666,4 +3666,6 @@
   <string name="image_gallery_open">檢視</string>
   <string name="image_gallery_delete_title">刪除這張圖片？</string>
   <string name="image_gallery_delete_message">生成的圖片檔案會從本機刪除。</string>
+  <string name="image_gallery_today">今天</string>
+  <string name="image_gallery_yesterday">昨天</string>
 </resources>
