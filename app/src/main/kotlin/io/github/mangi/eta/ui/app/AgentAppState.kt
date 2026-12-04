@@ -6177,6 +6177,9 @@ internal class AgentAppState(
             if (config.providerType == ProviderTypes.ANTHROPIC) {
                 error(appContext.getString(R.string.chat_image_generation_unsupported))
             }
+            // 会话模型通常没有生图端点：换成真正能生图的模型，否则会 404。
+            val generationConfig = io.github.mangi.eta.agent.model.AgentImageConfigResolver.resolve(config)
+                ?: error(appContext.getString(R.string.chat_image_generation_unsupported))
             val inputImages = images.filter { !it.isVideo }.mapNotNull { image ->
                 val bytes = AgentChatImageCache.readBytes(image.uri)
                     ?: AgentChatImageCache.readBytes(image.dataUrl)
@@ -6187,7 +6190,7 @@ internal class AgentAppState(
                 )
             }
             val generated = AgentImageGenerationClient(runController = controller).generate(
-                config = config,
+                config = generationConfig,
                 prompt = apiPrompt,
                 images = inputImages,
             )
