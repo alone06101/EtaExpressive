@@ -37,6 +37,11 @@ internal object GeneratedImageGalleryIndex {
             .toList()
     }
 
-    fun scan(context: Context): List<GeneratedGalleryImage> =
-        scan(File(context.applicationContext.cacheDir, AgentChatImageCache.CACHE_DIRECTORY))
+    fun scan(context: Context): List<GeneratedGalleryImage> {
+        val app = context.applicationContext
+        val persistent = scan(File(app.filesDir, AgentChatImageCache.GENERATED_DIRECTORY))
+        if (persistent.isNotEmpty()) return persistent
+        // 兼容：旧版把生成图放在缓存里，迁移之前仍能看到。
+        return scan(File(app.cacheDir, AgentChatImageCache.CACHE_DIRECTORY))
+    }
 }

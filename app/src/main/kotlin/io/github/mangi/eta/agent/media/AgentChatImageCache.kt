@@ -13,8 +13,12 @@ import java.util.UUID
  * 不写入用户工作区；删除会话或变成孤儿后清理，避免缓存无限涨。
  */
 internal class AgentChatImageCache(context: Context) {
-    private val root = File(context.applicationContext.cacheDir, CACHE_DIRECTORY)
-    private val packageName = context.applicationContext.packageName
+    private val appContext = context.applicationContext
+    private val root = File(appContext.cacheDir, CACHE_DIRECTORY)
+    // 模型生成的图片是用户作品，必须放 filesDir：cacheDir 会被系统或「清除缓存」整目录删掉，
+    // 重启后画廊与聊天里的图会一起消失。
+    private val generatedRoot = File(appContext.filesDir, GENERATED_DIRECTORY)
+    private val packageName = appContext.packageName
 
     fun stage(
         conversationId: String,
@@ -33,6 +37,37 @@ internal class AgentChatImageCache(context: Context) {
             absolutePath = destination.absolutePath,
             kind = AgentFileReferenceKind.File,
         )
+    }
+
+    /** 生成图持久化：写 filesDir，不按会话归目录，因此不受缓存清理与孤儿回收影响。 */
+    fun stageGenerated(
+        bytes: ByteArray,
+        displayName: String,
+        maxBytes: Int = MAX_AGENT_IMAGE_BYTES,
+    ): AgentFileReference? {
+        if (bytes.isEmpty() || bytes.size > maxBytes) return null
+        if (!generatedRoot.isDirectory && !generatedRoot.mkdirs()) return null
+        val safeName = AgentFileReferenceGateway.safeImportName(displayName)
+        val destination = File(generatedRoot, "${UUID.randomUUID()}-$safeName")
+        destination.writeBytes(bytes)
+        if (!destination.isFile) return null
+        return AgentFileReference(
+            displayName = safeName,
+            absolutePath = destination.absolutePath,
+            kind = AgentFileReferenceKind.IMAGE,
+        )
+    }
+
+    /** 一次性把旧版留在缓存里的生成图搬到持久目录；已存在的同名文件不覆盖。 */
+    fun migrateGeneratedFromCache() {
+        if (!root.isDirectory) return
+        if (!generatedRoot.isDirectory && !generatedRoot.mkdirs()) return
+        root.walkTopDown()
+            .filter { it.isFile && it.name.contains("generated-") }
+            .forEach { source ->
+                val destination = File(generatedRoot, source.name)
+                if (!destination.exists()) runCatching { source.copyTo(destination, overwrite = false) }
+            }
     }
 
     fun stageFromFile(
@@ -203,6 +238,7 @@ internal class AgentChatImageCache(context: Context) {
 
     companion object {
         const val CACHE_DIRECTORY = "eta-chat-images"
+        const val GENERATED_DIRECTORY = "generated-images"
         private val ChatImageFileName = Regex(".*-chat-image-\\d+\\.[A-Za-z0-9]+")
         private val AppDataRoot = Regex("/data/data|/data/user/\\d+")
 

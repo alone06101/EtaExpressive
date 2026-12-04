@@ -1903,6 +1903,8 @@ internal class AgentAppState(
                 // Sweep only when the persisted map actually arrived. After a failed
                 // hydration the map is still the empty seed, where every real conversation
                 // looks like an orphan and the sweep would delete the whole cache.
+                // 先把旧版留在缓存里的生成图搬到持久目录，再做孤儿回收，避免迁移前被删掉。
+                chatImageCache.migrateGeneratedFromCache()
                 if (conversationsHydrated) {
                     chatImageCache.deleteOrphans(conversationsById.keys)
                 }
@@ -6196,7 +6198,7 @@ internal class AgentAppState(
             val staged = generated.images.mapIndexedNotNull { index, image ->
                 controller.throwIfCancelled()
                 val ext = AgentImageGenerationParser.extensionForMime(image.mimeType)
-                chatImageCache.stage(conversationId, image.bytes, "generated-${index + 1}.$ext")
+                chatImageCache.stageGenerated(image.bytes, "generated-${index + 1}.$ext")
             }
             if (staged.isEmpty()) {
                 error(appContext.getString(R.string.chat_image_generation_empty))
@@ -6259,8 +6261,7 @@ internal class AgentAppState(
             val staged = generated.videos.mapIndexedNotNull { index, video ->
                 controller.throwIfCancelled()
                 val ext = AgentVideoGenerationParser.extensionForMime(video.mimeType)
-                chatImageCache.stage(
-                    conversationId,
+                chatImageCache.stageGenerated(
                     video.bytes,
                     "generated-${index + 1}.$ext",
                     maxBytes = AgentVideoGenerationClient.MAX_GENERATED_VIDEO_BYTES,

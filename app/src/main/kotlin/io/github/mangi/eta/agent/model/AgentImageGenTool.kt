@@ -39,7 +39,7 @@ internal class AgentImageGenTool(
         val staged = generated.images.mapIndexedNotNull { index, image ->
             controller.throwIfCancelled()
             val ext = AgentImageGenerationParser.extensionForMime(image.mimeType)
-            cache.stage(conversationId, image.bytes, "generated-" + (index + 1) + "." + ext)
+            cache.stageGenerated(image.bytes, "generated-" + (index + 1) + "." + ext)
         }
         if (staged.isEmpty()) return failure("image_generation_empty", "生成图片未能落盘")
         val images = staged.map { reference ->
