@@ -144,7 +144,6 @@ internal class ImageGenToolExecutor(
                 .toString()
             AgentModelClient.ToolResult(
                 content = resultJson,
-                command = payload.encode(),
             )
         } catch (error: ImageGenException) {
             AndroidAgentLogger.warn("generate_image failed: code=${error.code}, http=${error.httpCode}")
