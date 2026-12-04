@@ -247,6 +247,25 @@ internal fun collectMarkdownImageNodes(node: ASTNode): List<ASTNode> {
 }
 
 
+/**
+ * 历史消息里的生成图可能还指着已删的缓存路径（迁移只复制文件、没改消息文本）。
+ * 这里按文件名在持久目录里找同名副本，找不到就原样返回。
+ */
+internal fun remapMissingGeneratedImages(context: Context, sources: List<String>): List<String> {
+    if (sources.isEmpty()) return sources
+    val generated = File(context.applicationContext.filesDir, AgentChatImageCache.GENERATED_DIRECTORY)
+    if (!generated.isDirectory) return sources
+    return sources.map { source ->
+        if (!source.startsWith("/") || File(source).isFile) {
+            source
+        } else {
+            val name = source.substringAfterLast('/')
+            val fallback = if (name.contains("generated-")) File(generated, name) else null
+            if (fallback != null && fallback.isFile) fallback.absolutePath else source
+        }
+    }
+}
+
 internal fun collectMarkdownImageSources(content: String): List<String> {
     // All Markdown image forms (inline and reference) require this opener.
     if (!content.contains("![")) return emptyList()

@@ -274,6 +274,12 @@ internal object AgentConversationRevisionReducer {
     /** A branch rewrites cache paths in the bubble but not always in the stored model history. */
     private fun revisionComparableText(text: String): String =
         text.replace(Regex("/eta-chat-images/conv-[^/]+/"), "/eta-chat-images/conv/")
+            // 生成图现在落 files/generated-images，文件名带随机 UUID 前缀；比对时抹掉前缀，
+            // 否则同一张图在缓存副本与持久副本之间对不齐，编辑 / 删除 / 分支会报「无法定位」。
+            .replace(
+                Regex("/generated-images/[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}-"),
+                "/generated-images/",
+            )
 
     private fun historyUserIndex(state: AgentChatUiState, uiIndex: Int): Int? =
         (historyMessageLocation(state, uiIndex) as? AgentConversationRevisionArchive.Location.Found)?.index

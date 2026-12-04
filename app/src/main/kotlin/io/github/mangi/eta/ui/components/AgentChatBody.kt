@@ -490,7 +490,12 @@ internal fun AgentChatBody(
         }
     }
     val projectedContextTokens = livePromptTokens.takeIf { livePromptIsProjected && messageEdit == null && uiStreaming }
-    val imageSourceCache = remember { ChatImageSourceCache() }
+    val galleryContext = LocalContext.current.applicationContext
+    val imageSourceCache = remember(galleryContext) {
+        ChatImageSourceCache(
+            parse = { content -> remapMissingGeneratedImages(galleryContext, collectMarkdownImageSources(content)) },
+        )
+    }
     val previewGallery by produceState<List<String>>(emptyList(), visibleMessages, pendingImages) {
         // This used to parse EVERY historical reply synchronously on each text delta.
         // Cancelling this producer prevents obsolete galleries from being published.
