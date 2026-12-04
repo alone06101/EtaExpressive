@@ -27,6 +27,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Prompt chain**: restored the provider-level system prompt field; the assistant page gains a follow-provider switch (default on); a single merge point AssistantPrompt.runtimeBase resolves provider prompt (when following) → assistant persona → built-in default.
 - **Answer self-review**: A answers, B lists doubts / gaps / additions / suggestions, A produces the final reply; pick a reviewer model or a random one from the same provider; trigger policy is every turn / long replies only / manual; only your own typed turns apply, scheduled tasks and sub-agents never trigger it; log at files/self_review.log.
 - **Default reasoning depth**: choose the starting effort for new conversations, and the in-chat high / max picker no longer goes dead after disabling default thinking.
+- **Context-length shortcuts**: the model editor offers 32K / 128K / 200K / 512K / 1M chips under the context field — one tap fills and highlights the value, and it stays editable.
 - **Hide reasoning blocks**: reasoning blocks are hidden by default and can be shown again in settings (display only).
 - **Token-saving tool profiles**: narrow local tools per task (all / chat only / code debugging / phone control), remembered per provider + model, narrowing only.
 - **Model page and catalog**: model rows render as one block to avoid recycling crashes; modality usage labels; a bundled models.dev snapshot seeds models by modelId (add-only); catalog import accepts data / models / plain-array containers.
@@ -87,7 +88,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.126**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.127**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
