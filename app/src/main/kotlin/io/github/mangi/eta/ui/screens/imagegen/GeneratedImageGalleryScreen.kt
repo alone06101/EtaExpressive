@@ -52,6 +52,10 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import android.content.Intent
+import android.widget.Toast
+import androidx.core.content.FileProvider
+import io.github.mangi.eta.ui.components.ChatImageGallery
 
 /** 网格单格最小边长；宽屏自适应列数。 */
 private val TileMinSize = 108.dp
@@ -200,13 +204,88 @@ private fun GalleryTile(entry: GeneratedGalleryImage, onClick: () -> Unit, onLon
 
 @Composable
 private fun GalleryPreviewDialog(target: GeneratedGalleryImage, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var saving by remember { mutableStateOf(false) }
     val bitmap by produceState<Bitmap?>(initialValue = null, target.file.absolutePath) {
         value = withContext(Dispatchers.IO) { BitmapFactory.decodeFile(target.file.absolutePath) }
+    }
+    val mime = when (target.file.extension.lowercase()) {
+        "jpg", "jpeg" -> "image/jpeg"
+        "webp" -> "image/webp"
+        else -> "image/png"
     }
     EtaDialog(
         show = true,
         title = stringResource(R.string.route_image_gallery),
         onDismissRequest = onDismiss,
+        actions = {
+            TextButton(
+                enabled = !saving,
+                onClick = {
+                    scope.launch {
+                        saving = true
+                        val ok = withContext(Dispatchers.IO) {
+                            runCatching {
+                                ChatImageGallery.save(
+                                    context = context,
+                                    bytes = target.file.readBytes(),
+                                    mimeType = mime,
+                                    displayName = target.file.name,
+                                ) != null
+                            }.getOrDefault(false)
+                        }
+                        saving = false
+                        Toast.makeText(
+                            context,
+                            context.getString(
+                                if (ok) R.string.chat_image_saved else R.string.chat_image_save_failed,
+                            ),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                },
+            ) {
+                M3Text(text = stringResource(R.string.action_save))
+            }
+            TextButton(
+                onClick = {
+                    scope.launch {
+                        val launched = withContext(Dispatchers.IO) {
+                            runCatching {
+                                val uri = FileProvider.getUriForFile(
+                                    context,
+                                    context.packageName + ".fileprovider",
+                                    target.file,
+                                )
+                                val intent = Intent(Intent.ACTION_SEND).apply {
+                                    type = mime
+                                    putExtra(Intent.EXTRA_STREAM, uri)
+                                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                }
+                                context.startActivity(
+                                    Intent.createChooser(intent, null)
+                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                                )
+                                true
+                            }.getOrDefault(false)
+                        }
+                        if (!launched) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.chat_image_share_failed),
+                                Toast.LENGTH_SHORT,
+                            ).show()
+                        }
+                    }
+                },
+            ) {
+                M3Text(text = stringResource(R.string.chat_image_share))
+            }
+            TextButton(onClick = onDismiss) {
+                M3Text(text = stringResource(R.string.action_cancel))
+            }
+        },
     ) {
         val image = bitmap
         if (image != null) {
@@ -218,45 +297,4 @@ private fun GalleryPreviewDialog(target: GeneratedGalleryImage, onDismiss: () ->
             )
         }
     }
-}
-
-/** 按生成日期分组：今天、昨天，再往前的显示具体日期；组内保持时间倒序。 */
-private fun galleryGroups(
-    items: List<GeneratedGalleryImage>,
-    todayLabel: String,
-    yesterdayLabel: String,
-): List<Pair<String, List<GeneratedGalleryImage>>> {
-    if (items.isEmpty()) return emptyList()
-    val zone = ZoneId.systemDefault()
-    val today = LocalDate.now(zone)
-    val dateFormat = DateTimeFormatter.ofPattern("M/d")
-    val groups = LinkedHashMap<String, MutableList<GeneratedGalleryImage>>()
-    items.forEach { entry ->
-        val date = Instant.ofEpochMilli(entry.modifiedAt).atZone(zone).toLocalDate()
-        val label = when {
-            date == today -> todayLabel
-            date == today.minusDays(1) -> yesterdayLabel
-            else -> date.format(dateFormat)
-        }
-        groups.getOrPut(label) { mutableListOf() }.add(entry)
-    }
-    return groups.map { it.key to it.value }
-}
-
-/** 目标缩略图边长（dp×3 屏密度，略留余量）。 */
-private const val ThumbnailTargetPx = 360
-
-/**
- * 网格缩略图按目标边长降采样解码：原图动辄 2MB、边长上千，
- * 直接全尺寸解码会在滚动时把堆吃满。
- */
-private fun decodeThumbnail(path: String, targetPx: Int = ThumbnailTargetPx): Bitmap? {
-    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-    BitmapFactory.decodeFile(path, bounds)
-    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
-    var sample = 1
-    while (bounds.outWidth / (sample * 2) >= targetPx && bounds.outHeight / (sample * 2) >= targetPx) {
-        sample *= 2
-    }
-    return BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })
 }
