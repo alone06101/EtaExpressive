@@ -35,7 +35,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 
 - **Seven channels**: OpenAI-compatible, xAI Grok, Volcengine Seedream, SiliconFlow, Gemini AI Studio, Alibaba Qwen-Image and Vertex AI, switched via eta_image_config endpoint (default / gemini_generate_content / qwen_multimodal / vertex_generate_content).
 - **Model-initiated drawing**: a new generate_image tool; results render inline with full-screen view, save to gallery and share.
-- **Local gallery**: Settings → Extensions → Image gallery shows generated images as a thumbnail grid, newest first (uploads stay out); tap for full-screen view, long-press to delete.
+- **Local gallery**: Settings → Extensions → Image gallery shows generated images as a thumbnail grid, newest first (uploads stay out); tap for full-screen view, long-press to delete. Generated files live in the app-private directory (filesDir), so **a restart or a cache wipe no longer loses them**; images left in the old cache are migrated on first launch.
 - Examples in [image channels](docs/ai-image-channels.md) and [Vertex access](docs/vertex-ai-via-openai-compat.md).
 
 ### Sessions, backup and data
@@ -87,7 +87,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.124**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.125**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
