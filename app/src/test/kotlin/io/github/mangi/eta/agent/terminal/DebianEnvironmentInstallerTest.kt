@@ -42,6 +42,11 @@ class DebianEnvironmentInstallerTest {
 
         assertFalse(LinuxEnvironmentPaths.rootfsReady(rootfs.absolutePath))
         marker.writeText("version=13\n")
+        // marker 在但缺 shell：未就绪（避免半损坏环境被当成可用）。
+        assertFalse(LinuxEnvironmentPaths.rootfsReady(rootfs.absolutePath))
+        File(rootfs, "bin").mkdirs()
+        File(rootfs, "bin/bash").writeText("")
+        File(rootfs, "bin/sh").writeText("")
         assertTrue(LinuxEnvironmentPaths.rootfsReady(rootfs.absolutePath))
     }
 

@@ -45,6 +45,10 @@ class AlpineEnvironmentInstallerTest {
 
         assertFalse(AlpineEnvironmentPaths.rootfsReady(rootfs.absolutePath))
         ready.writeText("version=3.24.1\n")
+        // 只有 marker 但没有任何 shell：判为未就绪（半损坏环境）。
+        assertFalse(AlpineEnvironmentPaths.rootfsReady(rootfs.absolutePath))
+        File(rootfs, "bin").mkdirs()
+        File(rootfs, "bin/sh").writeText("")
         assertTrue(AlpineEnvironmentPaths.rootfsReady(rootfs.absolutePath))
         assertFalse(AlpineEnvironmentPaths.commonToolsReady(rootfs.absolutePath))
 
