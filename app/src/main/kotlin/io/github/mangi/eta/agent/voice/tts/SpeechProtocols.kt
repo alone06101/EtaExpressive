@@ -60,8 +60,15 @@ internal object SpeechProtocols {
 
     internal fun decodeMiniMaxSse(text: String): ByteArray {
         val out = java.io.ByteArrayOutputStream()
+        var businessError = ""
         sseData(text).forEach { payload ->
             val json = runCatching { JSONObject(payload) }.getOrNull() ?: return@forEach
+            json.optJSONObject("base_resp")?.let { resp ->
+                val code = resp.optInt("status_code", 0)
+                if (code != 0 && businessError.isBlank()) {
+                    businessError = "MiniMax " + code + " " + resp.optString("status_msg").orEmpty()
+                }
+            }
             val hex = json.optJSONObject("data")?.optString("audio").orEmpty().replace("\\s".toRegex(), "")
             if (hex.length >= 2 && hex.length % 2 == 0) {
                 val bytes = ByteArray(hex.length / 2)
@@ -73,7 +80,7 @@ internal object SpeechProtocols {
                 out.write(bytes)
             }
         }
-        speechCheck(out.size() > 0) { "MiniMax 没有返回音频" }
+        speechCheck(out.size() > 0) { businessError.ifBlank { "MiniMax 没有返回音频" } }
         return out.toByteArray()
     }
 
@@ -205,7 +212,12 @@ internal object SpeechProtocols {
             .put("output_format", "hex")
             .put("voice_setting", JSONObject().put("voice_id", voice).put("speed", 1.0))
             .toString()
-        val url = join(config.baseUrl, "t2a_v2")
+        val base = join(config.baseUrl, "t2a_v2")
+        // 部分 MiniMax 账号要求 query 里带 GroupId；从自定义请求头取，缺省不影响新账号。
+        val groupId = config.customHeaders
+            .firstOrNull { it.name.equals("GroupId", ignoreCase = true) }
+            ?.value?.trim().orEmpty()
+        val url = if (groupId.isBlank()) base else base + (if (base.contains('?')) "&" else "?") + "GroupId=" + groupId
         return Request.Builder().url(url).headers(bearer(config).newBuilder().add("Accept", "text/event-stream").build())
             .post(jsonBody(payload)).build()
     }
@@ -250,12 +262,21 @@ internal object SpeechProtocols {
                         ),
                     ),
             )
-            .put("model", config.model)
             .toString()
         val url = "${config.baseUrl.trim().trimEnd('/')}/models/${config.model}:generateContent"
         val headers = Headers.Builder()
             .add("Content-Type", "application/json")
-            .apply { if (config.apiKey.isNotBlank()) add("x-goog-api-key", config.apiKey) }
+            .apply {
+                if (config.apiKey.isNotBlank()) {
+                    // generateContent 的 body 不接受 model 字段（模型由 URL 指定），带上会被 400 拒绝。
+                    // AI Studio 用 x-goog-api-key；Vertex（aiplatform）必须走 Bearer access token。
+                    if (config.baseUrl.contains("aiplatform.googleapis.com")) {
+                        add("Authorization", "Bearer ${config.apiKey}")
+                    } else {
+                        add("x-goog-api-key", config.apiKey)
+                    }
+                }
+            }
             .also { ProviderRequestHeaders.mergeInto(it, config.baseUrl, config.customHeaders) }
             .build()
         return Request.Builder().url(url).headers(headers).post(jsonBody(payload)).build()

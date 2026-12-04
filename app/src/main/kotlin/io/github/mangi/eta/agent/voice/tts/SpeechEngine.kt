@@ -40,7 +40,8 @@ internal object SpeechEngineResolver {
             host.contains("xiaomimimo") || source == ProviderSourceTypes.MIMO || id.startsWith("mimo") ->
                 SpeechEngine.MIMO
             host.contains("minimax") || source == ProviderSourceTypes.MINIMAX ||
-                id.startsWith("speech-2") || id.startsWith("speech-01") -> SpeechEngine.MINIMAX
+                // 兼容 speech-01 / speech-02 / speech-2 三代命名，否则新版模型会掉进 OpenAI 分支。
+                id.startsWith("speech-0") || id.startsWith("speech-2") -> SpeechEngine.MINIMAX
             host.contains("stepfun") || source == ProviderSourceTypes.STEPFUN ||
                 id.startsWith("step-tts") || id.startsWith("stepaudio") -> SpeechEngine.STEP
             host.contains("maas.aliyuncs.com") ||
