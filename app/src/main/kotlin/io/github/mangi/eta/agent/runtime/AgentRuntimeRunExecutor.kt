@@ -21,6 +21,7 @@ import io.github.mangi.eta.agent.scheduler.ScheduledTaskToolExecutor
 import io.github.mangi.eta.agent.model.AgentScreenIntent
 import io.github.mangi.eta.agent.model.AgentToolCatalog
 import io.github.mangi.eta.agent.model.AgentToolGroups
+import io.github.mangi.eta.agent.model.AgentImageGenTool
 import io.github.mangi.eta.agent.model.AgentTranslateTool
 import io.github.mangi.eta.agent.model.XiaomiHostToolCatalog
 import io.github.mangi.eta.agent.model.XiaomiUiAgentToolCatalog
