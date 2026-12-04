@@ -18,7 +18,17 @@ class AgentNotificationHistoryService : NotificationListenerService() {
     override fun onListenerConnected() {
         super.onListenerConnected()
         connectedService = this
-        activeNotifications?.forEach(::record)
+        // 系统在监听器尚未获得授权（或授权刚被撤）时会拒绝读取活动通知：
+        // 直接访问 activeNotifications 会抛 SecurityException，把服务进程打崩并触发反复重启。
+        // 这里降级为“这次不加载历史”，连接本身保留，等下次连接或收到新通知再补。
+        val current = runCatching { activeNotifications }.getOrElse { error ->
+            io.github.mangi.eta.core.AndroidAgentLogger.warn(
+                "notification listener connected without access: " +
+                    (error.message ?: error.javaClass.simpleName),
+            )
+            null
+        }
+        current?.forEach(::record)
     }
 
     override fun onListenerDisconnected() {
