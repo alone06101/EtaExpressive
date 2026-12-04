@@ -123,6 +123,9 @@ AI 功能使用自备 **API Key**。Provider 层支持 OpenAI-compatible Chat Co
 
 ## 本 Fork 的变化
 
+- **Vertex AI 生图打通**：新增 vertex_generate_content 端点，七个渠道全部可用（OpenAI 兼容 / xAI Grok / 火山 Seedream / 硅基流动 / Gemini AI Studio / 阿里 Qwen-Image / Vertex AI），鉴权填 gcloud auth print-access-token 的输出。
+- **修复通知监听崩溃**：系统在授权前（或权限刚被撤）拒绝读取活动通知时，AgentNotificationHistoryService 会抛 SecurityException 并把进程打崩、被系统反复拉起；现在降级为这次不加载历史，连接保留。
+
 - **AI 生图与本地画廊**：六渠道（OpenAI 兼容 / xAI Grok / 火山 Seedream / 硅基流动 / Gemini AI Studio / 阿里 Qwen-Image）已接入；新增 generate_image 工具，模型可主动出图并直接显示在聊天里；设置 → 扩展 → 图片画廊可翻看历史生成图并全屏预览。
 - **HyperOS 电源键去重**：同一次长按只唤起一次；开机助理被超级小爱覆写时按当前托管目标校正（移植自上游 Mangi-11 的 0b7095345）。
 - **公式预处理修复**：CRLF 文档里代码围栏未闭合导致的游标越界崩溃（同步上游 71a3e9cdd）。
