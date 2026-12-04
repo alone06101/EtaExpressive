@@ -58,7 +58,7 @@ internal object ImageRequestParameters {
         fun obj(key: String): JSONObject = if (!config.has(key)) JSONObject() else
             config.optJSONObject(key) ?: AgentImageGenerationOptions.invalid("$key 必须是对象")
         val endpoint = text("endpoint", "openai_images")
-        if (endpoint !in setOf("openai_images", "novelai_native", "gemini_generate_content"))
+        if (endpoint !in setOf("openai_images", "novelai_native", "gemini_generate_content", "qwen_multimodal"))
             AgentImageGenerationOptions.invalid("不支持该生图端点协议；Chat/Responses/Anthropic 不能冒充 Images")
         val fields = obj("fields")
         val values = obj("values")

@@ -5,7 +5,7 @@ import org.json.JSONObject
 
 /** Transport is selected by protocol, never by model name or gateway brand. */
 internal object ImageEndpointPlan {
-    enum class Kind { GENERATIONS, EDITS_MULTIPART, EDITS_JSON, GENERATIONS_IMAGE, NOVELAI, GEMINI_IMAGE }
+    enum class Kind { GENERATIONS, EDITS_MULTIPART, EDITS_JSON, GENERATIONS_IMAGE, NOVELAI, GEMINI_IMAGE, QWEN_MULTIMODAL }
     data class Plan(
         val kind: Kind,
         val body: JSONObject,
@@ -43,6 +43,17 @@ internal object ImageEndpointPlan {
             val body = NovelAiImageProtocol.request(prepared)
             val params = body.getJSONObject("parameters")
             return Plan(Kind.NOVELAI, body, prepared.options.copy(size = "${params.getInt("width")}x${params.getInt("height")}"))
+        }
+        if (prepared.endpoint == "qwen_multimodal") {
+            if (imageCount != 0 || hasMask)
+                AgentImageGenerationOptions.invalid("Qwen-Image 当前仅支持文生图；参考图与遮罩请用 OpenAI 兼容渠道")
+            return Plan(
+                kind = Kind.QWEN_MULTIMODAL,
+                body = QwenImageProtocol.request(prepared),
+                options = prepared.options,
+                expectedSize = prepared.expectedSize,
+                pathOverride = "/api/v1/services/aigc/multimodal-generation/generation",
+            )
         }
         if (prepared.endpoint == "gemini_generate_content") {
             if (imageCount != 0 || hasMask)
