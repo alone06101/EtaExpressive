@@ -42,44 +42,68 @@ internal object CharacterCardCodec {
 
     private val pngSignature = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
 
-    fun parseJson(raw: String): CharacterCard? = runCatching {
-        val normalized = normalize(json.parseToJsonElement(raw))
+    fun parseJson(raw: String): CharacterCard? = parseJsonDetailed(raw).getOrNull()
+
+    /** 带失败原因：供导入界面提示「没找到 chara 块」还是「JSON 不合法」。 */
+    fun parseJsonDetailed(raw: String): Result<CharacterCard> = runCatching {
+        // 有些导出工具会写 UTF-8 BOM，直接 parse 会失败。
+        val cleaned = raw.removePrefix("\uFEFF").trim()
+        require(cleaned.isNotEmpty()) { "文件内容为空" }
+        val normalized = normalize(json.parseToJsonElement(cleaned))
         json.decodeFromJsonElement(CharacterCard.serializer(), normalized)
-    }.getOrNull()
+    }
 
     /** 从 PNG 的 tEXt/iTXt 块里取 `chara`（base64 JSON）。 */
-    fun parsePng(bytes: ByteArray): CharacterCard? {
-        if (bytes.size < 8 || !bytes.copyOfRange(0, 8).contentEquals(pngSignature)) return null
+    fun parsePng(bytes: ByteArray): CharacterCard? = parsePngDetailed(bytes).getOrNull()
+
+    fun parsePngDetailed(bytes: ByteArray): Result<CharacterCard> = runCatching {
+        require(bytes.size >= 8 && bytes.copyOfRange(0, 8).contentEquals(pngSignature)) { "不是有效的 PNG 文件" }
         var offset = 8
-        while (offset + 8 <= bytes.size) {
+        var sawChara = false
+        while (offset + 12 <= bytes.size) {
             val length = readInt(bytes, offset)
-            if (length < 0 || offset + 12 + length > bytes.size) return null
+            if (length < 0 || offset + 12 + length > bytes.size) break
             val type = String(bytes, offset + 4, 4, Charsets.US_ASCII)
             val dataStart = offset + 8
             if (type == "tEXt" || type == "iTXt") {
                 val payload = String(bytes, dataStart, length, Charsets.UTF_8)
                 val keyword = payload.substringBefore('\u0000', "")
                 if (keyword == "chara" || keyword == "ccv3") {
-                    val encoded = payload.substringAfter('\u0000', "").trim()
-                    val decoded = runCatching { String(java.util.Base64.getDecoder().decode(encoded)) }.getOrNull()
+                    sawChara = true
+                    val text = if (type == "tEXt") {
+                        payload.substringAfter('\u0000', "")
+                    } else {
+                        // iTXt: keyword\0 compressionFlag\0 compressionMethod\0 language\0 translated\0 text
+                        var rest = payload.substringAfter('\u0000', "")
+                        repeat(4) { rest = rest.substringAfter('\u0000', "") }
+                        rest
+                    }
+                    val decoded = text.trim().takeIf { it.isNotEmpty() }?.let { encoded ->
+                        runCatching { String(java.util.Base64.getDecoder().decode(encoded), Charsets.UTF_8) }
+                            .getOrElse { encoded }
+                    }
                     if (!decoded.isNullOrBlank()) {
-                        parseJson(decoded)?.let { return it }
+                        parseJson(decoded)?.let { return@runCatching it }
                     }
                 }
             }
             offset = dataStart + length + 4
         }
-        return null
+        throw IllegalStateException(
+            if (sawChara) "卡片里的 chara 数据解析失败，可能不是酒馆角色卡" else "PNG 里没有 chara 文本块，这张图可能只是普通图片",
+        )
     }
 
-    fun parseFile(file: File): CharacterCard? = runCatching {
+    fun parseFile(file: File): CharacterCard? = parseFileDetailed(file).getOrNull()
+
+    fun parseFileDetailed(file: File): Result<CharacterCard> = runCatching {
         val bytes = file.readBytes()
         if (bytes.size >= 8 && bytes.copyOfRange(0, 8).contentEquals(pngSignature)) {
-            parsePng(bytes)
+            parsePngDetailed(bytes).getOrThrow()
         } else {
-            parseJson(file.readText())
+            parseJsonDetailed(String(bytes, Charsets.UTF_8)).getOrThrow()
         }
-    }.getOrNull()
+    }
 
     fun encode(card: CharacterCard): String = json.encodeToString(CharacterCard.serializer(), card)
 

@@ -71,17 +71,20 @@ internal fun CharacterListScreen(
     ) { uri ->
         if (uri == null) return@rememberLauncherForActivityResult
         val temp = File(context.cacheDir, "character-import")
-        val imported = runCatching {
+        val result = runCatching {
             context.contentResolver.openInputStream(uri)?.use { input ->
                 temp.outputStream().use { output -> input.copyTo(output) }
-            }
-            CharacterCardStore.importFrom(context, temp)
-        }.getOrNull()
-        notice = if (imported != null) {
-            context.getString(R.string.character_imported, imported.name)
-        } else {
-            context.getString(R.string.character_import_failed)
+            } ?: error("无法读取所选文件")
+            CharacterCardStore.importFrom(context, temp).getOrThrow()
         }
+        notice = result.fold(
+            onSuccess = { card -> context.getString(R.string.character_imported, card.name) },
+            onFailure = { failure ->
+                // 带上具体原因：没找到 chara 块 / JSON 不合法 / 读取失败，别只丢一句「导入失败」。
+                context.getString(R.string.character_import_failed) + "：" +
+                    (failure.message ?: failure.javaClass.simpleName)
+            },
+        )
         reload()
     }
 

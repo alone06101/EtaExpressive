@@ -32,8 +32,7 @@ internal object CharacterCardStore {
     }
 
     /** 从外部文件导入（PNG 角色卡或 JSON 卡），成功即落库。 */
-    fun importFrom(context: Context, source: File): CharacterCard? {
-        val parsed = CharacterCardCodec.parseFile(source) ?: return null
-        return save(context, parsed.copy(id = UUID.randomUUID().toString()))
-    }
+    fun importFrom(context: Context, source: File): Result<CharacterCard> =
+        CharacterCardCodec.parseFileDetailed(source)
+            .map { save(context, it.copy(id = UUID.randomUUID().toString())) }
 }
