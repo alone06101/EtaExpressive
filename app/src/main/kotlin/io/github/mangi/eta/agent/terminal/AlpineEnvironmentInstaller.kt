@@ -108,6 +108,16 @@ internal class AlpineEnvironmentInstaller(
             ?: return@withContext AlpineInstallResult.UnsupportedAbi(
                 Build.SUPPORTED_ABIS.firstOrNull().orEmpty().ifBlank { "unknown" },
             )
+        // 空间预检：先下载再解压，空间不够会在中途失败并留下半装目录。
+        val usableBytes = context.filesDir.usableSpace
+        if (usableBytes in 1 until BASE_INSTALL_SPACE_BYTES) {
+            return@withContext AlpineInstallResult.Failed(
+                AlpineInstallStage.CHECKING,
+                "INSTALL_NO_SPACE",
+                "可用空间不足：安装 Alpine 需要约 ${BASE_INSTALL_SPACE_BYTES / (1024 * 1024)}MB，" +
+                    "当前可用 ${usableBytes / (1024 * 1024)}MB",
+            )
+        }
 
         onProgress(AlpineInstallProgress(AlpineInstallStage.CHECKING))
         preflightFailure()?.let { return@withContext it }
@@ -350,6 +360,9 @@ internal class AlpineEnvironmentInstaller(
         )
 
         /** 真机链路只保留一个国内镜像，避免可访问但过慢的源阻塞后续尝试。 */
+        /** 安装 Alpine（含常用工具）的估算空间需求。 */
+        internal const val BASE_INSTALL_SPACE_BYTES = 320L * 1024 * 1024
+
         internal val APK_MIRROR_BASE_URLS = listOf(
             "https://mirrors.aliyun.com/alpine",
             "https://dl-cdn.alpinelinux.org/alpine",

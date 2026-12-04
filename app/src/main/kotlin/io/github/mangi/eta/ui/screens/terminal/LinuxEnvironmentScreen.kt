@@ -83,6 +83,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
+import io.github.mangi.eta.ui.adaptive.EtaDialog
+import io.github.mangi.eta.agent.terminal.LinuxEnvironmentMaintenance
 
 private enum class InstallTarget {
     BASE,
@@ -207,6 +209,8 @@ internal fun LinuxEnvironmentScreen(
     var profileProgressSummary by remember { mutableStateOf<String?>(null) }
     var profileProgressFraction by remember { mutableStateOf<Float?>(null) }
     var resultMessage by remember { mutableStateOf<String?>(null) }
+    var showRemoveEnvironment by remember { mutableStateOf(false) }
+    var environmentRevision by remember { mutableStateOf(0) }
     var profileReady by remember(selectedDistribution, backend) {
         mutableStateOf(emptyMap<InstallTarget, Boolean>())
     }
@@ -229,7 +233,7 @@ internal fun LinuxEnvironmentScreen(
             ),
         )
     }
-    LaunchedEffect(selectedDistribution, backend, installer, debianInstaller) {
+    LaunchedEffect(selectedDistribution, backend, installer, debianInstaller, environmentRevision) {
         // 读盘全部放 IO；读完后一口气落地再翻 statusesLoaded，状态卡从 busy 直接翻到真实状态。
         val (alpine, debian) = withContext(Dispatchers.IO) {
             installer.status() to debianInstaller.status()
@@ -243,6 +247,31 @@ internal fun LinuxEnvironmentScreen(
         profileReady = profiles
         apkAnalysisReady = apkReady
         statusesLoaded = true
+    }
+    if (showRemoveEnvironment) {
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.linux_remove_environment),
+            summary = stringResource(R.string.linux_remove_confirm_message),
+            onDismissRequest = { showRemoveEnvironment = false },
+            actions = {
+                EtaTextButton(text = stringResource(R.string.action_cancel)) {
+                    showRemoveEnvironment = false
+                }
+                EtaTextButton(text = stringResource(R.string.action_delete)) {
+                    showRemoveEnvironment = false
+                    coroutineScope.launch {
+                        val removed = withContext(Dispatchers.IO) {
+                            LinuxEnvironmentMaintenance.remove(appContext, selectedDistribution)
+                        }
+                        resultMessage = context.getString(
+                            if (removed) R.string.linux_remove_done else R.string.linux_remove_failed,
+                        )
+                        environmentRevision++
+                    }
+                }
+            },
+        )
     }
     LaunchedEffect(selectedDistribution, backend, kimiWebLaunching) {
         if (!kimiWebLaunching) {
@@ -451,6 +480,9 @@ internal fun LinuxEnvironmentScreen(
                         resultMessage = null
                         coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(distribution) }
                     }
+                },
+                onRemoveEnvironment = {
+                    if (busyTarget == null && !kimiWebLaunching) showRemoveEnvironment = true
                 },
                 onBackendSelected = { selectedBackend ->
                     if (busyTarget == null && !kimiWebLaunching && selectedBackend != backend &&

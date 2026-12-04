@@ -102,6 +102,16 @@ internal class DebianEnvironmentInstaller(
         if (baseRootfsReady(rootfs)) {
             return@withContext DebianInstallResult.AlreadyReady
         }
+        // 空间预检：Debian rootfs 解压后比压缩包大数倍，空间不足会在解压中途失败。
+        val usableBytes = context.filesDir.usableSpace
+        if (usableBytes in 1 until BASE_INSTALL_SPACE_BYTES) {
+            return@withContext DebianInstallResult.Failed(
+                DebianInstallStage.CHECKING,
+                "INSTALL_NO_SPACE",
+                "可用空间不足：安装 Debian 需要约 ${BASE_INSTALL_SPACE_BYTES / (1024 * 1024)}MB，" +
+                    "当前可用 ${usableBytes / (1024 * 1024)}MB",
+            )
+        }
         io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository.selectBackend(
             LinuxDistribution.DEBIAN, LinuxEnvironmentPaths.backendOf(rootfs.absolutePath),
         )
@@ -323,6 +333,9 @@ internal class DebianEnvironmentInstaller(
         )
 
         /** 真机链路只保留一个国内镜像和官方源，避免慢镜像串行拖长安装。 */
+        /** 安装 Debian（含常用工具）的估算空间需求。 */
+        internal const val BASE_INSTALL_SPACE_BYTES = 1024L * 1024 * 1024
+
         internal val APT_MIRRORS = listOf(
             DebianAptMirror(
                 id = "tuna",

@@ -32,7 +32,11 @@ internal object LinuxEnvironmentPaths {
 
     fun rootfsReady(rootfsPath: String?): Boolean {
         if (rootfsPath.isNullOrBlank()) return false
-        return File(rootfsPath, READY_MARKER).isFile
+        val rootfs = File(rootfsPath)
+        if (!File(rootfs, READY_MARKER).isFile) return false
+        // 半损坏（/bin 被清过、解压中断过）时 marker 还在，光看它会让界面显示可用、
+        // 一跑命令就报错。这里要求至少还有一个 shell 可执行。
+        return File(rootfs, "bin/sh").isFile || File(rootfs, "bin/ash").isFile
     }
 
     /** 标记存在即视为已安装；读得到内容时再核对修订。Root 解包后 App 可能暂时读不到正文。 */

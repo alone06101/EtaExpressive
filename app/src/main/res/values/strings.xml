@@ -3702,4 +3702,9 @@
   <string name="image_gallery_delete_message">The generated image file will be removed from this device.</string>
   <string name="image_gallery_today">Today</string>
   <string name="image_gallery_yesterday">Yesterday</string>
+  <string name="linux_remove_environment">Remove environment</string>
+  <string name="linux_remove_environment_summary">Delete this distribution&#8217;s rootfs; install again to start from a clean copy</string>
+  <string name="linux_remove_confirm_message">The whole rootfs is deleted, including files you created inside it. Files in shared folders are not affected.</string>
+  <string name="linux_remove_done">Environment removed</string>
+  <string name="linux_remove_failed">Failed to remove the environment; close running sessions and retry</string>
 </resources>

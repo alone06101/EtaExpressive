@@ -3668,4 +3668,9 @@
   <string name="image_gallery_delete_message">生成的圖片檔案會從本機刪除。</string>
   <string name="image_gallery_today">今天</string>
   <string name="image_gallery_yesterday">昨天</string>
+  <string name="linux_remove_environment">刪除環境</string>
+  <string name="linux_remove_environment_summary">清空這個發行版的 rootfs；重新安裝即可從乾淨副本開始</string>
+  <string name="linux_remove_confirm_message">會刪掉整個 rootfs，包括你在裡面建立的檔案；共享資料夾的內容不受影響。</string>
+  <string name="linux_remove_done">環境已刪除</string>
+  <string name="linux_remove_failed">刪除失敗，請先關閉正在執行的會話再試</string>
 </resources>
