@@ -17,6 +17,7 @@ import top.yukonga.miuix.kmp.nav.core.NavKey
  */
 private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.Home::class,
+    AppRoute.ImageGenGallery::class,
     AppRoute.Browser::class,
     AppRoute.Terminal::class,
     AppRoute.Tools::class,

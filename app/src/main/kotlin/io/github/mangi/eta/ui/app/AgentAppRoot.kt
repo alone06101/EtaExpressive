@@ -180,6 +180,7 @@ import top.yukonga.miuix.kmp.nav.core.NavEntryBuilder
 import top.yukonga.miuix.kmp.nav.core.rememberNavBackStack
 import top.yukonga.miuix.kmp.nav.core.rememberNavSystemCornerRadius
 import top.yukonga.miuix.kmp.nav.transition.NavSwipeDirection
+import io.github.mangi.eta.ui.screens.imagegen.GeneratedImageGalleryScreen
 
 /**
  * Agent App 根组件：持有本地导航栈，并把 Screen actions 交给 [AgentAppState]。
@@ -2080,6 +2081,9 @@ fun AgentAppRoot(
                 McpServerAddScreen(
                     onBack = ::popRoute,
                 )
+            }
+            entry<AppRoute.ImageGenGallery>(swipeDismiss = navSwipeDismiss) {
+                GeneratedImageGalleryScreen(onBack = ::popRoute)
             }
             entry<AppRoute.ToolRecipes>(swipeDismiss = navSwipeDismiss) {
                 ToolRecipesScreen(

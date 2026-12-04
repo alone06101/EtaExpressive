@@ -3694,4 +3694,8 @@
   <string name="decision_model_custom_body_field_label">Request body template (JSON)</string>
   <string name="decision_model_custom_body_hint">Leave empty to use the built-in body.</string>
   <string name="decision_model_custom_body_invalid">Template is not valid JSON after substitution.</string>
+  <string name="settings_image_gallery">Image gallery</string>
+  <string name="route_image_gallery">Image gallery</string>
+  <string name="image_gallery_empty">No generated images yet. Ask the assistant to draw something.</string>
+  <string name="image_gallery_open">Open</string>
 </resources>

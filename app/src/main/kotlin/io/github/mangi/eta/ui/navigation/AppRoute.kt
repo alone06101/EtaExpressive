@@ -280,6 +280,10 @@ sealed interface AppRoute : NavKey {
      * 而不是只活在对话里。
      */
     @Serializable
+    /** 本地画廊：模型生成过的图片，点击可全屏查看。 */
+    @Serializable
+    data object ImageGenGallery : AppRoute
+
     data object ToolRecipes : AppRoute
 
     /**

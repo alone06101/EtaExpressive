@@ -99,6 +99,7 @@ internal object SettingsKeys {
     const val SKILLS = "skills"
     const val MCP_SERVERS = "mcp_servers"
     const val TOOL_RECIPES = "tool_recipes"
+    const val IMAGEGEN_GALLERY = "imagegen_gallery"
     const val SUB_AGENTS = "sub_agents"
     const val REMOTE_AGENTS = "remote_agents"
     const val PICKUP_CODES = "pickup_codes"
@@ -473,6 +474,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = SettingsIcons.of(SettingsKeys.TOOL_RECIPES),
                 group = groupContextExtensions,
                 destination = SettingsDestination.Route(AppRoute.ToolRecipes),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.IMAGEGEN_GALLERY,
+                title = stringResource(R.string.settings_image_gallery),
+                summary = null,
+                keywords = "gallery 画廊 生图 生成图片 图片 相册 ai image 查看",
+                icon = SettingsIcons.of(SettingsKeys.IMAGEGEN_GALLERY),
+                group = groupContextExtensions,
+                destination = SettingsDestination.Route(AppRoute.ImageGenGallery),
             ),
         )
         add(

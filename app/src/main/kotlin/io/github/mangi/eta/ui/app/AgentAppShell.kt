@@ -461,6 +461,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.ModelProviders -> stringResource(R.string.route_model_providers)
     is AppRoute.ModelProviderSearch -> stringResource(R.string.ui_model_provider_e8c7f5)
     is AppRoute.McpServers -> stringResource(R.string.route_mcp_servers)
+    is AppRoute.ImageGenGallery -> stringResource(R.string.route_image_gallery)
     is AppRoute.ToolRecipes -> stringResource(R.string.route_tool_recipes)
     is AppRoute.ToolRecipeEdit -> stringResource(R.string.recipe_edit_title, route.recipeName)
     is AppRoute.McpServerDetail -> stringResource(R.string.route_mcp_server_detail)

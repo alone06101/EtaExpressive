@@ -3660,4 +3660,8 @@
   <string name="decision_model_custom_body_field_label">請求體模板（JSON）</string>
   <string name="decision_model_custom_body_hint">留空即使用內建請求體。</string>
   <string name="decision_model_custom_body_invalid">模板替換後不是合法 JSON。</string>
+  <string name="settings_image_gallery">圖片畫廊</string>
+  <string name="route_image_gallery">圖片畫廊</string>
+  <string name="image_gallery_empty">還沒有生成過圖片。讓助手畫一張試試。</string>
+  <string name="image_gallery_open">檢視</string>
 </resources>

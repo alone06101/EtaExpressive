@@ -3660,4 +3660,8 @@
   <string name="decision_model_custom_body_field_label">请求体模板（JSON）</string>
   <string name="decision_model_custom_body_hint">留空即使用内置请求体。</string>
   <string name="decision_model_custom_body_invalid">模板替换后不是合法 JSON。</string>
+  <string name="settings_image_gallery">图片画廊</string>
+  <string name="route_image_gallery">图片画廊</string>
+  <string name="image_gallery_empty">还没有生成过图片。让助手画一张试试。</string>
+  <string name="image_gallery_open">查看</string>
 </resources>

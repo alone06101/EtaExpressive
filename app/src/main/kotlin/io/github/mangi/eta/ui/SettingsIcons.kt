@@ -56,6 +56,7 @@ import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.PhotoLibrary
 
 /**
  * 设置行首图标的唯一出处。
@@ -122,6 +123,7 @@ internal object SettingsIcons {
         SettingsKeys.TOOL_CONFIRM_DANGEROUS -> Icons.Rounded.Security
         SettingsKeys.TOOL_LOADING_MODE -> Icons.Rounded.Layers
         SettingsKeys.TOOL_RECIPES -> Icons.Rounded.Handyman
+        SettingsKeys.IMAGEGEN_GALLERY -> Icons.Rounded.PhotoLibrary
         SettingsKeys.TOOL_REVIEW_ENGINE -> Icons.Rounded.Policy
         SettingsKeys.TOOL_REVIEW_TIMEOUT -> Icons.Rounded.Timer
         SettingsKeys.TOOL_SHELL -> Icons.Rounded.Code

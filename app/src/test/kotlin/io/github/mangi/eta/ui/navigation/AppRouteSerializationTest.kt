@@ -34,6 +34,7 @@ class AppRouteSerializationTest {
             AppRoute.McpServers,
             AppRoute.McpServerDetail("mcp-server"),
             AppRoute.ToolRecipes,
+            AppRoute.ImageGenGallery,
             AppRoute.ModelProviderDetail("provider"),
             AppRoute.ModelProviderNew(NewProviderType.OpenAiCompatible),
             AppRoute.ModelProviderNew(NewProviderType.Anthropic),

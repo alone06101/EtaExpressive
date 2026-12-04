@@ -635,6 +635,18 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.IMAGEGEN_GALLERY) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.settings_image_gallery),
+                        leading = {
+                            PreferenceIcon(
+                                icon = SettingsIcons.of(SettingsKeys.IMAGEGEN_GALLERY),
+                            )
+                        },
+                        onClick = { onNavigate(AppRoute.ImageGenGallery) },
+                    )
+                }
+
                 row(key = SettingsKeys.TOOL_RECIPES) {
                     EtaClickableRow(
                         title = stringResource(R.string.settings_tool_recipes),
