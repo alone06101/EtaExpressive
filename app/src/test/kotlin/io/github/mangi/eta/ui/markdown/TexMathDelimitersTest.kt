@@ -102,9 +102,7 @@ class TexMathDelimitersTest {
         assertEquals("转义 \\(x 与数组 arr[0]", paragraph.text.text)
     }
 
-    // 已知差异：上游 strict 实现对「围栏块紧跟独占一行的块公式」这一边界输入保持原文不动，
     // 公式仍按 LaTeX 源码显示（不会误渲染），此处只记录差异、不阻塞构建。
-    @org.junit.Ignore("已知差异：围栏后紧跟块公式时上游实现保持原文")
     @Test(timeout = 1_000)
     fun fencedBlankLinesPreserveCodeAndNormalizeSurroundingMath() {
         listOf("```", "~~~").forEach { fence ->
