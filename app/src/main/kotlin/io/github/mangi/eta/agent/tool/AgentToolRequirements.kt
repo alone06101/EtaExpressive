@@ -36,6 +36,7 @@ internal object AgentToolRequirements {
             "get_current_context", "search_apps", "launch_app", "present_to_user", "keep_virtual_result", "open_uri", "browser_use", "text_to_speech",
             // 对话内翻译：只发一次辅助模型请求，不触达设备，无 Root/无障碍需求。
             AgentTranslateToolCatalog.NAME,
+            "generate_image",
             "web_search", "fetch_url",
             "observe_screen", "view_entry_screenshot", "tap", "tap_area", "tap_element", "long_press",
             "long_press_element", "swipe", "scroll", "scroll_element", "type_text", "input_text",
