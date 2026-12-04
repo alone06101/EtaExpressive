@@ -3673,4 +3673,8 @@
   <string name="linux_remove_confirm_message">會刪掉整個 rootfs，包括你在裡面建立的檔案；共享資料夾的內容不受影響。</string>
   <string name="linux_remove_done">環境已刪除</string>
   <string name="linux_remove_failed">刪除失敗，請先關閉正在執行的會話再試</string>
+  <string name="linux_switch_distribution_title">切換發行版？</string>
+  <string name="linux_switch_distribution_message">兩個發行版各有獨立的 rootfs 與已裝工具，切換不會把檔案搬過去；共享資料夾的內容兩邊都能用。</string>
+  <string name="linux_doctor_title">環境體檢</string>
+  <string name="linux_doctor_summary">檢查可用空間、rootfs 結構與鏡像可達性</string>
 </resources>

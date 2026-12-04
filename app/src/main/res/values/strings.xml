@@ -3707,4 +3707,8 @@
   <string name="linux_remove_confirm_message">The whole rootfs is deleted, including files you created inside it. Files in shared folders are not affected.</string>
   <string name="linux_remove_done">Environment removed</string>
   <string name="linux_remove_failed">Failed to remove the environment; close running sessions and retry</string>
+  <string name="linux_switch_distribution_title">Switch distribution?</string>
+  <string name="linux_switch_distribution_message">Each distribution keeps its own rootfs and installed tools; switching does not move files between them. Files in shared folders stay available to both.</string>
+  <string name="linux_doctor_title">Environment check</string>
+  <string name="linux_doctor_summary">Check free space, rootfs layout and mirror reachability</string>
 </resources>

@@ -122,10 +122,12 @@ internal class PinnedLinuxToolInstaller(
             "${'$'}eta_busybox" rm -rf ${shellQuote(versionsRoot.absolutePath)}
             "${'$'}eta_busybox" mkdir -p ${shellQuote(versionsRoot.absolutePath)} || exit 66
             "${'$'}eta_busybox" mv "${'$'}eta_staging" "${'$'}eta_target" || exit 69
-            "${'$'}eta_busybox" chmod 0755 "${'$'}eta_target/uv" "${'$'}eta_target/uvx" || exit 70
-            printf %s ${shellQuote(uvWrapper)} > ${shellQuote(uvPath.absolutePath)} || exit 71
-            printf %s ${shellQuote(uvxWrapper)} > ${shellQuote(uvxPath.absolutePath)} || exit 71
-            "${'$'}eta_busybox" chmod 0755 ${shellQuote(uvPath.absolutePath)} ${shellQuote(uvxPath.absolutePath)} || exit 71
+            # 后续任一步失败都清掉刚装好的目标目录：半装状态会被误判成「已安装」
+            eta_rollback() { "${'$'}eta_busybox" rm -rf "${'$'}eta_target"; exit "${'$'}1"; }
+            "${'$'}eta_busybox" chmod 0755 "${'$'}eta_target/uv" "${'$'}eta_target/uvx" || eta_rollback 70
+            printf %s ${shellQuote(uvWrapper)} > ${shellQuote(uvPath.absolutePath)} || eta_rollback 71
+            printf %s ${shellQuote(uvxWrapper)} > ${shellQuote(uvxPath.absolutePath)} || eta_rollback 71
+            "${'$'}eta_busybox" chmod 0755 ${shellQuote(uvPath.absolutePath)} ${shellQuote(uvxPath.absolutePath)} || eta_rollback 71
         """.trimIndent()
     }
 

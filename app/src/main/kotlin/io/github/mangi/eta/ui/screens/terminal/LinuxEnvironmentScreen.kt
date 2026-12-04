@@ -85,6 +85,9 @@ import kotlinx.coroutines.withContext
 import java.util.concurrent.atomic.AtomicBoolean
 import io.github.mangi.eta.ui.adaptive.EtaDialog
 import io.github.mangi.eta.agent.terminal.LinuxEnvironmentMaintenance
+import io.github.mangi.eta.agent.terminal.LinuxEnvironmentDoctor
+import io.github.mangi.eta.agent.terminal.LinuxEnvironmentCheck
+import androidx.compose.foundation.layout.Column
 
 private enum class InstallTarget {
     BASE,
@@ -211,6 +214,9 @@ internal fun LinuxEnvironmentScreen(
     var resultMessage by remember { mutableStateOf<String?>(null) }
     var showRemoveEnvironment by remember { mutableStateOf(false) }
     var environmentRevision by remember { mutableStateOf(0) }
+    var pendingDistribution by remember { mutableStateOf<LinuxDistribution?>(null) }
+    var doctorChecks by remember { mutableStateOf<List<LinuxEnvironmentCheck>?>(null) }
+    var doctorRunning by remember { mutableStateOf(false) }
     var profileReady by remember(selectedDistribution, backend) {
         mutableStateOf(emptyMap<InstallTarget, Boolean>())
     }
@@ -272,6 +278,48 @@ internal fun LinuxEnvironmentScreen(
                 }
             },
         )
+    }
+    pendingDistribution?.let { target ->
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.linux_switch_distribution_title),
+            summary = stringResource(R.string.linux_switch_distribution_message),
+            onDismissRequest = { pendingDistribution = null },
+            actions = {
+                EtaTextButton(text = stringResource(R.string.action_cancel)) {
+                    pendingDistribution = null
+                }
+                EtaTextButton(text = stringResource(R.string.action_confirm)) {
+                    pendingDistribution = null
+                    resultMessage = null
+                    coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(target) }
+                }
+            },
+        )
+    }
+    doctorChecks?.let { checks ->
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.linux_doctor_title),
+            onDismissRequest = { doctorChecks = null },
+            actions = {
+                EtaTextButton(text = stringResource(R.string.action_confirm)) { doctorChecks = null }
+            },
+        ) {
+            Column {
+                checks.forEach { check ->
+                    EtaText(
+                        text = (if (check.ok) "✓ " else "✕ ") + check.label + " · " + check.detail,
+                        style = EtaTextStyle.Body,
+                        color = if (check.ok) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
+                }
+            }
+        }
     }
     LaunchedEffect(selectedDistribution, backend, kimiWebLaunching) {
         if (!kimiWebLaunching) {
@@ -477,8 +525,22 @@ internal fun LinuxEnvironmentScreen(
                 enabled = busyTarget == null && !kimiWebLaunching,
                 onDistributionSelected = { distribution ->
                     if (busyTarget == null && !kimiWebLaunching && distribution != selectedDistribution) {
-                        resultMessage = null
-                        coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(distribution) }
+                        // 两个发行版各有一套 rootfs，切换不会搬运已装工具与文件；目标已装过时先说明这一点。
+                        if (LinuxEnvironmentMaintenance.isInstalled(appContext, distribution)) {
+                            pendingDistribution = distribution
+                        } else {
+                            resultMessage = null
+                            coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(distribution) }
+                        }
+                    }
+                },
+                onRunDoctor = {
+                    if (!doctorRunning) {
+                        doctorRunning = true
+                        coroutineScope.launch {
+                            doctorChecks = LinuxEnvironmentDoctor.run(appContext, selectedDistribution)
+                            doctorRunning = false
+                        }
                     }
                 },
                 onRemoveEnvironment = {
