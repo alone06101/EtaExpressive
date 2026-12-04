@@ -33,6 +33,8 @@
 >    - Run both gates locally first: python3 tools/preflight.py and unittest discover under app/src/test/python.
 >    - On an 11 GB phone the Kotlin + Compose build can be killed by the OS (exit 137); judge performance only with a release APK on device.
 >
+> The full change list (**115 entries**, grouped by theme: prompt chain, sessions and backup, runtime tools, UI and interaction, build and quality) is in [fork changes](docs/fork-changes.md).
+>
 > Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.123**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.

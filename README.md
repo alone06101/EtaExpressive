@@ -33,6 +33,8 @@
 >    - **本地先过两道闸**：python3 tools/preflight.py，以及在 app/src/test/python 下跑 unittest discover，能提前拦住三语不一致、图标缺 import、目录未登记这类问题。
 >    - **调试内存**：Kotlin + Compose 在 11G 手机上峰值超过可用内存时会直接被系统杀掉（exit 137），判断流畅度与性能要装机用 release 包。
 >
+> 完整历史改动清单（**115 条**，按主题分组：提示词链路、会话与备份、运行时工具、界面与交互、构建与质量）见 [本 Fork 完整改动](docs/fork-changes.md)。
+>
 > Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.123**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
