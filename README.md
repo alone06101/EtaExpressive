@@ -86,13 +86,13 @@
 - **编译前静态预检**（tools/preflight.py）：检查 DAO 注解、注释被拆开、图标与 withContext 漏 import、直接实例化进度指示器、跨包符号未 import、@Query 的 :name 与参数一致、三语 key 齐全，以及**改了 versionName 却没同步改 README**。几十秒失败，不必等一轮 22 分钟构建。
 - **Linux 环境维护**：安装前检查可用空间（Alpine 320MB / Debian 1GB），就绪判定对 merged-usr 布局保守回退，设置里提供「环境体检」（空间 / rootfs 结构 / 就绪标记 / 最小 shell / 镜像可达，逐项写日志）、「安装软件包」（输入包名走当前发行版的包管理器，包名白名单）与「删除环境」（只删当前发行版；遇到符号链接只断链；root 解包的 chroot 目录走 root 删除）。
 - **Linux 工具链扩充**：新增 Go、Rust、JDK 21 与 adb client 四个工具档（各自带就绪标记），adb client 让手机可以当调试主机。
-- **ADB 能力**：「ADB 网络调试」可一键开启/关闭本机 5555 调试端口（需 Root，开启期间请记得关闭）；模型侧的 adb 工具（扩展组，默认关）支持 devices / connect / disconnect / shell / install / logcat，参数走白名单校验。
+- **ADB 能力**：「ADB 网络调试」可一键开启/关闭本机 5555 调试端口（需 Root；**开启后会检查端口是否真的在监听，不监听就明确报错而不是假装成功**，开启期间请记得关闭）；模型侧的 adb 工具（扩展组，默认关）支持 devices / connect / disconnect / shell / install / logcat，参数走白名单校验。
 - **设计系统执法 R1–R9**：ui/screens 下含 Compose 的页面必须引用 EtaDimens；另有颜色字面量、图标来源、空态容器等规则，历史债用白名单钉住，新页面必须通过。
 - **崩溃诊断**：崩溃时把版本、机型、线程、场景、完整栈与最近 200 条日志写进 eta-crash.log 并随诊断包导出；Release 附 mapping.txt，tools/retrace.sh 可还原混淆栈。
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.134**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.135**。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。
 
