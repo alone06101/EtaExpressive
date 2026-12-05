@@ -34,6 +34,7 @@ class PrefsDefaultsTest {
         assertEquals(
             mapOf(
                 Prefs.Keys.HIDE_THINKING_BLOCKS to true,
+                Prefs.Keys.AGENT_OPTION_DIALOG to false,
                 Prefs.Keys.SCHEDULED_RUN_DIAG to true,
                 Prefs.Keys.AGENT_SELF_REVIEW_ENABLED to false,
                 Prefs.Keys.POWER_KEY_TAKEOVER to false,
