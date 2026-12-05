@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.components
 
+import io.github.mangi.eta.ui.markdown.CodeHighlightPalette
+import io.github.mangi.eta.ui.markdown.codeSyntaxHighlight
 import io.github.mangi.eta.ui.markdown.LocalPreparedMarkdownBlock
 import io.github.mangi.eta.ui.markdown.MarkdownHeadingSpec
 import io.github.mangi.eta.ui.markdown.MarkdownTone
@@ -2912,9 +2914,19 @@ private fun ChatCodeBlock(
         .let { base ->
             if (revealState != null) base.smoothTextReveal(revealState) else base
         }
+    val highlightPalette = CodeHighlightPalette(
+        keyword = MaterialTheme.colorScheme.primary,
+        string = MaterialTheme.colorScheme.tertiary,
+        comment = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+        number = MaterialTheme.colorScheme.secondary,
+        type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
+    )
+    val highlighted = remember(code, language, highlightPalette) {
+        codeSyntaxHighlight(code, language, highlightPalette)
+    }
     val codeText: @Composable () -> Unit = {
         Text(
-            text = code,
+            text = highlighted,
             style = if (revealState != null) {
                 style.copy(textMotion = TextMotion.Animated)
             } else {
