@@ -270,6 +270,11 @@ private fun DocumentText(
 
 @Composable
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
+    // ```chart 走原生图表渲染，不再当代码显示（保留源码可复制的能力交给下方 fallback）。
+    if (block.language?.trim()?.lowercase() in ChartCodeLanguages) {
+        ChatChartBlock(raw = block.text, modifier = Modifier.fillMaxWidth())
+        return
+    }
     val style = scope.style
     val codeBody: @Composable () -> Unit = {
         Row(
@@ -758,3 +763,6 @@ private val TableMaxColumnWidth = 260.dp
 private val BlockMathFallbackSize = 14.sp
 
 private val TableCellHorizontalPadding = 12.dp
+
+/** 走原生图表的代码块语言标记。 */
+private val ChartCodeLanguages = setOf("chart", "charts")
