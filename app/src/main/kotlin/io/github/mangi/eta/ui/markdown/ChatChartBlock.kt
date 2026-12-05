@@ -36,6 +36,7 @@ import kotlin.math.min
 import kotlin.math.roundToInt
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.systemGestureExclusion
 
 /**
  * 消息内原生图表：折线（按住/拖动看读数）、柱状、环形。
@@ -58,6 +59,9 @@ internal fun ChatChartBlock(raw: String, modifier: Modifier = Modifier) {
     Column(
         modifier = modifier
             .fillMaxWidth()
+            // 图表区域排除系统侧滑返回：否则从图左侧按住往右滑会先把会话列表滑出来，
+            // 游标根本轮不到。范围只限这张图，别处仍可正常侧滑返回。
+            .systemGestureExclusion()
             .clip(RoundedCornerShape(16.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .padding(12.dp),
@@ -122,7 +126,7 @@ private fun LineChart(
                 .pointerInput(spec, count) {
                     val widthPx = size.width.toFloat()
                     awaitPointerEventScope {
-                        // 长按 350ms 才进入游标模式，且全程不消费事件：
+                        // 短暂按压 120ms 即进入游标模式（系统侧滑已被排除），全程不消费事件：
                         // 普通横滑仍然交给外层（滚动 \/ 侧滑返回），不会互相抢。
                         var armed = false
                         var downAt = 0L
@@ -135,7 +139,7 @@ private fun LineChart(
                                     armed = false
                                 }
                                 PointerEventType.Move -> {
-                                    if (!armed && System.currentTimeMillis() - downAt >= 350L) armed = true
+                                    if (!armed && System.currentTimeMillis() - downAt >= 120L) armed = true
                                     if (armed) {
                                         val x = change.position.x
                                         if (x >= 0f && x <= widthPx) {
