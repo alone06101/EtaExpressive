@@ -316,21 +316,19 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         ) {
             val rawCode = block.text.text
-            val highlightedCode = remember(rawCode, block.language) {
+            // 取色必须在 Composable 上下文完成，不能塞进 remember 的计算块里。
+            val codePalette = CodeHighlightPalette(
+                keyword = MaterialTheme.colorScheme.primary,
+                string = MaterialTheme.colorScheme.tertiary,
+                comment = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                number = MaterialTheme.colorScheme.secondary,
+                type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
+            )
+            val highlightedCode = remember(rawCode, block.language, codePalette) {
                 if (rawCode.length > CODE_HIGHLIGHT_MAX_CHARS) {
                     androidx.compose.ui.text.AnnotatedString(rawCode)
                 } else {
-                    codeSyntaxHighlight(
-                        code = rawCode,
-                        language = block.language,
-                        palette = CodeHighlightPalette(
-                            keyword = MaterialTheme.colorScheme.primary,
-                            string = MaterialTheme.colorScheme.tertiary,
-                            comment = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                            number = MaterialTheme.colorScheme.secondary,
-                            type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
-                        ),
-                    )
+                    codeSyntaxHighlight(rawCode, block.language, codePalette)
                 }
             }
             Text(text = highlightedCode, style = style.code, softWrap = false)
