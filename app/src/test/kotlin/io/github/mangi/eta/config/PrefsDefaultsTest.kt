@@ -109,6 +109,7 @@ class PrefsDefaultsTest {
                 Prefs.Keys.AGENT_SELF_REVIEW_MODEL,
                 Prefs.Keys.AGENT_SELF_REVIEW_MODE,
                 Prefs.Keys.HIDE_THINKING_BLOCKS,
+                Prefs.Keys.AGENT_OPTION_DIALOG,
                 Prefs.Keys.ACTIVE_CHARACTER_CARD,
                 Prefs.Keys.AGENT_TERMINAL_TOOLS,
                 Prefs.Keys.AGENT_SHELL_TOOLS,
