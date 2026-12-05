@@ -34,8 +34,8 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.runtime.AgentTaskItem
 import io.github.mangi.eta.agent.runtime.AgentTaskListState
 import io.github.mangi.eta.agent.runtime.AgentTaskStatus
-import kotlinx.coroutines.flow.collectAsState
 import io.github.mangi.eta.ui.adaptive.EtaProgressBar
+import androidx.compose.runtime.LaunchedEffect
 
 /**
  * 输入框正上方的实时任务清单进度条。
@@ -45,7 +45,10 @@ import io.github.mangi.eta.ui.adaptive.EtaProgressBar
  */
 @Composable
 internal fun AgentTaskListProgressBar(modifier: Modifier = Modifier) {
-    val tasks by AgentTaskListState.tasks.collectAsState()
+    var tasks by remember { mutableStateOf(AgentTaskListState.tasks.value) }
+    LaunchedEffect(Unit) {
+        AgentTaskListState.tasks.collect { tasks = it }
+    }
     if (tasks.isEmpty()) return
     var expanded by rememberSaveable { mutableStateOf(true) }
     val done = tasks.count { it.status == AgentTaskStatus.DONE }

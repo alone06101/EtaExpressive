@@ -120,16 +120,18 @@ private fun LineChart(
                 .fillMaxWidth()
                 .height(180.dp)
                 .pointerInput(spec, count) {
+                    val widthPx = this.size.width.toFloat()
                     detectTapGestures { offset ->
-                        cursor = indexAt(offset.x, size.width.toFloat(), count)
+                        cursor = indexAt(offset.x, widthPx, count)
                     }
                 }
                 .pointerInput(spec, count) {
+                    val widthPx = this.size.width.toFloat()
                     detectDragGestures(
                         onDragEnd = { cursor = null },
                         onDragCancel = { cursor = null },
                     ) { change, _ ->
-                        cursor = indexAt(change.position.x, size.width.toFloat(), count)
+                        cursor = indexAt(change.position.x, widthPx, count)
                     }
                 },
         ) {

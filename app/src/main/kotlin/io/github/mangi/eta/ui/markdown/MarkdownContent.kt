@@ -272,22 +272,22 @@ private fun DocumentText(
 private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
     // ```chart 走原生图表渲染，不再当代码显示（保留源码可复制的能力交给下方 fallback）。
     if (block.language?.trim()?.lowercase() in ChartCodeLanguages) {
-        ChatChartBlock(raw = block.text, modifier = Modifier.fillMaxWidth())
+        ChatChartBlock(raw = block.text.toString(), modifier = Modifier.fillMaxWidth())
         return
     }
     // ```form 渲染成可填写的交互表单，提交后回传模型。
     if (block.language?.trim()?.lowercase() in FormCodeLanguages) {
-        ChatFormCard(raw = block.text, modifier = Modifier.fillMaxWidth())
+        ChatFormCard(raw = block.text.toString(), modifier = Modifier.fillMaxWidth())
         return
     }
     // ```document 渲染成可编辑文档卡（弹窗编辑 + 导出）。
     if (block.language?.trim()?.lowercase() in DocumentCodeLanguages) {
-        ChatDocumentCard(raw = block.text, modifier = Modifier.fillMaxWidth())
+        ChatDocumentCard(raw = block.text.toString(), modifier = Modifier.fillMaxWidth())
         return
     }
     // ```mermaid 交给内置离线引擎渲染，点开可全屏缩放。
     if (block.language?.trim()?.lowercase() in MermaidCodeLanguages) {
-        ChatMermaidBlock(code = block.text, modifier = Modifier.fillMaxWidth())
+        ChatMermaidBlock(code = block.text.toString(), modifier = Modifier.fillMaxWidth())
         return
     }
     val style = scope.style
