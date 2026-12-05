@@ -56,6 +56,8 @@ import android.content.Intent
 import android.widget.Toast
 import androidx.core.content.FileProvider
 import io.github.mangi.eta.ui.components.ChatImageGallery
+import io.github.mangi.eta.ui.adaptive.EtaTextButton
+import androidx.compose.foundation.layout.RowScope
 
 /** 网格单格最小边长；宽屏自适应列数。 */
 private val TileMinSize = 108.dp
@@ -73,6 +75,7 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
     var items by remember { mutableStateOf<List<GeneratedGalleryImage>>(emptyList()) }
     var preview by remember { mutableStateOf<GeneratedGalleryImage?>(null) }
     var pendingDelete by remember { mutableStateOf<GeneratedGalleryImage?>(null) }
+    var showClearAll by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val todayLabel = stringResource(R.string.image_gallery_today)
     val yesterdayLabel = stringResource(R.string.image_gallery_yesterday)
@@ -90,7 +93,18 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
         loading = false
     }
 
-    EtaScaffold(title = stringResource(R.string.settings_image_gallery), onBack = onBack) { padding, scrollConnection, sidePadding ->
+    EtaScaffold(
+        title = stringResource(R.string.settings_image_gallery),
+        onBack = onBack,
+        actions = {
+            if (items.isNotEmpty()) {
+                EtaTextButton(
+                    text = stringResource(R.string.image_gallery_clear),
+                    onClick = { showClearAll = true },
+                )
+            }
+        },
+    ) { padding, scrollConnection, sidePadding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             if (items.isEmpty() && !loading) {
                 M3Text(
@@ -139,6 +153,38 @@ internal fun GeneratedImageGalleryScreen(onBack: () -> Unit) {
 
     preview?.let { target ->
         GalleryPreviewDialog(target = target, onDismiss = { preview = null })
+    }
+
+    if (showClearAll) {
+        val totalMb = items.sumOf { it.sizeBytes } / (1024.0 * 1024.0)
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.image_gallery_clear),
+            summary = stringResource(
+                R.string.image_gallery_clear_confirm,
+                items.size,
+                String.format("%.1f", totalMb),
+            ),
+            onDismissRequest = { showClearAll = false },
+            actions = {
+                EtaTextButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { showClearAll = false },
+                )
+                EtaTextButton(
+                    text = stringResource(R.string.action_delete),
+                    onClick = {
+                        showClearAll = false
+                        scope.launch {
+                            withContext(Dispatchers.IO) {
+                                items.forEach { entry -> runCatching { entry.file.delete() } }
+                            }
+                            reload()
+                        }
+                    },
+                )
+            },
+        ) {}
     }
 
     pendingDelete?.let { target ->

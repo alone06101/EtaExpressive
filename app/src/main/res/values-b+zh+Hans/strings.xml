@@ -3702,4 +3702,6 @@
   <string name="adb_tcp_hint">用完请关闭：开放的调试端口会把本机暴露在局域网里。</string>
   <string name="adb_tcp_enable">开启</string>
   <string name="adb_tcp_disable">关闭</string>
+  <string name="image_gallery_clear">清理</string>
+  <string name="image_gallery_clear_confirm">删除全部 %1$d 张生成图？约占用 %2$s MB，删除后无法恢复。</string>
 </resources>

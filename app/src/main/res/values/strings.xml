@@ -3736,4 +3736,6 @@
   <string name="adb_tcp_hint">Turn it off when you are done: an open port exposes debugging to the LAN.</string>
   <string name="adb_tcp_enable">Enable</string>
   <string name="adb_tcp_disable">Disable</string>
+  <string name="image_gallery_clear">Clear</string>
+  <string name="image_gallery_clear_confirm">Delete all %1$d generated images? They take about %2$s MB and cannot be recovered.</string>
 </resources>
