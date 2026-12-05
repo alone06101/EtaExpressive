@@ -31,7 +31,7 @@ internal enum class AgentTaskStatus(val wire: String) {
  * 归档用的是消息里的历史记录，不依赖这里。
  */
 internal object AgentTaskListState {
-    private const val MAX_ITEMS = 20
+    const val MAX_ITEMS = 20
 
     private val _tasks = MutableStateFlow<List<AgentTaskItem>>(emptyList())
     val tasks: StateFlow<List<AgentTaskItem>> = _tasks
@@ -42,10 +42,12 @@ internal object AgentTaskListState {
 
     fun update(ownerId: String?, items: List<AgentTaskItem>) {
         // 去重：同一标题只保留第一次出现，避免模型重复上报把清单撑爆。
-        val next = items
-            .filter { it.title.isNotBlank() }
-            .distinctBy { it.title.trim() }
-            .take(MAX_ITEMS)
+        // 同名步骤不丢弃：保留首次出现的位置，状态以最后一次上报为准。
+        val merged = LinkedHashMap<String, AgentTaskItem>()
+        items.filter { it.title.isNotBlank() }.forEach { item ->
+            merged[item.title.trim()] = item.copy(title = item.title.trim())
+        }
+        val next = merged.values.toList().take(MAX_ITEMS)
         if (next.isEmpty()) return
         _owner.value = ownerId
         _tasks.value = next

@@ -1396,11 +1396,17 @@ internal class AgentLocalTools(
         }
         io.github.mangi.eta.agent.runtime.AgentTaskListState.update(ownerId = browserRunId, items = items)
         val done = items.count { it.status == io.github.mangi.eta.agent.runtime.AgentTaskStatus.DONE }
+        // 超过上限会截断，明确告知模型，避免它以为清单被完整记录。
+        val truncated = items.size > io.github.mangi.eta.agent.runtime.AgentTaskListState.MAX_ITEMS
+        if (truncated) {
+            logger.warn("update_task_list truncated: ${items.size} items > ${io.github.mangi.eta.agent.runtime.AgentTaskListState.MAX_ITEMS}")
+        }
         return textResult(
             JSONObject()
                 .put("ok", true)
                 .put("total", items.size)
                 .put("done", done)
+                .put("truncated", truncated)
                 .toString(),
         )
     }

@@ -9136,6 +9136,17 @@ internal class AgentAppState(
             }.getOrNull().also { selfReviewRunIds.remove(internalId) }
         }
 
+    /**
+     * 审查输入要截断：超长回答整段拼进提示词会顶爆审查模型上下文，导致自查静默失败。
+     * 保留头尾、省略中段，并在提示里标明，避免审查者把「被省略」当漏洞。
+     */
+    private fun boundForReview(text: String, limit: Int = MAX_REVIEW_CHARS): String {
+        if (text.length <= limit) return text
+        val head = limit * 2 / 3
+        val tail = limit - head
+        return text.take(head) + "\n…（中间省略 ${text.length - limit} 字）…\n" + text.takeLast(tail)
+    }
+
     private fun buildCritiquePrompt(question: String, answer: String): String =
         "你是审查者。下面是一条问题与另一个回答。只指出该回答的疑点、事实漏洞、逻辑不足与遗漏，" +
             "并给出补足信息与具体修改点；不要复述原回答，不要写客套话。\n" +
@@ -9144,12 +9155,13 @@ internal class AgentAppState(
             "就不算验证通过。\n" +
             "严格按下面四个标题输出，每条一行，用 - 开头，不要加别的段落：\n" +
             "## 疑点\n## 漏洞\n## 补足\n## 建议\n\n" +
-            "【问题】\n$question\n\n【待审查回答】\n$answer"
+            "【问题】\n${boundForReview(question)}\n\n【待审查回答】\n${boundForReview(answer)}"
 
     private fun buildRefinePrompt(question: String, answer: String, critique: String): String =
         "根据审查意见整理并重新给出最终答复：保留正确的部分，修正被指出的漏洞，补上缺失信息，" +
             "输出一份可直接交付的完整回答，不要提及审查过程。\n\n" +
-            "【问题】\n$question\n\n【你的初稿】\n$answer\n\n【审查意见】\n$critique"
+            "【问题】\n${boundForReview(question)}\n\n【你的初稿】\n${boundForReview(answer)}\n\n" +
+            "【审查意见】\n${boundForReview(critique)}"
 
     /**
      * 答复自查的进度块：和「推理」一样挂在消息流里，跑完转成完成态，
@@ -11087,3 +11099,6 @@ internal class ConversationSummaryCache {
         return build().also { entries[id] = Entry(key, it) }
     }
 }
+
+/** 单段送审字符上限：超过就截断（保留头尾），防止超长回答顶爆审查上下文。 */
+private const val MAX_REVIEW_CHARS = 24_000
