@@ -34,6 +34,8 @@ import org.json.JSONObject
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
+import androidx.compose.ui.input.pointer.PointerEventType
+import androidx.compose.ui.input.pointer.pointerInput
 
 /**
  * 消息内原生图表：折线（按住/拖动看读数）、柱状、环形。
@@ -116,7 +118,21 @@ private fun LineChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp),
+                .height(180.dp)
+                .pointerInput(spec, count) {
+                    val widthPx = size.width.toFloat()
+                    awaitPointerEventScope {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull() ?: continue
+                            if (event.type == PointerEventType.Release || event.type == PointerEventType.Exit) {
+                                cursorState.value = null
+                            } else if (change.position.x >= 0f && change.position.x <= widthPx) {
+                                cursorState.value = indexAt(change.position.x, widthPx, count)
+                            }
+                        }
+                    }
+                },
         ) {
             val left = 6f
             val right = size.width - 6f

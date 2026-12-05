@@ -75,6 +75,7 @@ internal object SettingsKeys {
     const val SELF_REVIEW_MODEL = "self_review_model"
     const val SELF_REVIEW_MODE = "self_review_mode"
     const val HIDE_THINKING = "hide_thinking"
+    const val OPTION_DIALOG = "option_dialog"
 
     // LLM 提供商
     const val MODEL_PROVIDER = "model_provider"
@@ -381,6 +382,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 summary = null,
                 keywords = "self review 自审 答复自查 复核 审查 质检 二次检查",
                 icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW),
+                group = groupModelFeatures,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.OPTION_DIALOG,
+                title = "选择时弹选项窗",
+                summary = null,
+                keywords = "option dialog 选择 选项窗 互斥 ask_user 确认",
+                icon = SettingsIcons.of(SettingsKeys.OPTION_DIALOG),
                 group = groupModelFeatures,
                 destination = SettingsDestination.Inline,
             ),

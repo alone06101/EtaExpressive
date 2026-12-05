@@ -241,6 +241,9 @@ internal fun SettingsScreen(
     var prefs by remember { mutableStateOf(initialPreferences.initialValueForUi()) }
     val agentPrefs = remember { Prefs.localAgentPreferences() }
     val diagContext = androidx.compose.ui.platform.LocalContext.current
+    var optionDialog by remember {
+        mutableStateOf(defaultOptionDialogEnabled())
+    }
     var hideThinking by remember {
         mutableStateOf(Prefs.isEnabled(Prefs.Keys.HIDE_THINKING_BLOCKS))
     }
@@ -499,6 +502,19 @@ internal fun SettingsScreen(
                     }
                 }
 
+
+                row(key = SettingsKeys.OPTION_DIALOG) {
+                    EtaSwitchRow(
+                        title = "选择时弹选项窗",
+                        summary = "答复里出现互斥选择（先做 A 还是 B、方案 X 还是 Y）时，先弹选项窗让你点选，而不是只在正文末尾问一句（默认关闭）",
+                        checked = optionDialog,
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.OPTION_DIALOG)) },
+                        onCheckedChange = { enabled ->
+                            optionDialog = enabled
+                            Prefs.putBoolean(Prefs.Keys.AGENT_OPTION_DIALOG, enabled)
+                        },
+                    )
+                }
 
                 row(key = SettingsKeys.HIDE_THINKING) {
                     EtaSwitchRow(
@@ -1754,3 +1770,7 @@ private fun SettingsProviderEntry(
         onClick = onClick,
     )
 }
+
+/** 选项窗偏好初值；读不到时按关闭处理。 */
+private fun defaultOptionDialogEnabled(): Boolean =
+    runCatching { Prefs.isEnabled(Prefs.Keys.AGENT_OPTION_DIALOG) }.getOrDefault(false)

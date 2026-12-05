@@ -277,6 +277,12 @@ internal object Prefs {
         const val HIDE_THINKING_BLOCKS = "hide_thinking_blocks"
 
         /**
+         * 答复里存在互斥选择时，先用 ask_user 弹选项窗让用户点选，而不是只在正文末尾问一句。
+         * 只改变轮次的默认倾向，不改变工具权限与执行位置。
+         */
+        const val AGENT_OPTION_DIALOG = "agent_option_dialog"
+
+        /**
          * [已退役] 危险操作逐次确认布尔开关：UI 已由 [AGENT_TOOL_REVIEW_MODE] 四档取代，
          * 新代码不再写它；键与默认值保留，供 [BOOLEAN_DEFAULTS] / [LOCAL_AGENT_KEYS]
          * 的远端默认值表与回滚兼容。
@@ -411,6 +417,7 @@ internal object Prefs {
          */
         val BOOLEAN_DEFAULTS: Map<String, Boolean> = mapOf(
             HIDE_THINKING_BLOCKS to true,
+            AGENT_OPTION_DIALOG to false,
             POWER_KEY_TAKEOVER to false,
             ASSISTANT_AUTO_CONFIG to false,
             HOTWORD_SELF_HEAL to false,
