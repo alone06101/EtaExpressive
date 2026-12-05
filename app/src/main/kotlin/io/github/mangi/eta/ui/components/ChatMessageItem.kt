@@ -2991,9 +2991,7 @@ private fun ChatCodeBlock(
         .let { base ->
             if (revealState != null) base.smoothTextReveal(revealState) else base
         }
-    val highlightPalette = codePaletteFor(
-        darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
-    )
+    val highlightPalette = codePaletteFor(background = chatSurfaceContainerColor())
     val highlighted = remember(code, language, highlightPalette) {
         // 超长代码块跳过着色：正则跑几十万字符会明显卡住流式渲染。
         if (code.length > MAX_HIGHLIGHT_CHARS) {

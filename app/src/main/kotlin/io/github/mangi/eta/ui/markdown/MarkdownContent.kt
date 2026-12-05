@@ -318,9 +318,8 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         ) {
             val rawCode = block.text.text
             // 取色必须在 Composable 上下文完成，不能塞进 remember 的计算块里。
-            val codePalette = codePaletteFor(
-                darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
-            )
+            // 以代码块自身的底色为准：动态取色下界面底色与代码块底色可能差很多。
+            val codePalette = codePaletteFor(background = style.codeBackground)
             val highlightedCode = remember(rawCode, block.language, codePalette) {
                 if (rawCode.length > CODE_HIGHLIGHT_MAX_CHARS) {
                     androidx.compose.ui.text.AnnotatedString(rawCode)

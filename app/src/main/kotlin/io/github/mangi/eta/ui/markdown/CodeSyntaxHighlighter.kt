@@ -4,6 +4,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.graphics.luminance
 
 /** 代码块配色；由调用方从主题取色，保持与界面一致。 */
 internal data class CodeHighlightPalette(
@@ -153,25 +154,58 @@ internal fun codeSyntaxHighlight(
 ): AnnotatedString = CodeSyntaxHighlighter.highlight(code, language, palette)
 
 /**
- * 高对比语法色板。
+ * 语法色板：先按代码块自身底色的明暗选一套基础配色，再逐色保证对比度。
  *
- * 之前直接用主题的 primary/secondary：在浅绿这类动态色主题下与正文色几乎一致，
- * 肉眼看起来跟没上色一样。这里改用固定的语法配色，深色底另配一套亮版。
+ * 只看主题是不是暗色不够：动态取色（Material You）会给出浅紫、米黄、灰绿这类
+ * 中等亮度底色，固定一种浅底配色在上面会发虚。这里以代码块背景为准，
+ * 任何颜色与背景的对比度低于 4.5:1（WCAG AA 正文标准）就朝黑/白方向调整。
  */
-internal fun codePaletteFor(darkTheme: Boolean): CodeHighlightPalette = if (darkTheme) {
-    CodeHighlightPalette(
-        keyword = Color(0xFFFF7B72),
-        string = Color(0xFF7EE787),
-        comment = Color(0xFF8B949E),
-        number = Color(0xFF79C0FF),
-        type = Color(0xFFD2A8FF),
+internal fun codePaletteFor(background: Color): CodeHighlightPalette {
+    val dark = background.luminance() < 0.5f
+    val base = if (dark) {
+        CodeHighlightPalette(
+            keyword = Color(0xFFFF7B72),
+            string = Color(0xFF7EE787),
+            comment = Color(0xFF8B949E),
+            number = Color(0xFF79C0FF),
+            type = Color(0xFFD2A8FF),
+        )
+    } else {
+        CodeHighlightPalette(
+            keyword = Color(0xFFC7254E),
+            string = Color(0xFF22863A),
+            comment = Color(0xFF6A737D),
+            number = Color(0xFF005CC5),
+            type = Color(0xFF6F42C1),
+        )
+    }
+    return CodeHighlightPalette(
+        keyword = ensureContrast(base.keyword, background),
+        string = ensureContrast(base.string, background),
+        comment = ensureContrast(base.comment, background),
+        number = ensureContrast(base.number, background),
+        type = ensureContrast(base.type, background),
     )
-} else {
-    CodeHighlightPalette(
-        keyword = Color(0xFFC7254E),
-        string = Color(0xFF22863A),
-        comment = Color(0xFF6A737D),
-        number = Color(0xFF005CC5),
-        type = Color(0xFF6F42C1),
-    )
+}
+
+private const val MIN_CONTRAST = 4.5f
+
+/** 把前景色朝黑或白方向逐步混色，直到与背景的对比度达到 [MIN_CONTRAST]。 */
+private fun ensureContrast(foreground: Color, background: Color): Color {
+    val backgroundLuminance = background.luminance()
+    val target = if (backgroundLuminance > 0.5f) Color.Black else Color.White
+    var current = foreground
+    var amount = 0f
+    repeat(12) {
+        if (contrastRatio(current.luminance(), backgroundLuminance) >= MIN_CONTRAST) return current
+        amount += 0.08f
+        current = androidx.compose.ui.graphics.lerp(foreground, target, amount.coerceAtMost(1f))
+    }
+    return current
+}
+
+private fun contrastRatio(first: Float, second: Float): Float {
+    val lighter = kotlin.math.max(first, second)
+    val darker = kotlin.math.min(first, second)
+    return (lighter + 0.05f) / (darker + 0.05f)
 }
