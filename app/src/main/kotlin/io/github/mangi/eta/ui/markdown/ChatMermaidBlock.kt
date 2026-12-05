@@ -37,6 +37,8 @@ import org.json.JSONObject
 @Composable
 internal fun ChatMermaidBlock(code: String, modifier: Modifier = Modifier) {
     var fullscreen by remember { mutableStateOf(false) }
+    // 固定 240dp 会把高一点的流程图上下裁掉，改为渲染后按内容高度自适应。
+    var cardHeightDp by remember(code) { mutableStateOf(240) }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -44,7 +46,14 @@ internal fun ChatMermaidBlock(code: String, modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable { fullscreen = true },
     ) {
-        MermaidWebView(code = code, zoom = false, modifier = Modifier.fillMaxWidth().height(240.dp))
+        MermaidWebView(
+            code = code,
+            zoom = false,
+            modifier = Modifier.fillMaxWidth().height(cardHeightDp.dp),
+            onMeasuredHeight = { px ->
+                if (px > 0) cardHeightDp = px.coerceIn(120, 460)
+            },
+        )
     }
     if (fullscreen) {
         Dialog(
@@ -65,7 +74,12 @@ internal fun ChatMermaidBlock(code: String, modifier: Modifier = Modifier) {
 
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
+private fun MermaidWebView(
+    code: String,
+    zoom: Boolean,
+    modifier: Modifier,
+    onMeasuredHeight: ((Int) -> Unit)? = null,
+) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
@@ -87,6 +101,7 @@ private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
                     override fun onPageFinished(view: WebView, url: String?) {
                         view.tag = code
                         view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
+                        measureHeightLater(view, onMeasuredHeight)
                     }
                 }
                 loadUrl("file:///android_asset/mermaid/viewer.html")
@@ -99,6 +114,7 @@ private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
             if (view.tag != code) {
                 view.tag = code
                 view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
+                measureHeightLater(view, onMeasuredHeight)
             }
         },
         // 全屏弹窗关掉时把 WebView 一起销毁，否则每开一次都留一个沙箱进程。
@@ -110,4 +126,18 @@ private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
             }
         },
     )
+}
+
+/** mermaid.run 是异步渲染，等一小会儿再量 SVG 实际高度，避免量到空壳。 */
+private fun measureHeightLater(view: WebView, onMeasuredHeight: ((Int) -> Unit)?) {
+    if (onMeasuredHeight == null) return
+    view.postDelayed({
+        view.evaluateJavascript(
+            "(function(){var s=document.querySelector('#stage svg');" +
+                "return s?Math.ceil(s.getBoundingClientRect().height):0;})()",
+        ) { raw ->
+            val px = raw?.trim()?.trim('"')?.toFloatOrNull()?.toInt() ?: 0
+            if (px > 0) onMeasuredHeight(px)
+        }
+    }, 700L)
 }
