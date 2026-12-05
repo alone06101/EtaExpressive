@@ -34,9 +34,24 @@ internal object LinuxEnvironmentMaintenance {
             return unlinked
         }
         val removed = runCatching { dir.deleteRecursively() }.getOrDefault(false)
+        if (removed && !dir.exists()) {
+            AndroidAgentLogger.info(
+                "linux environment remove: distribution=${distribution.wireName} ok=true path=${dir.name}",
+            )
+            return true
+        }
+        // chroot 的 rootfs 由 root 解包，目录属主是 root，App 进程删不掉：
+        // 这时退回 root shell 执行删除（仅在有 root 授权时可用）。
+        val forced = runCatching {
+            val process = ProcessBuilder("su", "-c", "rm -rf '" + dir.absolutePath + "'")
+                .redirectErrorStream(true)
+                .start()
+            process.waitFor(20, java.util.concurrent.TimeUnit.SECONDS) && !dir.exists()
+        }.getOrDefault(false)
         AndroidAgentLogger.info(
-            "linux environment remove: distribution=${distribution.wireName} ok=$removed path=${dir.name}",
+            "linux environment remove: distribution=${distribution.wireName} " +
+                "ok=false rootFallback=$forced path=${dir.name}",
         )
-        return removed && !dir.exists()
+        return forced
     }
 }

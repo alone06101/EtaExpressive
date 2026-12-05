@@ -64,6 +64,11 @@ internal object LinuxEnvironmentDoctor {
                 "linux doctor: distribution=${distribution.wireName} " +
                     "ok=${checks.count { it.ok }}/${checks.size}",
             )
+            checks.forEach { check ->
+                AndroidAgentLogger.info(
+                    "linux doctor item: ${check.label}=" + (if (check.ok) "ok" else "fail") + " " + check.detail,
+                )
+            }
             checks
         }
 
@@ -72,20 +77,24 @@ internal object LinuxEnvironmentDoctor {
         LinuxDistribution.DEBIAN -> DebianEnvironmentInstaller.APT_MIRRORS.first().archiveBaseUrl
     }
 
-    private fun checkMirror(url: String): LinuxEnvironmentCheck = runCatching {
-        val request = Request.Builder().url(url).head().build()
-        httpClient.newCall(request).execute().use { response ->
-            LinuxEnvironmentCheck(
-                label = "镜像可达",
-                ok = response.isSuccessful || response.code in 300..399,
-                detail = "${response.code} $url",
-            )
-        }
-    }.getOrElse { error ->
-        LinuxEnvironmentCheck(
+    private fun checkMirror(url: String): LinuxEnvironmentCheck {
+        fun probe(method: String): Int? = runCatching {
+            val builder = Request.Builder().url(url)
+            when (method) {
+                "HEAD" -> builder.head()
+                else -> builder.get().header("Range", "bytes=0-0")
+            }
+            httpClient.newCall(builder.build()).execute().use { it.code }
+        }.getOrNull()
+        val head = probe("HEAD")
+        // 403/405/501 说明服务器活着、只是不欢迎 HEAD 或不允许列目录；
+        // 这时再用 GET Range 复核，避免把「可达但拒绝」误判成不可达。
+        val code = if (head == null || head in setOf(403, 405, 501)) probe("GET") ?: head else head
+        val ok = code != null && (code in 200..399 || code == 403 || code == 405)
+        return LinuxEnvironmentCheck(
             label = "镜像可达",
-            ok = false,
-            detail = (error.message ?: error.javaClass.simpleName).take(120),
+            ok = ok,
+            detail = (code?.toString() ?: "无响应") + " " + url,
         )
     }
 }
