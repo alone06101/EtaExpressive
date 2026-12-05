@@ -113,15 +113,25 @@ internal fun ChatFormCard(raw: String, modifier: Modifier = Modifier) {
                 )
             }
         }
+        val missingRequired = spec.fields.any { field ->
+            field.required && values[field.id].isNullOrBlank()
+        }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             EtaTextButton(
                 text = if (submitted) "已提交" else (spec.submitLabel.ifBlank { "提交" }),
-                enabled = !submitted && (submit != null),
+                enabled = !submitted && (submit != null) && !missingRequired,
                 onClick = {
                     submitted = true
                     submit?.invoke(spec.render(values))
                 },
             )
+            if (!submitted && missingRequired) {
+                Text(
+                    text = "还有必填项没填",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             if (submit == null) {
                 Text(
                     text = "当前上下文不支持回传，可手动复制填写结果",

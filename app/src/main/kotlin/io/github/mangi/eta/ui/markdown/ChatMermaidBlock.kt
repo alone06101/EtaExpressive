@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.markdown
 
+import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -20,33 +21,22 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.unit.dp
+import org.json.JSONObject
 
 /**
  * 离线 Mermaid：把 ```mermaid 代码块交给内置引擎渲染成图。
  *
- * 引擎（mermaid.min.js，约 2.5MB）随 APK 打进 assets，运行时内联进 HTML，
- * WebView 关闭网络加载与文件访问，只渲染本地内容；点击图表打开全屏，
- * 全屏用 WebView 自带的缩放控件支持双指缩放。
+ * 引擎（assets/mermaid/mermaid.min.js）只加载一次：WebView 打开固定外壳
+ * `file:///android_asset/mermaid/viewer.html`，再通过 evaluateJavascript 把图源码送进去。
+ * 不内联 2.5MB 脚本、不联网、不许 file 之外的访问，多图也不会反复分配大字符串。
  */
 @Composable
 internal fun ChatMermaidBlock(code: String, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
     var fullscreen by remember { mutableStateOf(false) }
-    val html = remember(code) { MermaidRenderer.buildHtml(context, code) }
-    if (html == null) {
-        Text(
-            text = "Mermaid 引擎未就绪（assets/mermaid/mermaid.min.js 缺失）",
-            modifier = modifier.padding(8.dp),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        return
-    }
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -54,7 +44,7 @@ internal fun ChatMermaidBlock(code: String, modifier: Modifier = Modifier) {
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .clickable { fullscreen = true },
     ) {
-        MermaidWebView(html = html, zoom = false, modifier = Modifier.fillMaxWidth().height(240.dp))
+        MermaidWebView(code = code, zoom = false, modifier = Modifier.fillMaxWidth().height(240.dp))
     }
     if (fullscreen) {
         Dialog(
@@ -67,63 +57,44 @@ internal fun ChatMermaidBlock(code: String, modifier: Modifier = Modifier) {
                     .background(MaterialTheme.colorScheme.surface)
                     .clickable { fullscreen = false },
             ) {
-                MermaidWebView(html = html, zoom = true, modifier = Modifier.fillMaxSize())
+                MermaidWebView(code = code, zoom = true, modifier = Modifier.fillMaxSize())
             }
         }
     }
 }
 
+@SuppressLint("SetJavaScriptEnabled")
 @Composable
-private fun MermaidWebView(html: String, zoom: Boolean, modifier: Modifier) {
+private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
     AndroidView(
         modifier = modifier,
         factory = { ctx ->
             WebView(ctx).apply {
                 setBackgroundColor(AndroidColor.TRANSPARENT)
                 settings.javaScriptEnabled = true
-                settings.allowFileAccess = false
+                // 只允许读 asset 外壳；网络与 file 间跳转全部关闭。
+                settings.allowFileAccess = true
                 settings.allowContentAccess = false
+                settings.allowFileAccessFromFileURLs = false
+                settings.allowUniversalAccessFromFileURLs = false
                 settings.blockNetworkLoads = true
                 settings.setSupportZoom(zoom)
                 settings.builtInZoomControls = zoom
                 settings.displayZoomControls = false
                 settings.useWideViewPort = zoom
                 settings.loadWithOverviewMode = zoom
-                webViewClient = WebViewClient()
-                loadDataWithBaseURL(null, html, "text/html", "utf-8", null)
+                webViewClient = object : WebViewClient() {
+                    override fun onPageFinished(view: WebView, url: String?) {
+                        view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
+                    }
+                }
+                loadUrl("file:///android_asset/mermaid/viewer.html")
             }
         },
         update = { view ->
             view.settings.setSupportZoom(zoom)
             view.settings.builtInZoomControls = zoom
+            view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
         },
     )
-}
-
-/** HTML 拼装：引擎内联、图源码转义，securityLevel 用 strict。 */
-internal object MermaidRenderer {
-    fun buildHtml(context: android.content.Context, code: String): String? {
-        val engine = runCatching {
-            context.assets.open("mermaid/mermaid.min.js").bufferedReader().use { it.readText() }
-        }.getOrNull() ?: return null
-        val escaped = code
-            .replace("&", "&amp;")
-            .replace("<", "&lt;")
-            .replace(">", "&gt;")
-        return buildString {
-            append("<!DOCTYPE html><html><head>")
-            append("<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">")
-            append("<style>html,body{margin:0;padding:6px;background:transparent;}")
-            append("svg{max-width:100%;height:auto;}</style>")
-            append("<script>")
-            append(engine)
-            append("</script></head><body>")
-            append("<div class=\"mermaid\">")
-            append(escaped)
-            append("</div>")
-            append("<script>")
-            append("mermaid.initialize({startOnLoad:true,securityLevel:'strict',theme:'default'});")
-            append("</script></body></html>")
-        }
-    }
 }

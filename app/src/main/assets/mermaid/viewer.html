@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  html, body { margin: 0; padding: 6px; background: transparent; }
+  #stage svg { max-width: 100%; height: auto; }
+</style>
+<script src="mermaid.min.js"></script>
+</head>
+<body>
+<div id="stage"></div>
+<script>
+  mermaid.initialize({ startOnLoad: false, securityLevel: 'strict', theme: 'default' });
+  // 由原生侧调用：每次只替换文本节点，引擎本身只加载一次。
+  window.renderDiagram = function (code) {
+    var stage = document.getElementById('stage');
+    stage.innerHTML = '';
+    var node = document.createElement('div');
+    node.className = 'mermaid';
+    node.textContent = code;
+    stage.appendChild(node);
+    try { mermaid.run({ nodes: [node] }); } catch (e) { stage.textContent = 'Mermaid 渲染失败'; }
+  };
+</script>
+</body>
+</html>
