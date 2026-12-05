@@ -348,6 +348,11 @@ internal fun AgentChatBody(
     onSentUserMessageEntranceConsumed: (String) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    // 表单卡回传通道：进入会话就挂上，不必等用户先发过一条消息；
+    // 之前只在 onSubmit 的 lambda 里赋值，导致「进来第一次看到表单」时提交按钮是禁用的。
+    androidx.compose.runtime.SideEffect {
+        io.github.mangi.eta.ui.markdown.FormSubmitBridge.submit = onSubmit
+    }
     val chatComposeStartedNs = if (StreamPerformanceDiagnostics.enabled) System.nanoTime() else 0L
     val chatUiActive = LocalChatUiActive.current
     val routeCovered = LocalChatRouteCovered.current

@@ -85,6 +85,7 @@ private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
                 settings.loadWithOverviewMode = zoom
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String?) {
+                        view.tag = code
                         view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
                     }
                 }
@@ -94,7 +95,19 @@ private fun MermaidWebView(code: String, zoom: Boolean, modifier: Modifier) {
         update = { view ->
             view.settings.setSupportZoom(zoom)
             view.settings.builtInZoomControls = zoom
-            view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
+            // 同一张图只渲染一次：外壳加载完成后 onPageFinished 已经画过了。
+            if (view.tag != code) {
+                view.tag = code
+                view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)
+            }
+        },
+        // 全屏弹窗关掉时把 WebView 一起销毁，否则每开一次都留一个沙箱进程。
+        onRelease = { view ->
+            runCatching {
+                view.stopLoading()
+                view.loadUrl("about:blank")
+                view.destroy()
+            }
         },
     )
 }

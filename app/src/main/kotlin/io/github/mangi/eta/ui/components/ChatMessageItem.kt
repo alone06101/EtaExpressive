@@ -2997,7 +2997,12 @@ private fun ChatCodeBlock(
         type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
     )
     val highlighted = remember(code, language, highlightPalette) {
-        codeSyntaxHighlight(code, language, highlightPalette)
+        // 超长代码块跳过着色：正则跑几十万字符会明显卡住流式渲染。
+        if (code.length > MAX_HIGHLIGHT_CHARS) {
+            androidx.compose.ui.text.AnnotatedString(code)
+        } else {
+            codeSyntaxHighlight(code, language, highlightPalette)
+        }
     }
     val codeText: @Composable () -> Unit = {
         Text(
@@ -4842,3 +4847,6 @@ private fun SuggestionChipsRow(
 }
 
 // ── 辅助 ──────────────────────────────────────────────────────────────
+
+/** 高于这个长度的代码块不做语法着色，保证长输出不卡。 */
+private const val MAX_HIGHLIGHT_CHARS = 20_000
