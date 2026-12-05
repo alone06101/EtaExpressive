@@ -1143,6 +1143,7 @@ internal class AgentLocalTools(
                 "read_image" -> fileVisionTool(toolCall.name) { imageTools.readImage(args) }
                 "generate_image" -> imageGenTool(args)
                 io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME -> adbTool(args)
+                io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME -> taskListTool(args)
                 "terminal" -> textResult(terminalTool(toolCall.name) { terminal(args) })
                 "run_command" -> textResult(terminalTool(toolCall.name) { runCommand(args) })
                 "read_file" -> textResult(terminalTool(toolCall.name) { readFile(args) })
@@ -1374,6 +1375,33 @@ internal class AgentLocalTools(
         return AgentModelClient.ToolResult(
             content = errorResult("MEMORY_DISABLED", "当前助手未启用记忆"),
             sensitive = true,
+        )
+    }
+
+    private fun taskListTool(args: JSONObject): AgentModelClient.ToolResult {
+        val array = args.optJSONArray("items")
+            ?: return textResult(errorResult("TASK_LIST_EMPTY", "items 不能为空"))
+        val items = ArrayList<io.github.mangi.eta.agent.runtime.AgentTaskItem>()
+        for (index in 0 until array.length()) {
+            val node = array.optJSONObject(index) ?: continue
+            val title = node.optString("title").trim()
+            if (title.isEmpty()) continue
+            items += io.github.mangi.eta.agent.runtime.AgentTaskItem(
+                title = title,
+                status = io.github.mangi.eta.agent.runtime.AgentTaskStatus.parse(node.optString("status")),
+            )
+        }
+        if (items.isEmpty()) {
+            return textResult(errorResult("TASK_LIST_EMPTY", "items 里没有有效的 title"))
+        }
+        io.github.mangi.eta.agent.runtime.AgentTaskListState.update(items)
+        val done = items.count { it.status == io.github.mangi.eta.agent.runtime.AgentTaskStatus.DONE }
+        return textResult(
+            JSONObject()
+                .put("ok", true)
+                .put("total", items.size)
+                .put("done", done)
+                .toString(),
         )
     }
 

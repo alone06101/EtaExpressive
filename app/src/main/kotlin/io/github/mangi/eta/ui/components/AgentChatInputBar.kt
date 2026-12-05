@@ -495,6 +495,8 @@ internal fun AgentChatInputBar(
 
         // Material 3 Expressive 输入区：单行浮动工具栏（+ / 相机 / 助手与模型二合一 / 胶囊输入框，
         // 输入框尾部内嵌语音或发送按钮）。
+        // 多步任务的实时清单（update_task_list 上报），贴在输入框正上方。
+        AgentTaskListProgressBar()
         Material3ComposerBody(
             textFieldState = textFieldState,
             focusRequester = focusRequester,

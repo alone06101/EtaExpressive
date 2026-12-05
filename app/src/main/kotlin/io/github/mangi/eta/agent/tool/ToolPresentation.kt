@@ -85,6 +85,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import io.github.mangi.eta.R
 import io.github.mangi.eta.ui.icons.SubAgents
 import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.ListAlt
 
 /**
  * 工具 UI 呈现元数据的单一数据源：一个工具 id 同时拥有图标与显示名，只此一处维护。
@@ -308,6 +309,7 @@ internal object ToolPresentation {
         "read_image" -> Icons.Rounded.Image
         "generate_image" -> Icons.Rounded.Image
         io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME -> Icons.Rounded.Usb
+        io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME -> Icons.Rounded.ListAlt
         "set_alarm" -> Icons.Rounded.Alarm
         "set_timer" -> Icons.Rounded.Alarm
         "list_alarms", "list_active_timers" -> Icons.Rounded.Alarm

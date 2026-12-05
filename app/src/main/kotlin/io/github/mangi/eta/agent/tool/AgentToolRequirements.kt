@@ -38,6 +38,7 @@ internal object AgentToolRequirements {
             AgentTranslateToolCatalog.NAME,
             "generate_image",
             io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME,
+            io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME,
             "web_search", "fetch_url",
             "observe_screen", "view_entry_screenshot", "tap", "tap_area", "tap_element", "long_press",
             "long_press_element", "swipe", "scroll", "scroll_element", "type_text", "input_text",
