@@ -44,12 +44,19 @@ import androidx.compose.runtime.LaunchedEffect
  * 完成后由执行器清空状态，历史留在对话里，不会把聊天刷乱。
  */
 @Composable
-internal fun AgentTaskListProgressBar(modifier: Modifier = Modifier) {
+internal fun AgentTaskListProgressBar(
+    modifier: Modifier = Modifier,
+    /**
+     * 当前会话是否在跑。清单状态是进程级共享的，切到别的静止会话时
+     * 不该继续显示上一个会话的进度，所以这里按活跃状态收起来。
+     */
+    active: Boolean = true,
+) {
     var tasks by remember { mutableStateOf(AgentTaskListState.tasks.value) }
     LaunchedEffect(Unit) {
         AgentTaskListState.tasks.collect { tasks = it }
     }
-    if (tasks.isEmpty()) return
+    if (tasks.isEmpty() || !active) return
     var expanded by rememberSaveable { mutableStateOf(true) }
     val done = tasks.count { it.status == AgentTaskStatus.DONE }
     val running = tasks.firstOrNull { it.status == AgentTaskStatus.RUNNING }
