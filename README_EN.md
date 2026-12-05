@@ -84,12 +84,13 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 ### Build and quality
 
 - **Pre-build static preflight** (tools/preflight.py) checks DAO annotations, split comments, missing icon and withContext imports, direct progress-indicator instantiation, cross-package imports, @Query parameter names, three-language key parity, and **a versionName bump without a README change** — failing in seconds instead of a 22-minute build.
+- **Linux environment upkeep**: space is checked before install (Alpine 320MB / Debian 1GB), readiness falls back conservatively for merged-usr layouts, and Settings offers an environment check (space / rootfs layout / ready marker / minimal shell / mirror reachability) plus environment removal that only touches the selected distribution and unlinks symlinks instead of following them.
 - **Design-system rules R1–R9**: Compose pages under ui/screens must reference EtaDimens, plus color literals, icon sources and empty-state containers; legacy debt is pinned by an allowlist while new pages must pass.
 - **Crash diagnostics**: version, device, thread, scene, full stack and the last 200 log lines go to eta-crash.log and the diagnostics bundle; releases ship mapping.txt and tools/retrace.sh restores obfuscated stacks.
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.131**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.132**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
