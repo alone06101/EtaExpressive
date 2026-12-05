@@ -21,11 +21,28 @@ internal object AdbTcpController {
         return Status(enabled = port > 0, port = port)
     }
 
-    fun enable(): Result<Status> = apply("setprop service.adb.tcp.port $PORT; stop adbd; start adbd")
-        .map { status() }
+    fun enable(): Result<Status> = apply(
+        "setprop persist.adb.tcp.port $PORT; setprop service.adb.tcp.port $PORT; stop adbd; start adbd",
+    ).mapCatching { status().also { if (!it.enabled || !portListening()) error(portNotListening()) } }
 
-    fun disable(): Result<Status> = apply("setprop service.adb.tcp.port -1; stop adbd; start adbd")
-        .map { status() }
+    fun disable(): Result<Status> = apply(
+        "setprop persist.adb.tcp.port -1; setprop service.adb.tcp.port -1; stop adbd; start adbd",
+    ).map { status() }
+
+    /** 端口是否真的在监听：只看属性会被「属性设了但 adbd 没起监听」骗过去。 */
+    private fun portListening(): Boolean = runCatching {
+        // 5555 = 0x15B3；/proc/net/tcp(6) 的本地地址列形如 00000000:15B3。
+        val dump = ProcessBuilder("su", "-c", "cat /proc/net/tcp /proc/net/tcp6")
+            .redirectErrorStream(true)
+            .start()
+        val text = dump.inputStream.bufferedReader().readText()
+        dump.waitFor(5, TimeUnit.SECONDS)
+        text.contains(":15B3", ignoreCase = true)
+    }.getOrDefault(false)
+
+    private fun portNotListening(): String =
+        "端口未在监听：已设置属性但 adbd 没有开启 TCP 监听。" +
+            "该机型可能需要 root 版 adbd，或改用系统「无线调试」配对。"
 
     private fun apply(script: String): Result<Unit> = runCatching {
         val process = ProcessBuilder("su", "-c", script).redirectErrorStream(true).start()
