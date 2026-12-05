@@ -275,6 +275,16 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         ChatChartBlock(raw = block.text, modifier = Modifier.fillMaxWidth())
         return
     }
+    // ```form 渲染成可填写的交互表单，提交后回传模型。
+    if (block.language?.trim()?.lowercase() in FormCodeLanguages) {
+        ChatFormCard(raw = block.text, modifier = Modifier.fillMaxWidth())
+        return
+    }
+    // ```document 渲染成可编辑文档卡（弹窗编辑 + 导出）。
+    if (block.language?.trim()?.lowercase() in DocumentCodeLanguages) {
+        ChatDocumentCard(raw = block.text, modifier = Modifier.fillMaxWidth())
+        return
+    }
     // ```mermaid 交给内置离线引擎渲染，点开可全屏缩放。
     if (block.language?.trim()?.lowercase() in MermaidCodeLanguages) {
         ChatMermaidBlock(code = block.text, modifier = Modifier.fillMaxWidth())
@@ -774,3 +784,9 @@ private val ChartCodeLanguages = setOf("chart", "charts")
 
 /** 走内置 Mermaid 引擎的代码块语言标记。 */
 private val MermaidCodeLanguages = setOf("mermaid", "mmd")
+
+/** 交互表单的代码块语言标记。 */
+private val FormCodeLanguages = setOf("form", "formjson")
+
+/** 可编辑文档卡的代码块语言标记。 */
+private val DocumentCodeLanguages = setOf("document", "doc")

@@ -563,6 +563,8 @@ internal fun AgentChatBody(
                 onSubmit = { text ->
                     // Hide only for this submit action, never for a later streaming/tool update.
                     keyboard?.hide()
+                    // 表单卡提交走同一条发送链路，结果作为用户消息回传给模型。
+                    io.github.mangi.eta.ui.markdown.FormSubmitBridge.submit = onSubmit
                     // 发送即重新锚定底部：用户从历史上方直接发送时，同帧内 isStreaming 与
                     // 新消息一起到位，立即回到底部并恢复后续的流式平滑跟底。
                     keepBottomAnchored = true
