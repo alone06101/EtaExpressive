@@ -1028,7 +1028,7 @@ internal class AgentRuntimeRunExecutor(
                 transcript = modelFailure?.transcript ?: (throwable as? AgentRunCancelledException)?.transcript.orEmpty())
         } finally {
             // 清单只服务于实时进度：run 结束就收掉，历史留在对话里，不刷屏。
-            AgentTaskListState.clear()
+            AgentTaskListState.clear(ownerId = request.runId)
             if (modelCompleted && !cancelled && !runController.isCancelled) {
                 // A normal final/supplemental reply seals only parent control. Children retain
                 // their execution and tool/service leases across detach until they finish.

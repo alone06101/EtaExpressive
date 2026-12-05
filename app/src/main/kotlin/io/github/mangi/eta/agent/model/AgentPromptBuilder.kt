@@ -483,15 +483,26 @@ internal object AgentPromptBuilder {
                     "用户目标明确且已经具备可靠执行参数时，立即调用工具，不要先输出计划、解释或中间进度；" +
                     "缺少会影响执行结果的关键信息时，再简短询问，不猜测关键参数；" +
                     (if (named("ask_user")) {
-                        "需要用户补充时只用 ask_user 提一个关键问题，并单独成批调用、不和其它工具混在同一批；" +
-                            (if (io.github.mangi.eta.config.Prefs.isEnabled(
-                                    io.github.mangi.eta.config.Prefs.Keys.AGENT_OPTION_DIALOG,
-                                )
-                            ) {
+                        "需要用户补充时只用 ask_user 提一个关键问题，并单独成批调用、不和其它工具混在同一批；"
+                    } else "") +
+                    // 选项窗偏好独立于 ask_user 是否下发：没下发时也要记录，避免开关静默失效。
+                    (run {
+                        val preferOptionDialog = io.github.mangi.eta.config.Prefs.isEnabled(
+                            io.github.mangi.eta.config.Prefs.Keys.AGENT_OPTION_DIALOG,
+                        )
+                        when {
+                            preferOptionDialog && named("ask_user") ->
                                 "答复里存在互斥选择（先做 A 还是先做 B、方案 X 还是方案 Y）时，" +
                                     "先用 ask_user 弹出选项窗让用户点选，不要只在正文末尾问一句；"
-                            } else "")
-                    } else "") +
+                            preferOptionDialog -> {
+                                io.github.mangi.eta.core.AndroidAgentLogger.warn(
+                                    "option_dialog enabled but ask_user is not exposed in this turn",
+                                )
+                                ""
+                            }
+                            else -> ""
+                        }
+                    }) +
                     "能由上下文合理推断的细节直接处理，不为此追问；把推荐项只当参考，不自动替用户选择；" +
                     "用户说“你看着办”只授权当前这一个具体问题，不等于扩大设备权限或同意其它操作；" +
                     "子代理不能直接向你提问，缺少必要信息时由你在主代理这里向用户询问；" +

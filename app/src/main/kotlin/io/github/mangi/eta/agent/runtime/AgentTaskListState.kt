@@ -36,16 +36,29 @@ internal object AgentTaskListState {
     private val _tasks = MutableStateFlow<List<AgentTaskItem>>(emptyList())
     val tasks: StateFlow<List<AgentTaskItem>> = _tasks
 
-    fun update(items: List<AgentTaskItem>) {
+    /** 清单的写入者（通常是一条 run）。用来区分并发 run 与不同会话的进度。 */
+    private val _owner = MutableStateFlow<String?>(null)
+    val owner: StateFlow<String?> = _owner
+
+    fun update(ownerId: String?, items: List<AgentTaskItem>) {
         // 去重：同一标题只保留第一次出现，避免模型重复上报把清单撑爆。
-        _tasks.value = items
+        val next = items
             .filter { it.title.isNotBlank() }
             .distinctBy { it.title.trim() }
             .take(MAX_ITEMS)
+        if (next.isEmpty()) return
+        _owner.value = ownerId
+        _tasks.value = next
     }
 
-    fun clear() {
+    /**
+     * 只清自己那份：并发 run（父任务 + 子任务、或两个会话同时跑）时，
+     * 任一 run 结束不能把别人的进度条一起清掉。
+     */
+    fun clear(ownerId: String? = null) {
+        if (ownerId != null && _owner.value != null && _owner.value != ownerId) return
         _tasks.value = emptyList()
+        _owner.value = null
     }
 
     fun summary(): Pair<Int, Int> {

@@ -1394,7 +1394,7 @@ internal class AgentLocalTools(
         if (items.isEmpty()) {
             return textResult(errorResult("TASK_LIST_EMPTY", "items 里没有有效的 title"))
         }
-        io.github.mangi.eta.agent.runtime.AgentTaskListState.update(items)
+        io.github.mangi.eta.agent.runtime.AgentTaskListState.update(ownerId = browserRunId, items = items)
         val done = items.count { it.status == io.github.mangi.eta.agent.runtime.AgentTaskStatus.DONE }
         return textResult(
             JSONObject()
