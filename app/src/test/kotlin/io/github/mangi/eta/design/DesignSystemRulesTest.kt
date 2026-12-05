@@ -61,6 +61,8 @@ class DesignSystemRulesTest {
             "app/src/main/kotlin/io/github/mangi/eta/ui/adaptive/EtaStatus.kt",
             "app/src/main/kotlin/io/github/mangi/eta/ui/components/ThinkingSpeedAnimation.kt",
             "app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownInline.kt",
+            // 代码块语法色板：动态取色没有稳定的语法色角色，深浅两套色值在此固定。
+            "app/src/main/kotlin/io/github/mangi/eta/ui/markdown/CodeSyntaxHighlighter.kt",
         )
         val hits = violations(
             Regex("""Color\(0x"""),
