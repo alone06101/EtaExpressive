@@ -336,7 +336,7 @@ internal class AgentLocalTools(
         resolveReadPath = { path ->
             io.github.mangi.eta.agent.terminal.LinuxGuestPathResolver.resolveForApp(context, path)
         },
-        linuxRootfsPath = AlpineEnvironmentPaths.rootfsDir(context).absolutePath,
+        linuxRootfsPath = LinuxEnvironmentPaths.rootfsDir(context, LinuxEnvironmentSettingsRepository.current(context)).absolutePath,
         linuxRootfsPathProvider = { environment ->
             environment.linuxDistribution?.let { distribution ->
                 LinuxEnvironmentPaths.rootfsDir(context, distribution).absolutePath
@@ -346,7 +346,7 @@ internal class AgentLocalTools(
             skillsDirectoryProvider = { runSkillsRoot },
             logger = logger,
             recordsFile = DetachedTaskSupervisor.defaultRecordsFile(context),
-            linuxRootfsPath = AlpineEnvironmentPaths.rootfsDir(context).absolutePath,
+            linuxRootfsPath = LinuxEnvironmentPaths.rootfsDir(context, LinuxEnvironmentSettingsRepository.current(context)).absolutePath,
             linuxRootfsPathProvider = { environment ->
                 environment.linuxDistribution?.let { distribution ->
                     LinuxEnvironmentPaths.rootfsDir(context, distribution).absolutePath

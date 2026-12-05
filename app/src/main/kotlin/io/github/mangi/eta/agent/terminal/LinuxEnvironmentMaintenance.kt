@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.terminal
 import android.content.Context
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.io.File
+import java.nio.file.Files
 
 /**
  * 环境维护：整块删除某个发行版的 rootfs。
@@ -22,7 +23,16 @@ internal object LinuxEnvironmentMaintenance {
 
     fun remove(context: Context, distribution: LinuxDistribution): Boolean {
         val dir = environmentDir(context, distribution)
-        if (!dir.exists()) return true
+        if (!dir.exists() && !Files.isSymbolicLink(dir.toPath())) return true
+        // 旧版迁移可能留下 alpine -> debian 这类符号链接；直接 deleteRecursively 会顺着链接
+        // 把另一个发行版的 rootfs 一起删掉。是链接就只删链接本身。
+        if (Files.isSymbolicLink(dir.toPath())) {
+            val unlinked = runCatching { Files.delete(dir.toPath()) }.isSuccess
+            AndroidAgentLogger.info(
+                "linux environment remove: distribution=${distribution.wireName} symlink=$unlinked",
+            )
+            return unlinked
+        }
         val removed = runCatching { dir.deleteRecursively() }.getOrDefault(false)
         AndroidAgentLogger.info(
             "linux environment remove: distribution=${distribution.wireName} ok=$removed path=${dir.name}",
