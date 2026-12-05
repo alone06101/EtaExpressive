@@ -86,6 +86,8 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Pre-build static preflight** (tools/preflight.py) checks DAO annotations, split comments, missing icon and withContext imports, direct progress-indicator instantiation, cross-package imports, @Query parameter names, three-language key parity, and **a versionName bump without a README change** — failing in seconds instead of a 22-minute build.
 - **Rich rendering**: code blocks get syntax highlighting; multi-image messages become a 9-grid; `chart` fences render native line/bar/donut charts; `mermaid` fences render offline through a bundled engine (network blocked, tap for full-screen pinch zoom); `form` fences produce fillable forms that post answers back to the model; `document` fences produce editable document cards (edit in a dialog, export as Markdown).
 - **Live task list**: the `update_task_list` tool lets the model publish multi-step progress; a collapsible bar above the input shows done/total, a progress bar and the current step, and disappears when the run ends.
+- **Chart cursor**: line charts support press-and-drag to read a point's value.
+- **Option dialog on choices** (Settings → Model features, off by default): when a reply contains mutually exclusive choices, ask via an option dialog instead of a trailing question.
 - **Linux environment upkeep**: space is checked before install (Alpine 320MB / Debian 1GB), readiness falls back conservatively for merged-usr layouts, and Settings offers an environment check (space / rootfs layout / ready marker / minimal shell / mirror reachability, each item logged), a package install entry (type a package name, installed through the distribution package manager with a strict name whitelist) and environment removal that only touches the selected distribution, unlinks symlinks instead of following them, and falls back to root deletion for root-owned chroot trees.
 - **Linux toolchains**: new Go, Rust, JDK 21 and adb client profiles (each with its own ready marker); the adb client turns the phone into a debugging host.
 - **ADB**: an "ADB over Wi-Fi" switch toggles the local 5555 debug port (needs root; it **verifies the port is actually listening and reports failure instead of pretending success** — turn it off when done), and the model-facing adb tool (extensions group, off by default) supports devices / connect / disconnect / shell / install / logcat with whitelisted arguments.
@@ -94,7 +96,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.136**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.137**.
 
 **EtaExpressive** is a system-level Android AI assistant and mobile device agent that steps outside the sandbox. Plug in a model of your choice: it calls Android APIs, reads the screen, taps the UI, runs a terminal, edits code, and searches notifications, calendar and photos. Questions and actions live in the same turn.
 
