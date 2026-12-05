@@ -1071,6 +1071,80 @@ private fun UserMessageBubble(
                         // 普通平移横滚（替代非收纳轮播的吸附/外露动效）：两端溢出用
                         // ScrollEdgeFade 的 DstIn 淡出带提示（与抽屉胶囊行、素材缩略图条
                         // 同一套），停在两端时带子自然收回。
+                        // 2~9 张走九宫格：一屏看全貌，点开仍是全屏画廊。
+                        val gridColumns = when {
+                            imageCount <= 3 -> imageCount
+                            imageCount == 4 -> 2
+                            else -> 3
+                        }
+                        val useGrid = imageCount in 2..9
+                        if (useGrid) {
+                            val cellSide = ((chatContentWidth - UserBubbleAttachmentGap * (gridColumns - 1)) / gridColumns)
+                                .coerceAtMost(UserBubbleImageSide)
+                            Column(
+                                verticalArrangement = Arrangement.spacedBy(UserBubbleAttachmentGap),
+                                horizontalAlignment = Alignment.Start,
+                            ) {
+                                var gridStart = 0
+                                while (gridStart < imageCount) {
+                                    val gridEnd = minOf(gridStart + gridColumns, imageCount)
+                                    Row(
+                                        horizontalArrangement = Arrangement.spacedBy(UserBubbleAttachmentGap),
+                                    ) {
+                                        for (gridIndex in gridStart until gridEnd) {
+                                            val gridDataUrl = message.images[gridIndex]
+                                            val gridBitmap = rememberDataUrlBitmap(
+                                                gridDataUrl.ifBlank { message.fullImageSourceAt(gridIndex) },
+                                                fallback = message.fullImageSourceAt(gridIndex),
+                                            )
+                                            Box(
+                                                modifier = Modifier
+                                                    .size(cellSide)
+                                                    .clip(RoundedCornerShape(14.dp))
+                                                    .background(chatSurfaceContainerColor()),
+                                            ) {
+                                                if (gridBitmap != null) {
+                                                    ChatClickableImage(
+                                                        source = message.fullImageSourceAt(gridIndex),
+                                                        bitmap = gridBitmap,
+                                                        contentDescription = stringResource(
+                                                            if (message.isVideoAt(gridIndex)) {
+                                                                R.string.chat_video_preview
+                                                            } else {
+                                                                R.string.chat_image_preview
+                                                            },
+                                                        ),
+                                                        modifier = Modifier.fillMaxSize(),
+                                                        contentScale = ContentScale.Crop,
+                                                    )
+                                                }
+                                                if (message.isVideoAt(gridIndex)) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.PlayArrow,
+                                                        contentDescription = null,
+                                                        tint = Color.White,
+                                                        modifier = Modifier
+                                                            .align(Alignment.Center)
+                                                            .size(FloatingActionButtonDefaults.MediumIconSize),
+                                                    )
+                                                    Text(
+                                                        text = AgentVideoCodec.formatDuration(
+                                                            message.durationMsAt(gridIndex) ?: 0L,
+                                                        ),
+                                                        style = chatTertiaryStyle(),
+                                                        color = Color.White,
+                                                        modifier = Modifier
+                                                            .align(Alignment.BottomStart)
+                                                            .padding(8.dp),
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                    gridStart = gridEnd
+                                }
+                            }
+                        } else {
                         val stripScrollState = rememberScrollState()
                         Row(
                             modifier = Modifier
@@ -1133,6 +1207,7 @@ private fun UserMessageBubble(
                                     }
                                 }
                             }
+                        }
                         }
                     }
                     if (visibleFiles.isNotEmpty()) {
