@@ -123,16 +123,16 @@ private fun LineChart(
                 .pointerInput(spec, count) {
                     val widthPx = size.width.toFloat()
                     detectTapGestures { offset ->
-                        cursorState.value = indexAt(offset.x, widthPx, count)
+                        moveCursor(cursorState, offset.x, widthPx, count)
                     }
                 }
                 .pointerInput(spec, count) {
                     val widthPx = size.width.toFloat()
                     detectDragGestures(
-                        onDragEnd = { cursorState.value = null },
-                        onDragCancel = { cursorState.value = null },
+                        onDragEnd = { clearCursor(cursorState) },
+                        onDragCancel = { clearCursor(cursorState) },
                     ) { change, _ ->
-                        cursorState.value = indexAt(change.position.x, widthPx, count)
+                        moveCursor(cursorState, change.position.x, widthPx, count)
                     }
                 },
         ) {
@@ -304,6 +304,19 @@ private fun DonutChart(spec: ChartSpec.Donut, labelColor: Color) {
 
 
 @Composable
+
+private fun moveCursor(
+    state: androidx.compose.runtime.MutableState<Int?>,
+    x: Float,
+    width: Float,
+    count: Int,
+) {
+    state.value = indexAt(x, width, count)
+}
+
+private fun clearCursor(state: androidx.compose.runtime.MutableState<Int?>) {
+    state.value = null
+}
 
 private fun indexAt(x: Float, width: Float, count: Int): Int {
     if (count <= 1) return 0

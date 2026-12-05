@@ -3009,13 +3009,8 @@ private fun ChatCodeBlock(
             },
             color = MaterialTheme.colorScheme.onSurface,
             modifier = codeModifier,
-            onTextLayout = if (revealState == null) {
-                null
-            } else {
-                { layoutResult: androidx.compose.ui.text.TextLayoutResult ->
-                    revealState.onTextLayout(code, layoutResult)
-                }
-            },
+            // AnnotatedString 版 Text 没有 onTextLayout 形参，平滑揭示只保留 modifier 层。
+            onTextLayout = null,
         )
     }
     val codeBlockBody: @Composable () -> Unit = {
