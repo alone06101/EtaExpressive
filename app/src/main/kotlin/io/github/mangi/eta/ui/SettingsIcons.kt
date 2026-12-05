@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.FactCheck
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.RadioButtonChecked
 
 /**
  * 设置行首图标的唯一出处。
@@ -139,6 +140,7 @@ internal object SettingsIcons {
         SettingsKeys.CHARACTER_LIST -> Icons.Rounded.Face
         SettingsKeys.DIAGNOSTICS_EXPORT -> Icons.Rounded.BugReport
         SettingsKeys.HIDE_THINKING -> Icons.Rounded.VisibilityOff
+        SettingsKeys.OPTION_DIALOG -> Icons.Rounded.RadioButtonChecked
         SettingsKeys.SELF_REVIEW -> Icons.Rounded.FactCheck
         SettingsKeys.SELF_REVIEW_MODE -> Icons.Rounded.Tune
         SettingsKeys.SELF_REVIEW_MODEL -> Icons.Rounded.SmartToy
