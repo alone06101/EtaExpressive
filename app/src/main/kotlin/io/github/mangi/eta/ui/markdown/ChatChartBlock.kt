@@ -122,13 +122,31 @@ private fun LineChart(
                 .pointerInput(spec, count) {
                     val widthPx = size.width.toFloat()
                     awaitPointerEventScope {
+                        // 长按 350ms 才进入游标模式，且全程不消费事件：
+                        // 普通横滑仍然交给外层（滚动 \/ 侧滑返回），不会互相抢。
+                        var armed = false
+                        var downAt = 0L
                         while (true) {
                             val event = awaitPointerEvent()
                             val change = event.changes.firstOrNull() ?: continue
-                            if (event.type == PointerEventType.Release || event.type == PointerEventType.Exit) {
-                                cursorState.value = null
-                            } else if (change.position.x >= 0f && change.position.x <= widthPx) {
-                                cursorState.value = indexAt(change.position.x, widthPx, count)
+                            when (event.type) {
+                                PointerEventType.Press -> {
+                                    downAt = System.currentTimeMillis()
+                                    armed = false
+                                }
+                                PointerEventType.Move -> {
+                                    if (!armed && System.currentTimeMillis() - downAt >= 350L) armed = true
+                                    if (armed) {
+                                        val x = change.position.x
+                                        if (x >= 0f && x <= widthPx) {
+                                            cursorState.value = indexAt(x, widthPx, count)
+                                        }
+                                    }
+                                }
+                                else -> {
+                                    cursorState.value = null
+                                    armed = false
+                                }
                             }
                         }
                     }
