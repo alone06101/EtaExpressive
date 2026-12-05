@@ -3711,4 +3711,18 @@
   <string name="linux_switch_distribution_message">Each distribution keeps its own rootfs and installed tools; switching does not move files between them. Files in shared folders stay available to both.</string>
   <string name="linux_doctor_title">Environment check</string>
   <string name="linux_doctor_summary">Check free space, rootfs layout and mirror reachability</string>
+  <string name="linux_custom_install_title">Install a package</string>
+  <string name="linux_custom_install_summary">Type a package name; it is installed with the distribution package manager</string>
+  <string name="linux_custom_install_hint">Package name</string>
+  <string name="linux_custom_install_done">Installed: %1$s</string>
+  <string name="linux_custom_install_failed">Install failed: %1$s</string>
+  <string name="linux_go_tools">Go toolchain</string>
+  <string name="linux_go_tools_summary">go build / go test ready to run</string>
+  <string name="linux_go_tools_ready">Go is ready</string>
+  <string name="linux_rust_tools">Rust toolchain</string>
+  <string name="linux_rust_tools_summary">rustc and cargo ready to run</string>
+  <string name="linux_rust_tools_ready">Rust is ready</string>
+  <string name="linux_jdk_tools">JDK 21</string>
+  <string name="linux_jdk_tools_summary">Java runtime for jadx / apktool</string>
+  <string name="linux_jdk_tools_ready">Java is ready</string>
 </resources>

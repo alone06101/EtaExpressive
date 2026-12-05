@@ -90,6 +90,8 @@ import io.github.mangi.eta.agent.terminal.LinuxEnvironmentCheck
 import androidx.compose.foundation.layout.Column
 import io.github.mangi.eta.ui.adaptive.EtaTextStyle
 import io.github.mangi.eta.ui.adaptive.EtaText
+import androidx.compose.material.icons.rounded.Build
+import androidx.compose.material.icons.rounded.Coffee
 
 private enum class InstallTarget {
     BASE,
@@ -99,6 +101,9 @@ private enum class InstallTarget {
     NODE,
     SSH,
     KIMI,
+    GO,
+    RUST,
+    JDK,
 }
 
 private data class PackageProfileUi(
@@ -142,6 +147,30 @@ private val packageProfileUis = listOf(
         titleRes = R.string.linux_node_tools,
         summaryRes = R.string.linux_node_tools_summary,
         readyRes = R.string.linux_node_tools_ready,
+    ),
+    PackageProfileUi(
+        target = InstallTarget.GO,
+        profile = LinuxPackageProfiles.GO,
+        icon = Icons.Rounded.Code,
+        titleRes = R.string.linux_go_tools,
+        summaryRes = R.string.linux_go_tools_summary,
+        readyRes = R.string.linux_go_tools_ready,
+    ),
+    PackageProfileUi(
+        target = InstallTarget.RUST,
+        profile = LinuxPackageProfiles.RUST,
+        icon = Icons.Rounded.Build,
+        titleRes = R.string.linux_rust_tools,
+        summaryRes = R.string.linux_rust_tools_summary,
+        readyRes = R.string.linux_rust_tools_ready,
+    ),
+    PackageProfileUi(
+        target = InstallTarget.JDK,
+        profile = LinuxPackageProfiles.JDK,
+        icon = Icons.Rounded.Coffee,
+        titleRes = R.string.linux_jdk_tools,
+        summaryRes = R.string.linux_jdk_tools_summary,
+        readyRes = R.string.linux_jdk_tools_ready,
     ),
     PackageProfileUi(
         target = InstallTarget.SSH,
@@ -219,6 +248,10 @@ internal fun LinuxEnvironmentScreen(
     var pendingDistribution by remember { mutableStateOf<LinuxDistribution?>(null) }
     var doctorChecks by remember { mutableStateOf<List<LinuxEnvironmentCheck>?>(null) }
     var doctorRunning by remember { mutableStateOf(false) }
+    var showCustomInstall by remember { mutableStateOf(false) }
+    var customPackage by remember { mutableStateOf("") }
+    var customInstalling by remember { mutableStateOf(false) }
+    var customResult by remember { mutableStateOf<String?>(null) }
     var profileReady by remember(selectedDistribution, backend) {
         mutableStateOf(emptyMap<InstallTarget, Boolean>())
     }
@@ -306,6 +339,57 @@ internal fun LinuxEnvironmentScreen(
                 )
             },
         )
+    }
+    if (showCustomInstall) {
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.linux_custom_install_title),
+            summary = stringResource(R.string.linux_custom_install_summary),
+            onDismissRequest = { if (!customInstalling) showCustomInstall = false },
+            actions = {
+                EtaTextButton(
+                    text = stringResource(R.string.action_cancel),
+                    enabled = !customInstalling,
+                    onClick = { showCustomInstall = false },
+                )
+                EtaTextButton(
+                    text = stringResource(R.string.action_confirm),
+                    enabled = !customInstalling && customPackage.isNotBlank(),
+                    onClick = {
+                        customInstalling = true
+                        customResult = null
+                        coroutineScope.launch {
+                            val name = customPackage.trim()
+                            val outcome = io.github.mangi.eta.agent.terminal.LinuxCustomPackageInstaller(
+                                appContext,
+                                selectedDistribution,
+                            ).install(name)
+                            customInstalling = false
+                            customResult = outcome.fold(
+                                onSuccess = { context.getString(R.string.linux_custom_install_done, it) },
+                                onFailure = { context.getString(R.string.linux_custom_install_failed, it.message.orEmpty()) },
+                            )
+                        }
+                    },
+                )
+            },
+        ) {
+            Column {
+                io.github.mangi.eta.ui.adaptive.EtaTextField(
+                    value = customPackage,
+                    onValueChange = { customPackage = it },
+                    label = stringResource(R.string.linux_custom_install_hint),
+                )
+                customResult?.let { text ->
+                    EtaText(
+                        text = text,
+                        style = EtaTextStyle.Body,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = EtaDimens.SpaceSm),
+                    )
+                }
+            }
+        }
     }
     doctorChecks?.let { checks ->
         EtaDialog(
@@ -545,6 +629,13 @@ internal fun LinuxEnvironmentScreen(
                             resultMessage = null
                             coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(distribution) }
                         }
+                    }
+                },
+                onCustomInstall = {
+                    if (busyTarget == null && !kimiWebLaunching) {
+                        customPackage = ""
+                        customResult = null
+                        showCustomInstall = true
                     }
                 },
                 onRunDoctor = {

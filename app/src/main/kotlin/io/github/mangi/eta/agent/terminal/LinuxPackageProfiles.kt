@@ -118,7 +118,40 @@ internal object LinuxPackageProfiles {
             LinuxDistribution.DEBIAN to LinuxPackageSpec(setupScript = KIMI_INSTALL_SCRIPT),
         ),
     )
-    val ALL = listOf(PYTHON, NODE, SSH, KIMI)
+    /** Go 工具链：Alpine 走 go，Debian 走 golang-go。 */
+    val GO = LinuxPackageProfile(
+        id = "go",
+        markerName = AlpineEnvironmentPaths.GO_TOOLS_MARKER,
+        revision = AlpineEnvironmentPaths.GO_TOOLS_REVISION,
+        specs = mapOf(
+            LinuxDistribution.ALPINE to LinuxPackageSpec(packages = listOf("go")),
+            LinuxDistribution.DEBIAN to LinuxPackageSpec(packages = listOf("golang-go")),
+        ),
+    )
+
+    /** Rust 工具链：rustc 与 cargo。 */
+    val RUST = LinuxPackageProfile(
+        id = "rust",
+        markerName = AlpineEnvironmentPaths.RUST_TOOLS_MARKER,
+        revision = AlpineEnvironmentPaths.RUST_TOOLS_REVISION,
+        specs = mapOf(
+            LinuxDistribution.ALPINE to LinuxPackageSpec(packages = listOf("rust", "cargo")),
+            LinuxDistribution.DEBIAN to LinuxPackageSpec(packages = listOf("rustc", "cargo")),
+        ),
+    )
+
+    /** JDK 21（headless）：给 jadx / apktool 之类 Java 工具补齐运行时。 */
+    val JDK = LinuxPackageProfile(
+        id = "jdk",
+        markerName = AlpineEnvironmentPaths.JDK_TOOLS_MARKER,
+        revision = AlpineEnvironmentPaths.JDK_TOOLS_REVISION,
+        specs = mapOf(
+            LinuxDistribution.ALPINE to LinuxPackageSpec(packages = listOf("openjdk21")),
+            LinuxDistribution.DEBIAN to LinuxPackageSpec(packages = listOf("openjdk-21-jdk-headless")),
+        ),
+    )
+
+    val ALL = listOf(PYTHON, NODE, SSH, KIMI, GO, RUST, JDK)
 }
 
 internal fun linuxPackageProfileReady(rootfs: File, profile: LinuxPackageProfile): Boolean =

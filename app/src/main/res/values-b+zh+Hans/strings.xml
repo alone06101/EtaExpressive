@@ -3677,4 +3677,18 @@
   <string name="linux_switch_distribution_message">两个发行版各有独立的 rootfs 与已装工具，切换不会把文件搬过去；共享文件夹里的内容两边都能用。</string>
   <string name="linux_doctor_title">环境体检</string>
   <string name="linux_doctor_summary">检查可用空间、rootfs 结构与镜像可达性</string>
+  <string name="linux_custom_install_title">安装软件包</string>
+  <string name="linux_custom_install_summary">输入包名，用当前发行版的包管理器安装</string>
+  <string name="linux_custom_install_hint">包名</string>
+  <string name="linux_custom_install_done">已安装：%1$s</string>
+  <string name="linux_custom_install_failed">安装失败：%1$s</string>
+  <string name="linux_go_tools">Go 工具链</string>
+  <string name="linux_go_tools_summary">go build / go test 可用</string>
+  <string name="linux_go_tools_ready">Go 已就绪</string>
+  <string name="linux_rust_tools">Rust 工具链</string>
+  <string name="linux_rust_tools_summary">rustc 与 cargo 可用</string>
+  <string name="linux_rust_tools_ready">Rust 已就绪</string>
+  <string name="linux_jdk_tools">JDK 21</string>
+  <string name="linux_jdk_tools_summary">给 jadx / apktool 提供 Java 运行时</string>
+  <string name="linux_jdk_tools_ready">Java 已就绪</string>
 </resources>

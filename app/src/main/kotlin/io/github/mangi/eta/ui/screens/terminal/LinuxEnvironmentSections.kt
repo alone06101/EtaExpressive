@@ -32,6 +32,7 @@ import io.github.mangi.eta.ui.adaptive.EtaTextButton
 import io.github.mangi.eta.ui.adaptive.EtaTextStyle
 import androidx.compose.material.icons.rounded.DeleteForever
 import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.AddBox
 
 /**
  * 环境状态卡（页面首屏 hero）：发行版 + 版本为标题、运行方式为副标题，
@@ -162,6 +163,7 @@ internal fun LinuxEnvironmentConfiguration(
     onBackendSelected: (LinuxExecutionBackend) -> Unit,
     onRemoveEnvironment: (() -> Unit)? = null,
     onRunDoctor: (() -> Unit)? = null,
+    onCustomInstall: (() -> Unit)? = null,
 ) {
     val distributions = LinuxDistribution.entries
     val distributionSummaries = distributions.map {
@@ -230,6 +232,17 @@ internal fun LinuxEnvironmentConfiguration(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     },
+                )
+            }
+        }
+        if (onCustomInstall != null) {
+            item {
+                EtaClickableRow(
+                    title = stringResource(R.string.linux_custom_install_title),
+                    summary = stringResource(R.string.linux_custom_install_summary),
+                    onClick = onCustomInstall,
+                    leading = { Icon(Icons.Rounded.AddBox, null) },
+                    showChevron = true,
                 )
             }
         }
