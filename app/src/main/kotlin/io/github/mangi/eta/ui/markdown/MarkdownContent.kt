@@ -275,6 +275,11 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         ChatChartBlock(raw = block.text, modifier = Modifier.fillMaxWidth())
         return
     }
+    // ```mermaid 交给内置离线引擎渲染，点开可全屏缩放。
+    if (block.language?.trim()?.lowercase() in MermaidCodeLanguages) {
+        ChatMermaidBlock(code = block.text, modifier = Modifier.fillMaxWidth())
+        return
+    }
     val style = scope.style
     val codeBody: @Composable () -> Unit = {
         Row(
@@ -766,3 +771,6 @@ private val TableCellHorizontalPadding = 12.dp
 
 /** 走原生图表的代码块语言标记。 */
 private val ChartCodeLanguages = setOf("chart", "charts")
+
+/** 走内置 Mermaid 引擎的代码块语言标记。 */
+private val MermaidCodeLanguages = setOf("mermaid", "mmd")
