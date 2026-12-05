@@ -66,6 +66,7 @@ import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicReference
+import io.github.mangi.eta.agent.model.AgentAdbTool
 
 /** Blocking execution of one parent. A child group is a separate owner, not a controller binding. */
 internal class AgentRuntimeRunExecutor(

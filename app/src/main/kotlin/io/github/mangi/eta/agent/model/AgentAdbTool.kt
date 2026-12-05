@@ -8,6 +8,7 @@ import io.github.mangi.eta.agent.terminal.LinuxEnvironmentPaths
 import io.github.mangi.eta.core.AndroidAgentLogger
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
+import io.github.mangi.eta.agent.terminal.terminalEnvironment
 
 /**
  * adb 工具：把 adb 命令转交给 Linux 环境执行。

@@ -54,6 +54,6 @@ internal class LinuxCustomPackageInstaller(
 
     private companion object {
         private val PACKAGE_NAME = Regex("^[a-z0-9][a-z0-9+._-]{0,63}$")
-        private const val INSTALL_TIMEOUT_SECONDS = 240
+        private const val INSTALL_TIMEOUT_SECONDS = 240L
     }
 }
