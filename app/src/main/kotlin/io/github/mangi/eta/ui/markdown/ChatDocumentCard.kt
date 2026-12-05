@@ -90,13 +90,27 @@ internal fun ChatDocumentCard(raw: String, modifier: Modifier = Modifier) {
                 EtaTextButton(
                     text = "导出",
                     onClick = {
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "text/markdown"
-                            putExtra(Intent.EXTRA_SUBJECT, spec.title.ifBlank { "文档" })
-                            putExtra(Intent.EXTRA_TEXT, text)
-                        }
-                        runCatching {
-                            context.startActivity(Intent.createChooser(intent, null))
+                        // 先落盘：部分 ROM 的分享面板（如 MIUI 互传）会接管 ACTION_SEND
+                        // 后立刻自我关闭，用户看不到任何界面，所以文件保存是保底路径。
+                        val saved = runCatching {
+                            val dir = context.getExternalFilesDir(null) ?: context.filesDir
+                            val name = "eta-doc-" + System.currentTimeMillis() + ".md"
+                            java.io.File(dir, name).apply { writeText(text) }
+                        }.getOrNull()
+                        android.widget.Toast.makeText(
+                            context,
+                            saved?.let { "已保存：" + it.absolutePath } ?: "保存失败，请重试",
+                            android.widget.Toast.LENGTH_LONG,
+                        ).show()
+                        if (saved != null) {
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "text/plain"
+                                putExtra(Intent.EXTRA_SUBJECT, spec.title.ifBlank { "文档" })
+                                putExtra(Intent.EXTRA_TEXT, text)
+                            }
+                            runCatching {
+                                context.startActivity(Intent.createChooser(intent, "导出文档"))
+                            }
                         }
                     },
                 )
