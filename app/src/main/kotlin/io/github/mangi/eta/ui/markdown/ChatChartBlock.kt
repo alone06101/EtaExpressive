@@ -2,8 +2,6 @@ package io.github.mangi.eta.ui.markdown
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectDragGestures
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -28,7 +26,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -119,22 +116,7 @@ private fun LineChart(
         Canvas(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(180.dp)
-                .pointerInput(spec, count) {
-                    val widthPx = size.width.toFloat()
-                    detectTapGestures { offset ->
-                        moveCursor(cursorState, offset.x, widthPx, count)
-                    }
-                }
-                .pointerInput(spec, count) {
-                    val widthPx = size.width.toFloat()
-                    detectDragGestures(
-                        onDragEnd = { clearCursor(cursorState) },
-                        onDragCancel = { clearCursor(cursorState) },
-                    ) { change, _ ->
-                        moveCursor(cursorState, change.position.x, widthPx, count)
-                    }
-                },
+                .height(180.dp),
         ) {
             val left = 6f
             val right = size.width - 6f

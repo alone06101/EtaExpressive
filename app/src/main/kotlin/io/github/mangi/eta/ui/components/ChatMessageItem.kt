@@ -3007,10 +3007,7 @@ private fun ChatCodeBlock(
             } else {
                 style
             },
-            color = MaterialTheme.colorScheme.onSurface,
             modifier = codeModifier,
-            // AnnotatedString 版 Text 没有 onTextLayout 形参，平滑揭示只保留 modifier 层。
-            onTextLayout = null,
         )
     }
     val codeBlockBody: @Composable () -> Unit = {
