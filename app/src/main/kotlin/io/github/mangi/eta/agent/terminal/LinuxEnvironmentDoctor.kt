@@ -52,7 +52,21 @@ internal object LinuxEnvironmentDoctor {
                 ok = marker.isFile,
                 detail = if (marker.isFile) "存在" else "缺失（安装可能中断过）",
             )
-            val shell = listOf("bin/sh", "bin/ash").firstOrNull { File(File(rootfs, "rootfs"), it).isFile }
+            val rootfsTree = File(rootfs, "rootfs")
+            // 只试 bin/sh 会误报：merged-usr（bin -> usr/bin）或某些布局下 bin/sh 是二级符号链接，
+            // App 进程 stat 可能拿不到；这里把常见位置都试一遍，任一可读即视为健康。
+            val shellCandidates = listOf(
+                "bin/sh", "bin/ash", "bin/bash",
+                "usr/bin/sh", "usr/bin/dash", "usr/bin/ash", "usr/bin/bash",
+            )
+            val shell = shellCandidates.firstOrNull { File(rootfsTree, it).isFile }
+            AndroidAgentLogger.info(
+                "linux doctor shells: " +
+                    shellCandidates.joinToString(" ") { path ->
+                        val node = File(rootfsTree, path)
+                        path + "=" + (if (node.isFile) "file" else if (node.exists()) "exists" else "missing")
+                    },
+            )
             checks += LinuxEnvironmentCheck(
                 label = "最小 shell",
                 ok = shell != null,
