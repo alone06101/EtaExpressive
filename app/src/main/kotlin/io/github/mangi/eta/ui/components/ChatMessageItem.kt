@@ -3009,8 +3009,12 @@ private fun ChatCodeBlock(
             },
             color = MaterialTheme.colorScheme.onSurface,
             modifier = codeModifier,
-            onTextLayout = revealState?.let { state ->
-                { layoutResult -> state.onTextLayout(code, layoutResult) }
+            onTextLayout = if (revealState == null) {
+                null
+            } else {
+                { layoutResult: androidx.compose.ui.text.TextLayoutResult ->
+                    revealState.onTextLayout(code, layoutResult)
+                }
             },
         )
     }

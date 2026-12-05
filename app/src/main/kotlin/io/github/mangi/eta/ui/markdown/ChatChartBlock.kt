@@ -108,7 +108,8 @@ private fun LineChart(
     if (count == 0) return
     val maxValue = (spec.series.flatMap { it.values }.maxOrNull() ?: 1f).coerceAtLeast(0.0001f)
     val minValue = (spec.series.flatMap { it.values }.minOrNull() ?: 0f).coerceAtMost(0f)
-    var cursor by remember(spec) { mutableStateOf<Int?>(null) }
+    val cursorState = remember(spec) { mutableStateOf<Int?>(null) }
+    val cursor = cursorState.value
 
     Box(
         modifier = Modifier
@@ -120,18 +121,18 @@ private fun LineChart(
                 .fillMaxWidth()
                 .height(180.dp)
                 .pointerInput(spec, count) {
-                    val widthPx = this.size.width.toFloat()
+                    val widthPx = size.width.toFloat()
                     detectTapGestures { offset ->
-                        cursor = indexAt(offset.x, widthPx, count)
+                        cursorState.value = indexAt(offset.x, widthPx, count)
                     }
                 }
                 .pointerInput(spec, count) {
-                    val widthPx = this.size.width.toFloat()
+                    val widthPx = size.width.toFloat()
                     detectDragGestures(
-                        onDragEnd = { cursor = null },
-                        onDragCancel = { cursor = null },
+                        onDragEnd = { cursorState.value = null },
+                        onDragCancel = { cursorState.value = null },
                     ) { change, _ ->
-                        cursor = indexAt(change.position.x, widthPx, count)
+                        cursorState.value = indexAt(change.position.x, widthPx, count)
                     }
                 },
         ) {
