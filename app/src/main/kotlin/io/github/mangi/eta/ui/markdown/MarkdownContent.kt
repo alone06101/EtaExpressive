@@ -75,6 +75,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.graphics.luminance
 
 /** 代码块 / 提示块 / 表格容器的圆角：取官方 shapes 令牌。 */
 @Composable
@@ -317,12 +318,8 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         ) {
             val rawCode = block.text.text
             // 取色必须在 Composable 上下文完成，不能塞进 remember 的计算块里。
-            val codePalette = CodeHighlightPalette(
-                keyword = MaterialTheme.colorScheme.primary,
-                string = MaterialTheme.colorScheme.tertiary,
-                comment = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                number = MaterialTheme.colorScheme.secondary,
-                type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
+            val codePalette = codePaletteFor(
+                darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
             )
             val highlightedCode = remember(rawCode, block.language, codePalette) {
                 if (rawCode.length > CODE_HIGHLIGHT_MAX_CHARS) {

@@ -255,6 +255,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.IconButtonDefaults
+import io.github.mangi.eta.ui.markdown.codePaletteFor
+import androidx.compose.ui.graphics.luminance
 
 // ── M3 Expressive 外观适配 ────────────────────────────────────────────────
 //
@@ -2989,12 +2991,8 @@ private fun ChatCodeBlock(
         .let { base ->
             if (revealState != null) base.smoothTextReveal(revealState) else base
         }
-    val highlightPalette = CodeHighlightPalette(
-        keyword = MaterialTheme.colorScheme.primary,
-        string = MaterialTheme.colorScheme.tertiary,
-        comment = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-        number = MaterialTheme.colorScheme.secondary,
-        type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
+    val highlightPalette = codePaletteFor(
+        darkTheme = MaterialTheme.colorScheme.surface.luminance() < 0.5f,
     )
     val highlighted = remember(code, language, highlightPalette) {
         // 超长代码块跳过着色：正则跑几十万字符会明显卡住流式渲染。

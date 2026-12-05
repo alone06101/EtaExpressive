@@ -151,3 +151,27 @@ internal fun codeSyntaxHighlight(
     language: String?,
     palette: CodeHighlightPalette,
 ): AnnotatedString = CodeSyntaxHighlighter.highlight(code, language, palette)
+
+/**
+ * 高对比语法色板。
+ *
+ * 之前直接用主题的 primary/secondary：在浅绿这类动态色主题下与正文色几乎一致，
+ * 肉眼看起来跟没上色一样。这里改用固定的语法配色，深色底另配一套亮版。
+ */
+internal fun codePaletteFor(darkTheme: Boolean): CodeHighlightPalette = if (darkTheme) {
+    CodeHighlightPalette(
+        keyword = Color(0xFFFF7B72),
+        string = Color(0xFF7EE787),
+        comment = Color(0xFF8B949E),
+        number = Color(0xFF79C0FF),
+        type = Color(0xFFD2A8FF),
+    )
+} else {
+    CodeHighlightPalette(
+        keyword = Color(0xFFC7254E),
+        string = Color(0xFF22863A),
+        comment = Color(0xFF6A737D),
+        number = Color(0xFF005CC5),
+        type = Color(0xFF6F42C1),
+    )
+}
