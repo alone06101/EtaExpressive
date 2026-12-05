@@ -3691,4 +3691,15 @@
   <string name="linux_jdk_tools">JDK 21</string>
   <string name="linux_jdk_tools_summary">给 jadx / apktool 提供 Java 运行时</string>
   <string name="linux_jdk_tools_ready">Java 已就绪</string>
+  <string name="linux_adb_tools">adb 客户端</string>
+  <string name="linux_adb_tools_summary">把手机当调试主机，连同网段或 OTG 设备</string>
+  <string name="linux_adb_tools_ready">adb 已就绪</string>
+  <string name="adb_tcp_title">ADB 网络调试</string>
+  <string name="adb_tcp_summary">让电脑在同一局域网内 adb connect 本机（需要 Root）</string>
+  <string name="adb_tcp_enabled_at">已开启，端口 %1$d</string>
+  <string name="adb_tcp_disabled">已关闭</string>
+  <string name="adb_tcp_failed">操作失败：%1$s</string>
+  <string name="adb_tcp_hint">用完请关闭：开放的调试端口会把本机暴露在局域网里。</string>
+  <string name="adb_tcp_enable">开启</string>
+  <string name="adb_tcp_disable">关闭</string>
 </resources>

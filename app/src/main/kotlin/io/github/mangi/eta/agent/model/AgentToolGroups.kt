@@ -166,6 +166,7 @@ internal object AgentToolGroups {
             AgentSelfSettingsToolCatalog.SET_SETTINGS,
             "skills_inspect_github", "skills_install_from_github", "skills_install_local",
             "memory_write",
+            AgentAdbToolCatalog.NAME,
         ) + io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog.manageNames,
     )
 

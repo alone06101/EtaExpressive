@@ -92,6 +92,7 @@ import io.github.mangi.eta.ui.adaptive.EtaTextStyle
 import io.github.mangi.eta.ui.adaptive.EtaText
 import androidx.compose.material.icons.rounded.Build
 import androidx.compose.material.icons.rounded.Coffee
+import androidx.compose.material.icons.rounded.Usb
 
 private enum class InstallTarget {
     BASE,
@@ -104,6 +105,7 @@ private enum class InstallTarget {
     GO,
     RUST,
     JDK,
+    ADB,
 }
 
 private data class PackageProfileUi(
@@ -147,6 +149,14 @@ private val packageProfileUis = listOf(
         titleRes = R.string.linux_node_tools,
         summaryRes = R.string.linux_node_tools_summary,
         readyRes = R.string.linux_node_tools_ready,
+    ),
+    PackageProfileUi(
+        target = InstallTarget.ADB,
+        profile = LinuxPackageProfiles.ADB,
+        icon = Icons.Rounded.Usb,
+        titleRes = R.string.linux_adb_tools,
+        summaryRes = R.string.linux_adb_tools_summary,
+        readyRes = R.string.linux_adb_tools_ready,
     ),
     PackageProfileUi(
         target = InstallTarget.GO,
@@ -252,6 +262,10 @@ internal fun LinuxEnvironmentScreen(
     var customPackage by remember { mutableStateOf("") }
     var customInstalling by remember { mutableStateOf(false) }
     var customResult by remember { mutableStateOf<String?>(null) }
+    var showAdbTcp by remember { mutableStateOf(false) }
+    var adbTcpEnabled by remember { mutableStateOf(false) }
+    var adbTcpPort by remember { mutableStateOf(-1) }
+    var adbTcpMessage by remember { mutableStateOf<String?>(null) }
     var profileReady by remember(selectedDistribution, backend) {
         mutableStateOf(emptyMap<InstallTarget, Boolean>())
     }
@@ -339,6 +353,60 @@ internal fun LinuxEnvironmentScreen(
                 )
             },
         )
+    }
+    if (showAdbTcp) {
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.adb_tcp_title),
+            summary = if (adbTcpEnabled) {
+                stringResource(R.string.adb_tcp_enabled_at, adbTcpPort)
+            } else {
+                stringResource(R.string.adb_tcp_summary)
+            },
+            onDismissRequest = { showAdbTcp = false },
+            actions = {
+                EtaTextButton(
+                    text = stringResource(R.string.action_cancel),
+                    onClick = { showAdbTcp = false },
+                )
+                EtaTextButton(
+                    text = stringResource(
+                        if (adbTcpEnabled) R.string.adb_tcp_disable else R.string.adb_tcp_enable,
+                    ),
+                    onClick = {
+                        val outcome = if (adbTcpEnabled) {
+                            io.github.mangi.eta.agent.device.AdbTcpController.disable()
+                        } else {
+                            io.github.mangi.eta.agent.device.AdbTcpController.enable()
+                        }
+                        outcome.fold(
+                            onSuccess = { status ->
+                                adbTcpEnabled = status.enabled
+                                adbTcpPort = status.port
+                                adbTcpMessage = context.getString(
+                                    if (status.enabled) R.string.adb_tcp_enabled_at else R.string.adb_tcp_disabled,
+                                    status.port,
+                                )
+                            },
+                            onFailure = { error ->
+                                adbTcpMessage = context.getString(
+                                    R.string.adb_tcp_failed,
+                                    error.message.orEmpty(),
+                                )
+                            },
+                        )
+                    },
+                )
+            },
+        ) {
+            Column {
+                EtaText(
+                    text = adbTcpMessage ?: stringResource(R.string.adb_tcp_hint),
+                    style = EtaTextStyle.Body,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
     if (showCustomInstall) {
         EtaDialog(
@@ -629,6 +697,15 @@ internal fun LinuxEnvironmentScreen(
                             resultMessage = null
                             coroutineScope.launch { LinuxEnvironmentSettingsRepository.select(distribution) }
                         }
+                    }
+                },
+                onAdbTcp = {
+                    if (busyTarget == null && !kimiWebLaunching) {
+                        val status = io.github.mangi.eta.agent.device.AdbTcpController.status()
+                        adbTcpEnabled = status.enabled
+                        adbTcpPort = status.port
+                        adbTcpMessage = null
+                        showAdbTcp = true
                     }
                 },
                 onCustomInstall = {

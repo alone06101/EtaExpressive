@@ -10,6 +10,8 @@ internal object AlpineEnvironmentPaths {
     const val APK_ANALYSIS_MARKER = ".eta-apk-analysis-ready"
     const val PYTHON_TOOLS_MARKER = ".eta-python-tools-ready"
     const val NODE_TOOLS_MARKER = ".eta-node-tools-ready"
+    const val ADB_TOOLS_MARKER = ".eta-adb-tools-ready"
+    const val ADB_TOOLS_REVISION = 1
     const val GO_TOOLS_MARKER = ".eta-go-tools-ready"
     const val GO_TOOLS_REVISION = 1
     const val RUST_TOOLS_MARKER = ".eta-rust-tools-ready"

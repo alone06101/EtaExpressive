@@ -3691,4 +3691,15 @@
   <string name="linux_jdk_tools">JDK 21</string>
   <string name="linux_jdk_tools_summary">給 jadx / apktool 提供 Java 執行環境</string>
   <string name="linux_jdk_tools_ready">Java 已就緒</string>
+  <string name="linux_adb_tools">adb 用戶端</string>
+  <string name="linux_adb_tools_summary">把手機當调试主機，連同網段或 OTG 裝置</string>
+  <string name="linux_adb_tools_ready">adb 已就緒</string>
+  <string name="adb_tcp_title">ADB 網路偵錯</string>
+  <string name="adb_tcp_summary">讓電腦在同一區域網內 adb connect 本機（需要 Root）</string>
+  <string name="adb_tcp_enabled_at">已開啟，連接埠 %1$d</string>
+  <string name="adb_tcp_disabled">已關閉</string>
+  <string name="adb_tcp_failed">操作失敗：%1$s</string>
+  <string name="adb_tcp_hint">用完請關閉：開放的偵錯連接埠會把本機暴露在區域網裡。</string>
+  <string name="adb_tcp_enable">開啟</string>
+  <string name="adb_tcp_disable">關閉</string>
 </resources>

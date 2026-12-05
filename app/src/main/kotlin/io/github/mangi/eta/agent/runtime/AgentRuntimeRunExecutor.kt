@@ -365,6 +365,12 @@ internal class AgentRuntimeRunExecutor(
                     controller = runController,
                     conversationId = request.effectiveModelSessionId,
                 )::generate,
+                adbExecutor = AgentAdbTool(
+                    context = appContext,
+                    distribution = io.github.mangi.eta.data.repository.LinuxEnvironmentSettingsRepository
+                        .current(appContext),
+                    controller = runController,
+                )::execute,
                 translateExecutor = AgentTranslateTool(
                     context = appContext,
                     main = request.config,

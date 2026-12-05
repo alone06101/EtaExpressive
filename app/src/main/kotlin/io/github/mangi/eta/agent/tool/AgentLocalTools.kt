@@ -185,6 +185,8 @@ internal class AgentLocalTools(
     private val translateExecutor: ((String, String, String?) -> String)? = null,
     /** 模型主动出图：由 AgentRuntimeRunExecutor 注入，携带本次 run 的模型配置。 */
     private val imageGenExecutor: ((String, String?) -> AgentModelClient.ToolResult)? = null,
+    /** adb 工具执行器；未注入时返回明确的未启用提示。 */
+    private val adbExecutor: ((org.json.JSONObject) -> AgentModelClient.ToolResult)? = null,
     /**
      * 动态延迟组（MCP server）：tools_use_group / tools_search 与静态组同一套闸门。
      * 成员由各 run 的 MCP 快照决定，run 内冻结。
@@ -1140,6 +1142,7 @@ internal class AgentLocalTools(
                         ?: textResult(errorResult("UNKNOWN_TOOL", "未知设备工具"))
                 "read_image" -> fileVisionTool(toolCall.name) { imageTools.readImage(args) }
                 "generate_image" -> imageGenTool(args)
+                io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME -> adbTool(args)
                 "terminal" -> textResult(terminalTool(toolCall.name) { terminal(args) })
                 "run_command" -> textResult(terminalTool(toolCall.name) { runCommand(args) })
                 "read_file" -> textResult(terminalTool(toolCall.name) { readFile(args) })
@@ -1372,6 +1375,12 @@ internal class AgentLocalTools(
             content = errorResult("MEMORY_DISABLED", "当前助手未启用记忆"),
             sensitive = true,
         )
+    }
+
+    private fun adbTool(args: JSONObject): AgentModelClient.ToolResult {
+        val executor = adbExecutor
+            ?: return textResult(errorResult("UNSUPPORTED", "当前 run 未启用 adb 工具"))
+        return executor(args)
     }
 
     private fun imageGenTool(args: JSONObject): AgentModelClient.ToolResult {

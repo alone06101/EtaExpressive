@@ -118,6 +118,17 @@ internal object LinuxPackageProfiles {
             LinuxDistribution.DEBIAN to LinuxPackageSpec(setupScript = KIMI_INSTALL_SCRIPT),
         ),
     )
+    /** adb client：把手机当调试主机用（连同网段设备 / OTG 设备）。 */
+    val ADB = LinuxPackageProfile(
+        id = "adb",
+        markerName = AlpineEnvironmentPaths.ADB_TOOLS_MARKER,
+        revision = AlpineEnvironmentPaths.ADB_TOOLS_REVISION,
+        specs = mapOf(
+            LinuxDistribution.ALPINE to LinuxPackageSpec(packages = listOf("android-tools")),
+            LinuxDistribution.DEBIAN to LinuxPackageSpec(packages = listOf("adb")),
+        ),
+    )
+
     /** Go 工具链：Alpine 走 go，Debian 走 golang-go。 */
     val GO = LinuxPackageProfile(
         id = "go",
@@ -151,7 +162,7 @@ internal object LinuxPackageProfiles {
         ),
     )
 
-    val ALL = listOf(PYTHON, NODE, SSH, KIMI, GO, RUST, JDK)
+    val ALL = listOf(PYTHON, NODE, SSH, KIMI, GO, RUST, JDK, ADB)
 }
 
 internal fun linuxPackageProfileReady(rootfs: File, profile: LinuxPackageProfile): Boolean =

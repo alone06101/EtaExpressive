@@ -138,6 +138,7 @@ internal object AgentToolCatalog {
         if (basicTools) AgentSpeechToolCatalog.appendTo(emitted)
         if (basicTools) AgentTranslateToolCatalog.appendTo(emitted)
         if (basicTools) AgentImageGenToolCatalog.appendTo(emitted)
+        if (extensionsTools) AgentAdbToolCatalog.appendTo(emitted)
         if (screenTools) {
             AgentGestureToolCatalog.appendTo(emitted)
             AgentTextSystemToolCatalog.appendTo(emitted)

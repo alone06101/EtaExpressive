@@ -3725,4 +3725,15 @@
   <string name="linux_jdk_tools">JDK 21</string>
   <string name="linux_jdk_tools_summary">Java runtime for jadx / apktool</string>
   <string name="linux_jdk_tools_ready">Java is ready</string>
+  <string name="linux_adb_tools">adb client</string>
+  <string name="linux_adb_tools_summary">Use this phone as a debugging host</string>
+  <string name="linux_adb_tools_ready">adb is ready</string>
+  <string name="adb_tcp_title">ADB over Wi-Fi</string>
+  <string name="adb_tcp_summary">Expose this phone to adb connect on the local network (needs root)</string>
+  <string name="adb_tcp_enabled_at">Enabled on port %1$d</string>
+  <string name="adb_tcp_disabled">Disabled</string>
+  <string name="adb_tcp_failed">Failed: %1$s</string>
+  <string name="adb_tcp_hint">Turn it off when you are done: an open port exposes debugging to the LAN.</string>
+  <string name="adb_tcp_enable">Enable</string>
+  <string name="adb_tcp_disable">Disable</string>
 </resources>
