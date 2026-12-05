@@ -315,7 +315,25 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
                 .horizontalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 12.dp, bottom = 12.dp),
         ) {
-            MarkdownText(block, style.code, scope, softWrap = false)
+            val rawCode = block.text.text
+            val highlightedCode = remember(rawCode, block.language) {
+                if (rawCode.length > CODE_HIGHLIGHT_MAX_CHARS) {
+                    androidx.compose.ui.text.AnnotatedString(rawCode)
+                } else {
+                    codeSyntaxHighlight(
+                        code = rawCode,
+                        language = block.language,
+                        palette = CodeHighlightPalette(
+                            keyword = MaterialTheme.colorScheme.primary,
+                            string = MaterialTheme.colorScheme.tertiary,
+                            comment = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                            number = MaterialTheme.colorScheme.secondary,
+                            type = MaterialTheme.colorScheme.secondary.copy(alpha = 0.86f),
+                        ),
+                    )
+                }
+            }
+            Text(text = highlightedCode, style = style.code, softWrap = false)
         }
     }
     // 代码块与下方预览必须显式放进同一个 Column：父级是按块叠放的 Box，
@@ -790,3 +808,6 @@ private val FormCodeLanguages = setOf("form", "formjson")
 
 /** 可编辑文档卡的代码块语言标记。 */
 private val DocumentCodeLanguages = setOf("document", "doc")
+
+/** 超长代码块跳过着色，避免正则拖慢流式渲染。 */
+private const val CODE_HIGHLIGHT_MAX_CHARS = 20_000
