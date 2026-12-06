@@ -53,10 +53,19 @@ internal class AgentImageGenTool(
                 val errorMessage = error.message.orEmpty()
                 val rateLimited = errorMessage.contains("HTTP429") || errorMessage.contains("HTTP 429")
                 if (!rateLimited || attempt == MAX_RATE_LIMIT_RETRIES) {
+                    if (rateLimited) {
+                        return failure(
+                            "image_rate_limited",
+                            "上游生图接口限流（HTTP 429）：本次请求已被拒收，未生成也未计费。" +
+                                "已按 2、4、8 秒重试 3 次仍未放行——等 10 到 30 秒再试，" +
+                                "或把一次生成的张数降到 1 张。",
+                        )
+                    }
                     return failure("image_generation_failed", errorMessage.take(200).ifBlank { "生图失败" })
                 }
                 controller.throwIfCancelled()
-                val waitMs = 1_200L * (attempt + 1)
+                // 限流窗口通常按分钟计，只等一两秒容易连撞；这里按 2 / 4 / 8 秒递增。
+                val waitMs = 2_000L * (1L shl attempt)
                 AndroidAgentLogger.info(
                     "generate_image: HTTP429 限流，等待 " + waitMs + "ms 后重试 attempt=" + (attempt + 1),
                 )
@@ -96,7 +105,7 @@ internal class AgentImageGenTool(
     }
 
     /** 429 限流的最大重试次数（不含首次请求）。 */
-    private val MAX_RATE_LIMIT_RETRIES = 2
+    private val MAX_RATE_LIMIT_RETRIES = 3
 
     private fun failure(code: String, message: String): AgentModelClient.ToolResult =
         AgentModelClient.ToolResult(
