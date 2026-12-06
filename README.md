@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.156**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.157**。
 
+- 本版（etaexp.157）：修掉 156 的描述字符串拼接错误（导致 compileDebugKotlin 失败、被单测闸拦下未发版）。
 - 本版（etaexp.156）：生图改为进程级串行执行（同批多个 generate_image 自动排队，不再并发撞 429），工具描述明确「一次只画 1 张，多张请分次调用」。
 - 本版（etaexp.155）：生图限流重试加强——429 改为 2/4/8 秒三档退避（共约 14 秒），耗尽后给专用提示（「已拒收、未计费，等 10 到 30 秒或降到 1 张」），不再混在通用失败里。
 - 本版（etaexp.154）：生图 429 限流重试改到工具层（1.2s/2.4s 两档），生图客户端保持「零重试」契约不变，参数测试语义不受影响；auto-release 发版前强制跑单测；新增 coexist 共存包构建入口。

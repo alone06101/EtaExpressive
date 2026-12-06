@@ -39,7 +39,7 @@ internal class AgentImageGenTool(
                     "（如 gemini-*-image、qwen-image、seedream、Kolors、gpt-image、flux）。",
             )
         AndroidAgentLogger.info("generate_image: model=${imageConfig.model} base=${imageConfig.baseUrl}")
-        // 429 = 服务端拒收、未生成：在工具层退避重试（1.2s / 2.4s 两档）。
+        // 429 = 服务端拒收、未生成：在工具层退避重试（2s / 4s / 8s 三档）。
         // 放在这里而不是 client：client 的「零重试」是防重复计费的契约，且被参数测试钉死。
         val client = AgentImageGenerationClient(runController = controller)
         var attempt = 0
