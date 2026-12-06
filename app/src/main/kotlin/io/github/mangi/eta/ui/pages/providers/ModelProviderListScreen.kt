@@ -199,6 +199,12 @@ internal fun ModelProviderListScreen(
                         },
                     )
                 },
+                onInstallGeminiPreset = {
+                    TouchHaptics.click(view)
+                    scope.launch {
+                        runCatching { io.github.mangi.eta.data.repository.GeminiProviderPreset.install() }
+                    }
+                },
                 onOpenCapabilityAssist = {
                     TouchHaptics.click(view)
                     showCapabilityAssist = true
@@ -326,6 +332,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
     onOpen: (String) -> Unit,
     onEnterSelection: (String) -> Unit,
     onAddProvider: (NewProviderType) -> Unit,
+    /** 一键添加 Google Gemini（对话 + 生图两条 provider）。 */
+    onInstallGeminiPreset: (() -> Unit)? = null,
     onOpenCapabilityAssist: () -> Unit = {},
 ) {
     if (filteredProviders.isNotEmpty()) {
@@ -373,6 +381,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
                     leading = { ProviderBrandIcon(ProviderSourceTypes.DOUBAO_SPEECH) },
                     onClick = { onAddProvider(NewProviderType.DoubaoSpeech) },
                 )
+            }
+            if (onInstallGeminiPreset != null) {
+                item {
+                    ProviderClickableRow(
+                        title = "Google Gemini（一键预设）",
+                        summary = "自动创建对话与生图两条：只需再填 API Key（AI Studio）",
+                        leading = { ProviderBrandIcon(ProviderSourceTypes.CUSTOM) },
+                        onClick = { onInstallGeminiPreset.invoke() },
+                    )
+                }
             }
         }
     }

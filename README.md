@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.162**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.163**。
 
+- 本版（etaexp.163）：模型提供商新增「Google Gemini（一键预设）」——一次创建对话（OpenAI 兼容端点）与生图（原生端点，gemini-2.5-flash-image）两条，只需再填 AI Studio 的 API Key。
 - 本版（etaexp.162）：生图失败提示带上具体模型（服务商 / 模型名），不再只写「请检查模型配置」。
 - 本版（etaexp.161）：生成类工具的图片不再回喂模型（模型已从工具结果知道成功），修掉上游 HTTP 400 Unsupported image_url format 导致整轮失败；聊天里的缩略图仍由工具卡片渲染。
 - 本版（etaexp.160）：比例尺寸（9:16 等）也落成像素，修掉上游 Invalid image_size（HTTP 400）；工具卡预览落库不再被「只收 data URL」的过滤器清空，重开会话也能看到生成的图。
