@@ -36,11 +36,25 @@ internal object AgentToolMediaPreviews {
 
     fun encode(images: List<AgentModelClient.ModelImage>): String {
         if (images.isEmpty()) return EMPTY
-        val context = AgentAppContext.resolve() ?: return EMPTY
+        // 这里跑在 runtime 进程，AgentAppContext 经常为空；旧实现直接 return EMPTY，
+        // 于是工具卡片只有「已读取图片 N 张」却没有图 —— 正是「画好了看不到」的根因。
+        // 拿不到上下文时退化为下发原始引用（本地绝对路径），UI 侧 ChatImageBytes
+        // 支持以 / 开头的路径直接读文件，图片就能显示。
+        val context = AgentAppContext.resolve()
         val previews = images.take(MAX_PREVIEWS).mapNotNull { image ->
-            runCatching { AgentImageCodec.previewFromReference(context, image) }.getOrNull()?.reference
+            val shrunk = context?.let { ctx ->
+                runCatching { AgentImageCodec.previewFromReference(ctx, image) }.getOrNull()?.reference
+            }
+            (shrunk ?: image.reference).trim().takeIf { it.isNotEmpty() }
         }
-        return encodePreviews(previews)
+        if (previews.isEmpty()) return EMPTY
+        // 全是 data URL 时走原有的字符上限；含本地路径时直接下发，避免被 encodePreviews 过滤成空。
+        if (previews.all { it.startsWith("data:image/", ignoreCase = true) }) {
+            return encodePreviews(previews)
+        }
+        val array = JSONArray()
+        previews.forEach { array.put(it) }
+        return array.toString()
     }
 
     /** UI 侧回写会话记录时只处理已经是预览 data URL 的字符串。 */

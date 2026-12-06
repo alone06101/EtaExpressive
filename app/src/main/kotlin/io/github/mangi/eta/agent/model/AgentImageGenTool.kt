@@ -49,7 +49,7 @@ internal class AgentImageGenTool(
                 generated = client.generate(
                     config = imageConfig,
                     prompt = trimmed,
-                    options = AgentImageGenerationOptions(size = size?.takeIf { it.isNotBlank() }),
+                    options = AgentImageGenerationOptions(size = normalizeImageSize(size)),
                 )
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -113,6 +113,31 @@ internal class AgentImageGenTool(
 
     /** 429 限流的最大重试次数（不含首次请求）。 */
     private val MAX_RATE_LIMIT_RETRIES = 3
+
+    /**
+     * 尺寸白名单：上游只接受少数几档，模型常写 1080x2400 这类被拒的值。
+     * 按「已知支持集合 + 就近按方向取档」纠正，省掉一次失败往返。
+     */
+    private fun normalizeImageSize(raw: String?): String? {
+        val value = raw?.trim()?.lowercase()?.replace(" ", "").orEmpty()
+        if (value.isEmpty()) return null
+        // 比例形式（9:16）原样交给上游，由它按比例出图。
+        if (value.contains(":")) return value
+        val parts = value.split("x", "*", "×")
+        if (parts.size != 2) return value
+        val width = parts[0].toIntOrNull() ?: return value
+        val height = parts[1].toIntOrNull() ?: return value
+        val supported = setOf(
+            1024 to 1024, 1536 to 1024, 1024 to 1536,
+            1792 to 1024, 1024 to 1792, 720 to 1440, 720 to 1280, 1280 to 720,
+        )
+        if ((width to height) in supported) return value
+        return when {
+            width == height -> "1024x1024"
+            height in (width + 1)..Int.MAX_VALUE -> "720x1440"
+            else -> "1536x1024"
+        }
+    }
 
     private fun failure(code: String, message: String): AgentModelClient.ToolResult =
         AgentModelClient.ToolResult(

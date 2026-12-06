@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.157**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.158**.
 
+- etaexp.158: fixes generated images never showing — the tool preview was emptied whenever the runtime process had no app context; it now falls back to local paths the UI can read. Also normalizes unsupported image sizes and logs zero-event SSE streams distinctly.
 - etaexp.157: fixes the 156 catalog description string concatenation that broke compilation.
 - etaexp.156: image generation now runs serialized process-wide (parallel calls queue instead of hitting 429), and the tool description asks for one image per call.
 - etaexp.155: stronger 429 handling for image generation — backoff of 2/4/8s (about 14s total) and a dedicated rate-limit message (rejected, not billed; wait 10-30s or request a single image).
