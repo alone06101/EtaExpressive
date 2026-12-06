@@ -1,0 +1,39 @@
+name: Coexist Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: coexist-build
+  cancel-in-progress: false
+
+jobs:
+  build-coexist:
+    name: 构建 coexist 共存包
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      - name: 静态预检
+        run: python3 tools/preflight.py
+
+      - name: 构建 coexist 变体
+        run: ./gradlew --no-daemon --stacktrace :app:assembleCoexist
+
+      - name: 上传 coexist APK
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: eta-coexist-release
+          path: app/build/outputs/apk/coexist/*.apk
+          if-no-files-found: error

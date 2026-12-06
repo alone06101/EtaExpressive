@@ -83,7 +83,7 @@ internal class AgentImageGenerationClient(
             require(size.first > 0 && size.second > 0 && bounds(mask.bytes) == size) { "遮罩尺寸必须与参考图一致；不会缩放" }
         }
         val request = buildRequest(config, plan, images, mask) // validate the full plan before any billable call
-        if (parallelism == null) return executePlan(plan, request, prepared.summary, runController)
+        if (parallelism == null) return executePlanWithRateLimitRetry(plan, request, prepared.summary, runController)
         val batchController = AgentRunController()
         val cancellation = runController?.register { batchController.cancel() }
         try {
@@ -93,7 +93,12 @@ internal class AgentImageGenerationClient(
                 // Re-plan each native request so an unspecified random seed is not reused
                 // across the whole batch. Explicit configured seeds remain unchanged.
                 val itemPlan = ImageEndpointPlan.create(single, images.size, mask != null)
-                executePlan(itemPlan, buildRequest(config, itemPlan, images, mask), single.summary, batchController)
+                executePlanWithRateLimitRetry(
+                    itemPlan,
+                    buildRequest(config, itemPlan, images, mask),
+                    single.summary,
+                    batchController,
+                )
             }
             val completed = results.mapNotNull { it.getOrNull() }
             check(completed.isNotEmpty()) {
@@ -101,7 +106,7 @@ internal class AgentImageGenerationClient(
             }
             val allImages = completed.flatMap { it.images }
             val report = buildString {
-                append("本地分批生成：总张数 $batchCount，并发 ${minOf(batchCount,parallelism)}；每次发送 n=1，失败不重试。\n")
+                append("本地分批生成：总张数 $batchCount，并发 ${minOf(batchCount,parallelism)}；每次发送 n=1；仅 HTTP 429 限流最多重试 2 次，其余失败不重试。\n")
                 if (results.any { it.isFailure }) append("IMAGE_BATCH_PARTIAL：${results.count { it.isFailure }} 个请求失败，保留已返回图片。\n")
                 if (allImages.size != batchCount) append("IMAGE_COUNT_MISMATCH：请求 $batchCount 张，实际 ${allImages.size} 张。\n")
                 results.forEachIndexed { index, result ->
@@ -117,6 +122,9 @@ internal class AgentImageGenerationClient(
         }
     }
 
+
+    /** 429 限流的最大重试次数（不含首次请求）。 */
+    private val MAX_RATE_LIMIT_RETRIES = 2
 
     private fun imageOutputLine(plan: ImageEndpointPlan.Plan, width: Int, height: Int): String {
         val report = plan.options.dimensionReport(width, height, plan.expectedSize)
@@ -139,6 +147,42 @@ internal class AgentImageGenerationClient(
         return "${width / divisor}:${height / divisor}"
     }
 
+    /**
+     * 429 = 服务端拒收、未生成，安全可重试；其它失败（超时、5xx）可能已计费，仍不重试。
+     * 退避 1.2s 与 2.4s 两档，尊重调用方取消。
+     */
+    private fun executePlanWithRateLimitRetry(
+        plan: ImageEndpointPlan.Plan,
+        request: Request,
+        parameterSummary: String,
+        controller: AgentRunController?,
+    ): Result {
+        var attempt = 0
+        while (true) {
+            try {
+                return executePlan(plan, request, parameterSummary, controller)
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                val message = error.message.orEmpty()
+                val rateLimited = message.contains("HTTP429") || message.contains("HTTP 429")
+                if (!rateLimited || attempt == MAX_RATE_LIMIT_RETRIES) throw error
+                controller?.throwIfCancelled()
+                val waitMs = 1_200L * (attempt + 1)
+                io.github.mangi.eta.core.AndroidAgentLogger.info(
+                    "generate_image: HTTP429 限流，等待 " + waitMs + "ms 后重试 attempt=" + (attempt + 1),
+                )
+                try {
+                    Thread.sleep(waitMs)
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    throw error
+                }
+                attempt += 1
+            }
+        }
+    }
+
     private fun executePlan(
         plan: ImageEndpointPlan.Plan,
         request: Request,
@@ -154,7 +198,7 @@ internal class AgentImageGenerationClient(
                 val requested = plan.options.toJson().toString()
                 "生图请求失败（HTTP ${response.code}，协议 ${plan.kind.name.lowercase()}）\n" +
                     AgentImageGenerationParser.errorMessage(bytes.toString(Charsets.UTF_8), response.code) +
-                    "\n本次输出参数：$requested\n未自动重试。服务端未明确原因时，不能断言是尺寸、模型限制或内容审核"
+                    "\n本次输出参数：$requested\n未自动重试（HTTP 429 限流会由上层重试 2 次）。服务端未明确原因时，不能断言是尺寸、模型限制或内容审核"
             }
             if (plan.kind == ImageEndpointPlan.Kind.NOVELAI)
                 NovelAiImageProtocol.parse(bytes) { controller?.throwIfCancelled() }

@@ -113,6 +113,13 @@ jobs:
       - name: 静态预检
         run: python3 tools/preflight.py
 
+      # 发版前必须过单测：auto-release 曾只做预检+打包，红码能一路发出去。
+      - name: 运行单元测试
+        timeout-minutes: 30
+        run: |
+          set -o pipefail
+          python3 -u .github/scripts/run_unit_tests.py 2>&1 | tee unit-tests.log
+
       - name: 构建 Release APK
         timeout-minutes: 30
         env:

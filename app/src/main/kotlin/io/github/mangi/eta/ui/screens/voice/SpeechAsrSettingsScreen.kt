@@ -25,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.voice.audio.validateSpeechSettings
+import io.github.mangi.eta.agent.voice.SpeechInputSession
 import io.github.mangi.eta.data.model.AsrProvider
 import io.github.mangi.eta.data.model.SpeechCredentialField
 import io.github.mangi.eta.data.model.SpeechCredentials
@@ -57,6 +58,8 @@ internal fun SpeechAsrSettingsScreen(
     // 读取失败必须降级成默认值而不是留 null：null 会让页面永久停在「正在读取」，
     // 表现为整页锁死（真机上就是这么被看到的：三次进出该页，datastore 里始终没有 speech 键）。
     var loadError by remember { mutableStateOf<String?>(null) }
+    // 「当前生效引擎」：豆包优先，其次本页渠道，最后离线语音包。
+    var doubaoConfigured by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
         val loadedSettings = runCatching { SpeechSettingsRepository.settings() }
             .getOrElse { error ->
@@ -70,6 +73,12 @@ internal fun SpeechAsrSettingsScreen(
             }
         settings = loadedSettings
         credentials = loadedCredentials
+        doubaoConfigured = runCatching {
+            SpeechInputSession.ready(
+                io.github.mangi.eta.agent.voice.VoiceEntryMode.UNIVERSAL,
+                SpeechInputSession.configFor(io.github.mangi.eta.agent.voice.VoiceEntryMode.UNIVERSAL),
+            )
+        }.getOrDefault(false)
     }
 
     // 任何一处改动都立刻落盘（250ms 防抖）：开关\/渠道\/字段不是「草稿」，
@@ -121,6 +130,25 @@ internal fun SpeechAsrSettingsScreen(
                 )
             }
         } else {
+            item(key = "effective-engine") {
+                SectionCard("当前生效引擎") {
+                    Text(
+                        text = if (doubaoConfigured) {
+                            "豆包（设置 → 语音）。本页配置只在豆包未就绪时接管。"
+                        } else {
+                            "本页所选：" + current.asr.name + "。豆包未配置，所以听写走这里。"
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "优先级：豆包 → 本页渠道 → 离线语音包。想用本页渠道时，把豆包的 Key 清空即可（设置 → 语音）。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             item(key = "scope-note") {
                 SectionCard("与原有语音的关系") {
                     Text(
