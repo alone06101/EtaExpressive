@@ -1,0 +1,59 @@
+name: Plugin Runtime Compile Check
+
+# 插件底座（QuickJS / etaplugin）的 CI 编译校验。
+# 本地不需要 Android SDK：推送该分支或对 main 发 PR 时，由 GitHub 跑两个变体的编译。
+on:
+  push:
+    branches:
+      - "feat/quickjs-plugin-runtime"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: plugin-compile-check
+  cancel-in-progress: true
+
+jobs:
+  compile:
+    name: 编译校验 Debug + Coexist
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+
+      - name: 配置构建环境
+        uses: ./.github/actions/setup-build
+
+      # 预检是快筛（注解被拆开 / 缺 import / 版本联动），
+      # 单独一档且不阻断，避免它盖住真正的编译结论。
+      - name: 静态预检
+        continue-on-error: true
+        run: python3 tools/preflight.py
+
+      - name: 编译 Debug 与 Coexist 变体
+        run: ./gradlew --no-daemon --no-configuration-cache :app:compileDebugKotlin :app:compileCoexistKotlin
+
+      # 插件相关单测：有则跑，没有就跳过（不改红整条流水线）。
+      - name: 插件单测（可缺省）
+        continue-on-error: true
+        run: ./gradlew --no-daemon --no-configuration-cache :app:testDebugUnitTest --tests "io.github.mangi.eta.agent.plugin.*"
+
+      - name: 上传编译与测试报告
+        if: always()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
+        with:
+          name: plugin-compile-reports
+          path: |
+            app/build/reports/
+            app/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 7
