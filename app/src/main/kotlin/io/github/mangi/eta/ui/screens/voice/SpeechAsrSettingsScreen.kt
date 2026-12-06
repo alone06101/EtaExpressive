@@ -30,6 +30,7 @@ import io.github.mangi.eta.data.model.SpeechCredentialField
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
 import kotlinx.coroutines.launch
 
@@ -81,7 +82,7 @@ internal fun SpeechAsrSettingsScreen(
                     text = "正在读取语音配置…",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(20.dp),
+                    modifier = Modifier.padding(EtaDimens.SpaceLg),
                 )
             }
         } else {
@@ -128,7 +129,7 @@ internal fun SpeechAsrSettingsScreen(
                 SectionCard("渠道参数与凭据：" + current.asr.name) {
                     when (current.asr) {
                         AsrProvider.QWEN_REALTIME, AsrProvider.QWEN_FLASH, AsrProvider.QWEN_FILE -> Column(
-                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
                         ) {
                             Field("千问 API Key", secrets.qwenAsr) { v ->
                                 updateCredentials { it.withValue(SpeechCredentialField.QWEN_ASR, v) }
@@ -138,7 +139,7 @@ internal fun SpeechAsrSettingsScreen(
                             }
                         }
 
-                        AsrProvider.DOUBAO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AsrProvider.DOUBAO -> Column(verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                             Field("豆包 Access Key", secrets.doubaoAsr) { v ->
                                 updateCredentials { it.withValue(SpeechCredentialField.DOUBAO_ASR, v) }
                             }
@@ -150,7 +151,7 @@ internal fun SpeechAsrSettingsScreen(
                             }
                         }
 
-                        AsrProvider.MIMO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AsrProvider.MIMO -> Column(verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                             Field("MiMo API Key", secrets.mimoAsr) { v ->
                                 updateCredentials { it.withValue(SpeechCredentialField.MIMO_ASR, v) }
                             }
@@ -159,7 +160,7 @@ internal fun SpeechAsrSettingsScreen(
                             }
                         }
 
-                        AsrProvider.DEEPSEEK -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AsrProvider.DEEPSEEK -> Column(verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                             Field("DeepSeek API Key", secrets.deepseekAsr) { v ->
                                 updateCredentials { it.withValue(SpeechCredentialField.DEEPSEEK_ASR, v) }
                             }
@@ -173,7 +174,7 @@ internal fun SpeechAsrSettingsScreen(
 
             item(key = "oss") {
                 SectionCard("OSS 中转（长音频 / 文件识别需要）") {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                         Field("Region", current.oss.region) { v ->
                             updateSettings { it.copy(oss = it.oss.copy(region = v)) }
                         }
@@ -218,7 +219,7 @@ internal fun SpeechAsrSettingsScreen(
             }
 
             item(key = "save") {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                Column(modifier = Modifier.padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm)) {
                     Button(
                         onClick = {
                             val snapshot = settings
@@ -249,7 +250,7 @@ internal fun SpeechAsrSettingsScreen(
                             text = text,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(top = 8.dp),
+                            modifier = Modifier.padding(top = EtaDimens.SpaceSm),
                         )
                     }
                 }
@@ -263,8 +264,8 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 6.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
+            .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
+        verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
     ) {
         Text(
             text = title,
