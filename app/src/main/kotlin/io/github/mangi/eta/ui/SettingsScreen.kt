@@ -258,6 +258,27 @@ internal fun SettingsScreen(
         )
     }
     var selfReviewModel by remember { mutableStateOf(Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL)) }
+    var selfReviewStrictness by remember {
+        mutableStateOf(
+            Prefs.getString(
+                Prefs.Keys.AGENT_SELF_REVIEW_STRICTNESS,
+                Prefs.Keys.SELF_REVIEW_STRICTNESS_BALANCED,
+            ),
+        )
+    }
+    var selfReviewLongLength by remember {
+        mutableStateOf(
+            Prefs.getInt(
+                Prefs.Keys.AGENT_SELF_REVIEW_LONG_LENGTH,
+                Prefs.Keys.SELF_REVIEW_LONG_THRESHOLD,
+            ),
+        )
+    }
+    var selfReviewCritiqueOnly by remember {
+        mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_CRITIQUE_ONLY))
+    }
+    var selfReviewStrictnessDialog by remember { mutableStateOf(false) }
+    var selfReviewLengthDialog by remember { mutableStateOf(false) }
     var selfReviewModels by remember {
         mutableStateOf<List<Pair<String, String>>>(emptyList())
     }
@@ -384,13 +405,182 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = "self_review_strictness") {
+                    EtaClickableRow(
+                        title = "审查强度",
+                        summary = when (selfReviewStrictness) {
+                            Prefs.Keys.SELF_REVIEW_STRICTNESS_STRICT -> "严格：没有证据的断言一律算漏洞"
+                            Prefs.Keys.SELF_REVIEW_STRICTNESS_LENIENT -> "宽松：只列会误导用户的实质错误"
+                            else -> "标准：实质错误与明显遗漏，措辞问题点到为止"
+                        },
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW)) },
+                        onClick = { selfReviewStrictnessDialog = true },
+                    )
+                    if (selfReviewStrictnessDialog) {
+                        AlertDialog(
+                            onDismissRequest = { selfReviewStrictnessDialog = false },
+                            title = { Text("审查强度") },
+                            text = {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                            Text(
+                                                text = "严格",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewStrictness = "strict"
+                                                        Prefs.putString(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_STRICTNESS,
+                                                            "strict",
+                                                        )
+                                                        selfReviewStrictnessDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                            Text(
+                                                text = "标准",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewStrictness = "balanced"
+                                                        Prefs.putString(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_STRICTNESS,
+                                                            "balanced",
+                                                        )
+                                                        selfReviewStrictnessDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                            Text(
+                                                text = "宽松",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewStrictness = "lenient"
+                                                        Prefs.putString(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_STRICTNESS,
+                                                            "lenient",
+                                                        )
+                                                        selfReviewStrictnessDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { selfReviewStrictnessDialog = false }) {
+                                    Text(stringResource(R.string.action_cancel))
+                                }
+                            },
+                        )
+                    }
+                }
+                row(key = "self_review_long_length") {
+                    EtaClickableRow(
+                        title = "长答复门槛",
+                        summary = "仅「超长答复」模式生效：答复超过 " +
+                            selfReviewLongLength + " 字才审查",
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW)) },
+                        onClick = { selfReviewLengthDialog = true },
+                    )
+                    if (selfReviewLengthDialog) {
+                        AlertDialog(
+                            onDismissRequest = { selfReviewLengthDialog = false },
+                            title = { Text("长答复门槛") },
+                            text = {
+                                Column(modifier = Modifier.fillMaxWidth()) {
+                                            Text(
+                                                text = "300 字",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewLongLength = 300
+                                                        Prefs.putInt(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_LONG_LENGTH,
+                                                            300,
+                                                        )
+                                                        selfReviewLengthDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                            Text(
+                                                text = "800 字（默认）",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewLongLength = 800
+                                                        Prefs.putInt(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_LONG_LENGTH,
+                                                            800,
+                                                        )
+                                                        selfReviewLengthDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                            Text(
+                                                text = "1500 字",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewLongLength = 1500
+                                                        Prefs.putInt(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_LONG_LENGTH,
+                                                            1500,
+                                                        )
+                                                        selfReviewLengthDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                            Text(
+                                                text = "3000 字",
+                                                modifier = Modifier
+                                                    .fillMaxWidth()
+                                                    .clickable {
+                                                        selfReviewLongLength = 3000
+                                                        Prefs.putInt(
+                                                            Prefs.Keys.AGENT_SELF_REVIEW_LONG_LENGTH,
+                                                            3000,
+                                                        )
+                                                        selfReviewLengthDialog = false
+                                                    }
+                                                    .padding(vertical = 12.dp),
+                                            )
+                                }
+                            },
+                            confirmButton = {
+                                TextButton(onClick = { selfReviewLengthDialog = false }) {
+                                    Text(stringResource(R.string.action_cancel))
+                                }
+                            },
+                        )
+                    }
+                }
+                row(key = "self_review_critique_only") {
+                    EtaClickableRow(
+                        title = "只审查不改写",
+                        summary = "只产出审查意见卡片，保留你自己的原答复",
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW)) },
+                        endActions = {
+                            androidx.compose.material3.Switch(
+                                checked = selfReviewCritiqueOnly,
+                                onCheckedChange = { on ->
+                                    selfReviewCritiqueOnly = on
+                                    Prefs.putBoolean(Prefs.Keys.AGENT_SELF_REVIEW_CRITIQUE_ONLY, on)
+                                },
+                            )
+                        },
+                    )
+                }
                 row(key = SettingsKeys.SELF_REVIEW_MODEL) {
                     EtaClickableRow(
                         title = stringResource(R.string.self_review_model_title),
-                        summary = if (selfReviewModel.isBlank()) {
-                            stringResource(R.string.self_review_model_random)
-                        } else {
-                            selfReviewModels.firstOrNull { it.second == selfReviewModel }?.first ?: selfReviewModel
+                        summary = when {
+                            selfReviewModel.isBlank() ->
+                                stringResource(R.string.self_review_model_random) +
+                                    "（未指定时随机挑同提供商的其他模型）"
+                            selfReviewModels.any { it.second == selfReviewModel } ->
+                                selfReviewModels.first { it.second == selfReviewModel }.first
+                            else ->
+                                "⚠ 已失效（模型被删除或禁用）：将回落作者模型 · " + selfReviewModel
                         },
                         leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.SELF_REVIEW_MODEL)) },
                         onClick = { selfReviewModelDialog = true },

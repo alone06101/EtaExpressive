@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.151**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.152**.
 
+- etaexp.152: self-review now really uses the selected reviewer model (lookup spans all providers, supports providerId|modelId, and flags stale choices in Settings); adds strictness, long-answer threshold and critique-only; the task list bar gains elapsed-time, percent and detail-limit toggles.
 - etaexp.151: generated images are materialized into data URLs before being fed back to the model, so a local cache path no longer fails the whole run; unmaterializable images still raise the original contract error.
 - etaexp.150: generated images are now materialized into data URLs when fed back to the model; oversized or unreadable files are skipped instead of failing the whole run (previously type=d40). Plugin page now uses EtaDimens tokens.
 - etaexp.149: multi-provider speech settings now persist on every change (250ms debounce) instead of reverting to defaults after leaving the page; the Save button remains for an explicit validation pass.

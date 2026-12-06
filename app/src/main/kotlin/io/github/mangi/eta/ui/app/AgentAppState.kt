@@ -8964,7 +8964,10 @@ internal class AgentAppState(
             return
         }
         if (reviewMode == Prefs.Keys.SELF_REVIEW_MODE_LONG &&
-            firstAnswer.length < Prefs.Keys.SELF_REVIEW_LONG_THRESHOLD
+            firstAnswer.length < Prefs.getInt(
+                Prefs.Keys.AGENT_SELF_REVIEW_LONG_LENGTH,
+                Prefs.Keys.SELF_REVIEW_LONG_THRESHOLD,
+            )
         ) {
             selfReviewDiag("skip short answer run=$runId len=" + firstAnswer.length)
             return
@@ -9006,7 +9009,14 @@ internal class AgentAppState(
             selfReviewDiag("reviewer run=$runId $reviewerLabel")
             val critiqueResult = runSelfReviewTurn(
                 runTag = "critique",
-                prompt = buildCritiquePrompt(question, firstAnswer),
+                prompt = buildCritiquePrompt(
+                    question = question,
+                    answer = firstAnswer,
+                    strictness = Prefs.getString(
+                        Prefs.Keys.AGENT_SELF_REVIEW_STRICTNESS,
+                        Prefs.Keys.SELF_REVIEW_STRICTNESS_BALANCED,
+                    ),
+                ),
                 // 审查模型是新建的配置，assistantId 可能为空 → 运行时会报「助手不存在」。
                 // 统一继承作者那一轮的助手身份。
                 config = (reviewer ?: author).copy(assistantId = author.assistantId),
@@ -9021,12 +9031,23 @@ internal class AgentAppState(
                 return@launch
             }
             selfReviewDiag("critique ok run=$runId chars=" + critique.length)
-            val refinedResult = runSelfReviewTurn(
-                runTag = "refine",
-                prompt = buildRefinePrompt(question, firstAnswer, critique),
-                config = author,
-            )
-            val refined = refinedResult?.content?.takeIf { refinedResult.ok && it.isNotBlank() }
+            // 「只审查不改写」：拿到审查意见就收尾，原答复一个字都不动。
+            val critiqueOnly = Prefs.isEnabled(Prefs.Keys.AGENT_SELF_REVIEW_CRITIQUE_ONLY)
+            val refinedResult = if (critiqueOnly) {
+                selfReviewDiag("critique-only run=$runId skip refine")
+                null
+            } else {
+                runSelfReviewTurn(
+                    runTag = "refine",
+                    prompt = buildRefinePrompt(question, firstAnswer, critique),
+                    config = author,
+                )
+            }
+            val refined = if (critiqueOnly) {
+                firstAnswer
+            } else {
+                refinedResult?.content?.takeIf { refinedResult.ok && it.isNotBlank() }
+            }
             if (refined == null) {
                 selfReviewDiag(
                     "stop refine failed run=$runId ok=" + refinedResult?.ok +
@@ -9035,7 +9056,10 @@ internal class AgentAppState(
                 runPrompts.remove(runId)
                 return@launch
             }
-            selfReviewDiag("refine ok run=$runId chars=" + refined.length)
+            selfReviewDiag(
+                (if (critiqueOnly) "critique-only kept original" else "refine ok") +
+                    " run=$runId chars=" + refined.length,
+            )
             withContext(Dispatchers.Main.immediate) {
                 if (selectedConversationId != selectedId) {
                     selfReviewDiag("skip apply conversation switched run=$runId")
@@ -9056,8 +9080,12 @@ internal class AgentAppState(
                     )
                     return@withContext
                 }
-                replaceAssistantContentForRun(runId, refined, reviewedBy = reviewerLabel)
-                selfReviewDiag("applied run=$runId")
+                if (!critiqueOnly) {
+                    replaceAssistantContentForRun(runId, refined, reviewedBy = reviewerLabel)
+                    selfReviewDiag("applied run=$runId")
+                } else {
+                    selfReviewDiag("applied critique-only, answer untouched run=$runId")
+                }
                 selfReviewInflight.remove(selectedId)
                 // 三段对照：原稿 → B 的审查意见 → 终稿，整块可折叠。
                 val reviewCard = buildString {
@@ -9067,8 +9095,11 @@ internal class AgentAppState(
                     append(appContext.getString(R.string.self_review_critique_section, critique.length))
                         .append(reviewerLabel).append("\n")
                     append(critique.take(4000)).append("\n\n")
-                    append(appContext.getString(R.string.self_review_final_section, refined.length)).append("\n")
-                    append(refined.take(4000))
+                    if (!critiqueOnly) {
+                        append(appContext.getString(R.string.self_review_final_section, refined.length))
+                            .append("\n")
+                        append(refined.take(4000))
+                    }
                 }
                 upsertSelfReviewNotice(
                     runId,
@@ -9091,13 +9122,31 @@ internal class AgentAppState(
         author: AgentModelClient.ModelConfig,
     ): AgentModelClient.ModelConfig? {
         val wanted = Prefs.getString(Prefs.Keys.AGENT_SELF_REVIEW_MODEL, "").trim()
-        val provider = ProviderRepository.allProviders().firstOrNull { it.id == author.providerId } ?: return null
+        val providers = runCatching { ProviderRepository.allProviders() }.getOrDefault(emptyList())
+        // 设置页的选择器本来就跨提供商，所以这里也必须跨提供商解析，否则「选中的模型」会被
+        // 静默忽略并落到同提供商随机模型上——那正是「指定了审查模型却没生效」的根因。
+        val explicitProviderId = wanted.substringBefore("|", "").takeIf { wanted.contains("|") }
+        val wantedModelId = if (explicitProviderId != null) wanted.substringAfter("|") else wanted
+        if (wantedModelId.isNotBlank()) {
+            val host = if (explicitProviderId != null) {
+                providers.firstOrNull { it.id == explicitProviderId }
+            } else {
+                providers.firstOrNull { provider ->
+                    provider.models.any { it.id == wantedModelId && it.isEnabled }
+                }
+            }
+            val model = host?.models?.firstOrNull { it.id == wantedModelId && it.isEnabled }
+            if (host != null && model != null) {
+                selfReviewDiag("reviewer explicit provider=" + host.id + " model=" + model.id)
+                return runCatching {
+                    RuntimeConfigRepository.configForProviderAndModel(host.id, model.id)
+                }.getOrNull()
+            }
+            selfReviewDiag("reviewer wanted missing, fallback random: " + wanted)
+        }
+        val provider = providers.firstOrNull { it.id == author.providerId } ?: return null
         val candidates = provider.models.filter { it.isEnabled && it.id != author.model }
-        val chosenId = if (wanted.isNotEmpty() && provider.models.any { it.id == wanted }) {
-            wanted
-        } else {
-            candidates.randomOrNull()?.id
-        } ?: return null
+        val chosenId = candidates.randomOrNull()?.id ?: return null
         return RuntimeConfigRepository.configForProviderAndModel(provider.id, chosenId)
     }
 
@@ -9147,7 +9196,7 @@ internal class AgentAppState(
         return text.take(head) + "\n…（中间省略 ${text.length - limit} 字）…\n" + text.takeLast(tail)
     }
 
-    private fun buildCritiquePrompt(question: String, answer: String): String =
+    private fun buildCritiquePrompt(question: String, answer: String, strictness: String): String =
         "你是审查者。下面是一条问题与另一个回答。只指出该回答的疑点、事实漏洞、逻辑不足与遗漏，" +
             "并给出补足信息与具体修改点；不要复述原回答，不要写客套话。\n" +
             "特别检查「未验证断言」：凡声称某功能已生效、已修复、已验证、已测试，但没有任何证据" +
@@ -9155,7 +9204,19 @@ internal class AgentAppState(
             "就不算验证通过。\n" +
             "严格按下面四个标题输出，每条一行，用 - 开头，不要加别的段落：\n" +
             "## 疑点\n## 漏洞\n## 补足\n## 建议\n\n" +
+            critiqueStrictnessRule(strictness).let { it + "\n\n" } +
             "【问题】\n${boundForReview(question)}\n\n【待审查回答】\n${boundForReview(answer)}"
+
+    /** 审查强度：决定审查者有多苛刻，避免只有一档口径。 */
+    private fun critiqueStrictnessRule(strictness: String): String = when (strictness) {
+        Prefs.Keys.SELF_REVIEW_STRICTNESS_STRICT ->
+            "审查强度：严格。任何没有证据支撑的断言、含糊措辞、缺失边界条件都算漏洞，" +
+                "宁可多列也不放过；对每条漏洞给出可执行的修正动作。"
+        Prefs.Keys.SELF_REVIEW_STRICTNESS_LENIENT ->
+            "审查强度：宽松。只列会误导用户的实质性错误，小的表述问题不必展开。"
+        else ->
+            "审查强度：标准。实质错误与明显遗漏都要列，措辞问题点到为止。"
+    }
 
     private fun buildRefinePrompt(question: String, answer: String, critique: String): String =
         "根据审查意见整理并重新给出最终答复：保留正确的部分，修正被指出的漏洞，补上缺失信息，" +

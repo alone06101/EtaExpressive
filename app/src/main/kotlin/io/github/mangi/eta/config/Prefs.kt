@@ -297,6 +297,21 @@ internal object Prefs {
         const val AGENT_TOOL_PROFILES = "agent_tool_profiles"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
         /** 输入框上方「实时任务清单」进度条的总开关。 */
+        /** 只审查不改写：critique 跑完就结束，不覆盖原答复。 */
+        const val AGENT_SELF_REVIEW_CRITIQUE_ONLY = "agent_self_review_critique_only"
+        /** 审查强度：strict / balanced / lenient，决定审查提示词的严格程度。 */
+        const val AGENT_SELF_REVIEW_STRICTNESS = "agent_self_review_strictness"
+        const val SELF_REVIEW_STRICTNESS_STRICT = "strict"
+        const val SELF_REVIEW_STRICTNESS_BALANCED = "balanced"
+        const val SELF_REVIEW_STRICTNESS_LENIENT = "lenient"
+        /** 长答复模式的长度门槛（字符数），可在设置里选。 */
+        const val AGENT_SELF_REVIEW_LONG_LENGTH = "agent_self_review_long_length"
+        /** 进度条：显示已用时。 */
+        const val AGENT_TASK_PROGRESS_ELAPSED = "agent_task_progress_elapsed"
+        /** 进度条：显示完成百分比。 */
+        const val AGENT_TASK_PROGRESS_PERCENT = "agent_task_progress_percent"
+        /** 进度条展开时最多显示几条明细（0 = 全部）。 */
+        const val AGENT_TASK_PROGRESS_DETAIL_LIMIT = "agent_task_progress_detail_limit"
         const val AGENT_TASK_PROGRESS_BAR = "agent_task_progress_bar"
         /** 进度条默认展开：直接列出逐条任务，而不是只显示一行摘要。 */
         const val AGENT_TASK_PROGRESS_DETAIL = "agent_task_progress_detail"
@@ -422,6 +437,9 @@ internal object Prefs {
          * 会让「非本地 Agent 键」的遍历（增强页历史快照）继续当成在用开关处理。
          */
         val BOOLEAN_DEFAULTS: Map<String, Boolean> = mapOf(
+            AGENT_SELF_REVIEW_CRITIQUE_ONLY to false,
+            AGENT_TASK_PROGRESS_ELAPSED to true,
+            AGENT_TASK_PROGRESS_PERCENT to true,
             AGENT_TASK_PROGRESS_BAR to true,
             AGENT_TASK_PROGRESS_DETAIL to true,
             AGENT_TASK_PROGRESS_KEEP_AFTER_DONE to false,
@@ -480,6 +498,9 @@ internal object Prefs {
 
         /** 由 Eta Runtime 最终裁决、不要求 Xposed 框架在线的开关。 */
         val LOCAL_AGENT_KEYS: Set<String> = setOf(
+            AGENT_SELF_REVIEW_CRITIQUE_ONLY,
+            AGENT_TASK_PROGRESS_ELAPSED,
+            AGENT_TASK_PROGRESS_PERCENT,
             AGENT_TASK_PROGRESS_BAR,
             AGENT_TASK_PROGRESS_DETAIL,
             AGENT_TASK_PROGRESS_KEEP_AFTER_DONE,

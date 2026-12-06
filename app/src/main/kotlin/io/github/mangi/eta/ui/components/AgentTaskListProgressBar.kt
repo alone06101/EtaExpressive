@@ -63,6 +63,10 @@ internal fun AgentTaskListProgressBar(
     if (!Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_BAR)) return
     val detailByDefault = Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL)
     val keepAfterDone = Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE)
+    val showElapsed = Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_ELAPSED)
+    val showPercent = Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_PERCENT)
+    // 0 表示不限；设置页用「全部 / 10 条」两档表达。
+    val detailLimit = Prefs.getInt(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL_LIMIT, 10)
 
     var tasks by remember { mutableStateOf(AgentTaskListState.tasks.value) }
     LaunchedEffect(Unit) {
@@ -120,14 +124,15 @@ internal fun AgentTaskListProgressBar(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "任务 " + done + "/" + tasks.size + " · " + percent + "%" +
+                text = "任务 " + done + "/" + tasks.size +
+                    (if (showPercent) " · " + percent + "%" else "") +
                     (running?.let { " · " + it.title } ?: if (allDone) " · 已完成" else ""),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
             Spacer(modifier = Modifier.weight(1f))
-            if (elapsedSeconds > 0L) {
+            if (showElapsed && elapsedSeconds > 0L) {
                 Text(
                     text = formatElapsed(elapsedSeconds),
                     style = MaterialTheme.typography.labelSmall,
@@ -149,7 +154,15 @@ internal fun AgentTaskListProgressBar(
                 .clip(RoundedCornerShape(8.dp)),
         )
         if (expanded) {
-            tasks.forEach { item -> TaskListRow(item) }
+            val shown = if (detailLimit <= 0) tasks else tasks.take(detailLimit)
+            shown.forEach { item -> TaskListRow(item) }
+            if (shown.size < tasks.size) {
+                Text(
+                    text = "…另有 " + (tasks.size - shown.size) + " 项未展开",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (tasks.size > 1) {
                 Text(
                     text = "剩 " + (tasks.size - done) + " 项 · 共 " + tasks.size + " 项",

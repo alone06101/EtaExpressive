@@ -44,6 +44,16 @@ internal fun AgentTaskPreferenceScreen(
     var progressKeep by remember {
         mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE))
     }
+    var progressElapsed by remember {
+        mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_ELAPSED))
+    }
+    var progressPercent by remember {
+        mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_PERCENT))
+    }
+    var progressLimit by remember {
+        mutableStateOf(Prefs.getInt(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL_LIMIT, 10))
+    }
+    var progressLimitDialog by remember { mutableStateOf(false) }
     // 只订阅去重后的「运行中 / 应用名 / 显示 ID」：实时帧以 6fps 更新时本页不跟着重组。
     // collectAsStateWithLifecycle() 的 StateFlow 重载自行读取当前快照作为初始值，
     // 组合期不直接调 StateFlow.value（会触发 StateFlowValueCalledInComposition）；
@@ -130,6 +140,42 @@ internal fun AgentTaskPreferenceScreen(
                                 onCheckedChange = {
                                     progressDetail = it
                                     Prefs.putBoolean(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL, it)
+                                },
+                            )
+                        }
+                        item(key = "progress-elapsed") {
+                            EtaSwitchRow(
+                                title = "显示已用时",
+                                summary = "头部右侧每秒刷新的计时，从清单第一次上报开始算",
+                                checked = progressElapsed,
+                                enabled = progressBar,
+                                onCheckedChange = {
+                                    progressElapsed = it
+                                    Prefs.putBoolean(Prefs.Keys.AGENT_TASK_PROGRESS_ELAPSED, it)
+                                },
+                            )
+                        }
+                        item(key = "progress-percent") {
+                            EtaSwitchRow(
+                                title = "显示百分比",
+                                summary = "头部显示 2/5 · 40%；关闭后只显示完成数",
+                                checked = progressPercent,
+                                enabled = progressBar,
+                                onCheckedChange = {
+                                    progressPercent = it
+                                    Prefs.putBoolean(Prefs.Keys.AGENT_TASK_PROGRESS_PERCENT, it)
+                                },
+                            )
+                        }
+                        item(key = "progress-limit") {
+                            EtaSwitchRow(
+                                title = "明细条数上限",
+                                summary = if (progressLimit == 0) "显示全部步骤" else progressLimit.toString() + " 条（超出部分折叠）",
+                                checked = progressLimit == 0,
+                                enabled = progressBar,
+                                onCheckedChange = { all ->
+                                    progressLimit = if (all) 0 else 10
+                                    Prefs.putInt(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL_LIMIT, progressLimit)
                                 },
                             )
                         }
