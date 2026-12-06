@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import io.github.mangi.eta.agent.voice.SpeechInputSession
+import io.github.mangi.eta.agent.voice.asr.MultiProviderSpeech
 import io.github.mangi.eta.agent.voice.VoiceEntryMode
 import io.github.mangi.eta.agent.voice.doubao.DoubaoVoiceConfig
 import kotlinx.coroutines.CancellationException
@@ -117,10 +118,10 @@ internal class ComposerDictation(private val context: Context) {
         // 离线识别的资格判定挪进下方协程（awaitReady）：冷进程被系统助理唤醒时，
         // OfflineSpeechPack 的校验协程（237 MB 模型逐件哈希）还没跑完、ready 尚未发布，
         // 唤起即听写的首帧组合早于校验完成——同步判会把「校验中」误报成「未配置」。
-        if (settings.cloudAsr && !SpeechInputSession.ready(VoiceEntryMode.UNIVERSAL, settings)) {
-            notice = NotConfiguredMessage
-            return
-        }
+        // 豆包云未就绪时先不判死：多云渠道（SpeechSettings.asr）可能可用，真正的可用性
+        // 要在协程里判（凭据解密走 IO）。豆包就绪时保持原链路，避免两套实现抢麦。
+        val doubaoReady = !settings.cloudAsr ||
+            SpeechInputSession.ready(VoiceEntryMode.UNIVERSAL, settings)
         notice = null
         micLevel.reset()
         val id = ++session
@@ -138,13 +139,29 @@ internal class ComposerDictation(private val context: Context) {
                 // 离线识别：等包校验落定再判资格（云端已同步判过）。等待期间听写条按
                 // 「连接中」在场（listening=false），× 可随时取消；落定后仍未就绪才给
                 // 「去配置」提示（finally 收摊，notice 保留、active 翻 false）。
-                if (!settings.cloudAsr &&
+                // 多云接管：只有豆包云未就绪时才启用；豆包云与离线 sherpa 仍走原链路。
+                val useMulti = if (!doubaoReady) {
+                    val usable = runCatching { MultiProviderSpeech.available(context) }.getOrDefault(false)
+                    if (!usable && session == id) notice = NotConfiguredMessage
+                    usable
+                } else {
+                    false
+                }
+                if (!doubaoReady && !useMulti) return@launch
+                if (!useMulti && !settings.cloudAsr &&
                     !SpeechInputSession.awaitReady(VoiceEntryMode.UNIVERSAL, settings, context)
                 ) {
                     if (session == id) notice = NotConfiguredMessage
                     return@launch
                 }
-                val heard = SpeechInputSession.recognize(
+                val heard = if (useMulti) {
+                    MultiProviderSpeech.recognize(
+                        context = context,
+                        onListening = { listening = true },
+                        onText = { next -> transcript = next },
+                        onLevel = { level -> micLevel.value = level },
+                    )
+                } else SpeechInputSession.recognize(
                     context = context.applicationContext,
                     onListening = { listening = true },
                     onText = { next -> transcript = next },

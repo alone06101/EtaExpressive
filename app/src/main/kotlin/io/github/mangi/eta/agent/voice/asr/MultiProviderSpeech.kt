@@ -36,6 +36,9 @@ import kotlinx.coroutines.suspendCancellableCoroutine
  */
 internal object MultiProviderSpeech {
 
+    /** 单次听写上限：与 flat 的 90s 流式超时相比放宽，仍能兜住静默失败。 */
+    private const val RECOGNIZE_TIMEOUT_MS = 120_000L
+
     /** 当前配置是否真的能跑多云识别（识别开关 + 该渠道凭据齐全 + 端点合法）。 */
     suspend fun available(context: Context): Boolean = runCatching {
         val settings = SpeechSettingsRepository.settings()
@@ -59,6 +62,9 @@ internal object MultiProviderSpeech {
     ): Boolean {
         val appContext = context.applicationContext
         val settings = runCatching { SpeechSettingsRepository.settings() }.getOrNull() ?: return false
+        // 控制器在 recognitionEnabled=false 时会静默 return@launch（既不回调 onResult 也不报错），
+        // 不在这里先判会让调用方永久挂起。
+        if (!settings.recognitionEnabled) return false
         val secrets = runCatching { SpeechSettingsRepository.credentials(appContext) }.getOrNull() ?: return false
         return suspendCancellableCoroutine { continuation ->
             val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -94,6 +100,11 @@ internal object MultiProviderSpeech {
                 }
             }
             controller.start(settings = settings, credentials = secrets, holdToTalk = holdToTalk)
+            // 看门狗：录音/识别任一环节静默失败时按「没听到内容」收摊，等价于现有 Empty 提示。
+            scope.launch {
+                kotlinx.coroutines.delay(RECOGNIZE_TIMEOUT_MS)
+                settle(false)
+            }
             continuation.invokeOnCancellation {
                 runCatching { controller.cancel() }
                 scope.cancel()
