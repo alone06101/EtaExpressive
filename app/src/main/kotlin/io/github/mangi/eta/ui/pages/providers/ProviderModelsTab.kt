@@ -766,17 +766,50 @@ private fun capabilityTags(model: Model): List<String> {
     )
     if (showsReasoningTag(model)) add(context.getString(R.string.ui_support_thinking_5b9e4c))
     // 目录只给元数据，用户真正想知道的是「这模型能拿来干嘛」：按输出/输入模态给出用途标签。
-    val outputs = model.outputModalities.map { it.lowercase() }
-    val inputs = model.inputModalities.map { it.lowercase() }
+    // 目录元数据经常只给 text：那会让「看图/生图/生视频」这类关键能力一项都不显示。
+    // 这里按模型名做一次展示层推断（只影响标签，不影响请求与执行能力判定）。
+    val outputs = inferredModalities(model, output = true)
+    val inputs = inferredModalities(model, output = false)
     if (outputs.isEmpty()) add(context.getString(R.string.provider_tag_usage_unknown))
     if (Model.TEXT_MODALITY in outputs) add(context.getString(R.string.provider_tag_text_output))
     if (Model.IMAGE_MODALITY in outputs) add(context.getString(R.string.provider_tag_image_output))
     if (Model.VIDEO_MODALITY in outputs) add(context.getString(R.string.provider_tag_video_output))
     if (AUDIO_MODALITY in outputs) add(context.getString(R.string.provider_tag_audio_output))
+    if (Model.TEXT_MODALITY in inputs) add("看字")
     if (Model.IMAGE_MODALITY in inputs) add(context.getString(R.string.provider_tag_image_input))
     if (Model.VIDEO_MODALITY in inputs) add(context.getString(R.string.provider_tag_video_input))
-    if (model.toolCall == false) add(context.getString(R.string.provider_tag_no_tool_call))
+    if (AUDIO_MODALITY in inputs) add("听音频")
+    if (model.toolCall != false) add("可调用工具")
+    else add(context.getString(R.string.provider_tag_no_tool_call))
     }
+}
+
+@Composable
+/** 展示层的模态推断：目录没写，但模型名一眼能认出能力。 */
+private fun inferredModalities(model: Model, output: Boolean): Set<String> {
+    val declared = (if (output) model.outputModalities else model.inputModalities)
+        .map { it.lowercase() }
+        .toMutableSet()
+    val name = (model.modelId + " " + model.displayName).lowercase()
+    val visionHints = listOf(
+        "vision", "-vl", "vl-", "gemini", "gpt-4o", "gpt-4.1", "gpt-5", "claude-3", "claude-4",
+        "glm-4v", "glm-4.5v", "qwen-vl", "qwen2-vl", "internvl", "pixtral", "llava", "omni",
+    )
+    val imageOutHints = listOf(
+        "image", "imagen", "dall-e", "kolors", "seedream", "seededit", "flux", "sdxl",
+        "stable-diffusion", "qwen-image", "wanx", "gpt-image",
+    )
+    val videoHints = listOf("video", "veo", "sora", "kling", "seedance", "wan-video")
+    if (visionHints.any { name.contains(it) }) {
+        if (!output) declared.add(Model.IMAGE_MODALITY)
+    }
+    if (output) {
+        if (imageOutHints.any { name.contains(it) }) declared.add(Model.IMAGE_MODALITY)
+        if (videoHints.any { name.contains(it) }) declared.add(Model.VIDEO_MODALITY)
+    } else {
+        if (videoHints.any { name.contains(it) }) declared.add(Model.VIDEO_MODALITY)
+    }
+    return declared
 }
 
 @Composable
