@@ -639,6 +639,18 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.SPEECH_ASR) {
+                    EtaClickableRow(
+                        title = "语音识别",
+                        leading = {
+                            PreferenceIcon(
+                                icon = SettingsIcons.of(SettingsKeys.SPEECH_ASR),
+                            )
+                        },
+                        onClick = { onNavigate(AppRoute.SpeechAsrSettings) },
+                    )
+                }
+
                 row(key = SettingsKeys.MCP_SERVERS) {
                     EtaClickableRow(
                         title = stringResource(R.string.route_mcp_servers),

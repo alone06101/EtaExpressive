@@ -118,10 +118,14 @@ internal class ComposerDictation(private val context: Context) {
         // 离线识别的资格判定挪进下方协程（awaitReady）：冷进程被系统助理唤醒时，
         // OfflineSpeechPack 的校验协程（237 MB 模型逐件哈希）还没跑完、ready 尚未发布，
         // 唤起即听写的首帧组合早于校验完成——同步判会把「校验中」误报成「未配置」。
-        // 豆包云未就绪时先不判死：多云渠道（SpeechSettings.asr）可能可用，真正的可用性
-        // 要在协程里判（凭据解密走 IO）。豆包就绪时保持原链路，避免两套实现抢麦。
-        val doubaoReady = !settings.cloudAsr ||
-            SpeechInputSession.ready(VoiceEntryMode.UNIVERSAL, settings)
+        // 云端凭据同步解密到位，这里的同步判定保留（离线判据仍挪进协程 awaitReady）；
+        // 但豆包未就绪时不再立刻判死：多云渠道（SpeechSettings.asr）可能可用，
+        // 真正可用性在协程里判（凭据解密走 IO）。豆包就绪时行为与原来完全一致。
+        var doubaoBlocked = false
+        if (settings.cloudAsr && !SpeechInputSession.ready(VoiceEntryMode.UNIVERSAL, settings)) {
+            doubaoBlocked = true
+        }
+        val doubaoReady = !doubaoBlocked
         notice = null
         micLevel.reset()
         val id = ++session
