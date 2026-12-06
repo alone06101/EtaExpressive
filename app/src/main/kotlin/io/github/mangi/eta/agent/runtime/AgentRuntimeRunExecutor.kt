@@ -1013,7 +1013,15 @@ internal class AgentRuntimeRunExecutor(
             cancelled = runController.isCancelled || throwable is AgentRunCancelledException ||
                 throwable is java.util.concurrent.CancellationException || throwable is InterruptedException
             val modelFailure = throwable as? AgentModelExecutionException
-            val message = if (cancelled) "已停止" else throwable.message ?: throwable.javaClass.simpleName
+            // 失败提示必须指明「哪一个模型、哪个地址」：只写「请检查接口地址与模型名称」时，
+            // 用户面对多个 provider 根本无从下手（这条 404 就是这么来的）。
+            val modelLabel = request.config.providerName.ifBlank { request.config.baseUrl } +
+                " / " + request.config.model + " @ " + request.config.baseUrl
+            val message = if (cancelled) {
+                "已停止"
+            } else {
+                (throwable.message ?: throwable.javaClass.simpleName) + "（模型 " + modelLabel + "）"
+            }
             // This catch is after the retry loop has given up, not a ModelRetryScheduled event.
             // Freeze while the original generation is still attached, before terminal delivery.
             if (AgentParentNetworkFailure.isFinal(throwable, cancelled)) {
@@ -1023,7 +1031,8 @@ internal class AgentRuntimeRunExecutor(
                 val requestFailure = modelFailure?.cause as? AgentModelFailure
                 AndroidAgentLogger.error("Agent runtime failed: type=${throwable.safeLogType()}, " +
                     "model_code=${requestFailure?.code.orEmpty()}, cause_type=${requestFailure?.cause?.safeLogType().orEmpty()}, " +
-                    "detail=${(requestFailure?.message ?: throwable.message).orEmpty().take(600)}")
+                    "detail=${(requestFailure?.message ?: throwable.message).orEmpty().take(600)} " +
+                    "model=${request.config.model} base=${request.config.baseUrl}")
                 AgentErrorReconnectTerminal.failureEvent(archivedEvents, throwable, request.config.apiKey)?.let {
                     runCatching { acceptEvent(session, it, archivedEvents, entrySurfaceGuard, checkpointRecorder) }
                 }

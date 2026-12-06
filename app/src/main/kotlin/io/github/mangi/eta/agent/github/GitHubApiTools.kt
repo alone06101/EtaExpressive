@@ -111,7 +111,21 @@ internal object GitHubApiTools {
                         parsed.optJSONObject(index)?.let { array.put(trim(it)) }
                     }
                 }
-                is JSONObject -> trim(parsed)
+                is JSONObject -> {
+                    // /actions/runs 这类端点返回的是对象包数组（total_count + workflow_runs），
+                    // 直接按对象摘要处理会把数组整段丢掉，工具于是返回空。
+                    val nested = parsed.optJSONArray("workflow_runs")
+                        ?: parsed.optJSONArray("items")
+                    if (nested != null) {
+                        JSONArray().also { array ->
+                            for (index in 0 until minOf(nested.length(), MAX_ITEMS)) {
+                                nested.optJSONObject(index)?.let { array.put(trim(it)) }
+                            }
+                        }
+                    } else {
+                        trim(parsed)
+                    }
+                }
                 else -> JSONObject()
             }
             return JSONObject()
