@@ -1795,7 +1795,12 @@ internal class AgentLoop(
             toolDiagnosticAttempt?.historyResult(outcome.call, message)
         }
 
-        val imageOutcomes = outcomes.filter { outcome -> outcome.result.images.isNotEmpty() }
+        // 生成类工具（generate_image）的产物不回喂模型：模型已经从工具结果文本知道生成成功，
+        // 再把本地图片塞进请求会触发上游 400「Unsupported image_url format」，整轮 run 直接失败。
+        // UI 侧的缩略图走 ToolFinished.mediaPreviews，不依赖这条消息。
+        val imageOutcomes = outcomes.filter { outcome ->
+            outcome.result.images.isNotEmpty() && outcome.call.name != "generate_image"
+        }
         if (imageOutcomes.isEmpty()) return
 
         // 工具截图是瞬时观察，不是会话资产。下一次推理消费后立即删除。
