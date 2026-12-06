@@ -99,6 +99,7 @@ internal object SettingsKeys {
     const val MEMORY = "memory"
     const val SKILLS = "skills"
     const val PLUGINS = "plugins"
+    const val SPEECH_ASR = "speech_asr"
     const val MCP_SERVERS = "mcp_servers"
     const val TOOL_RECIPES = "tool_recipes"
     const val IMAGEGEN_GALLERY = "imagegen_gallery"
@@ -487,6 +488,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = SettingsIcons.of(SettingsKeys.MCP_SERVERS),
                 group = groupContextExtensions,
                 destination = SettingsDestination.Route(AppRoute.McpServers),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SPEECH_ASR,
+                title = "多云识别（备用渠道）",
+                summary = "仅当豆包未配置时接管；豆包仍在上一个「语音」页配置",
+                keywords = "asr 语音识别 听写 通义 千问 豆包 mimo deepseek oss 凭据",
+                icon = SettingsIcons.of(SettingsKeys.SPEECH_ASR),
+                group = groupContextExtensions,
+                destination = SettingsDestination.Route(AppRoute.SpeechAsrSettings),
             ),
         )
         add(

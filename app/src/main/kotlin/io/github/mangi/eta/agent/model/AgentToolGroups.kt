@@ -168,6 +168,7 @@ internal object AgentToolGroups {
             "memory_write",
             AgentTaskListToolCatalog.NAME,
             AgentAdbToolCatalog.NAME,
+            io.github.mangi.eta.agent.github.GitHubAccountTool.NAME,
         ) + io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog.manageNames,
     )
 

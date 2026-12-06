@@ -18,6 +18,7 @@ import io.github.mangi.eta.data.model.AppearanceSettings
 import io.github.mangi.eta.data.model.AppearanceThemeMode
 import io.github.mangi.eta.data.model.AppearanceTopBarBlurStyle
 import io.github.mangi.eta.data.model.ErrorReconnectPolicy
+import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.model.Settings
 import io.github.mangi.eta.data.model.WebToolsSettings
 import io.github.mangi.eta.data.repository.ConversationUsageTotals
@@ -37,11 +38,18 @@ import kotlinx.serialization.json.Json
 internal object SettingsDataStore {
     private const val STORE_NAME = "eta_settings"
 
+    // 语音输入设置（AsrProvider/凭据/Oss）持久化；与 eta-flat 同 key 与同 Json 口径。
+    private val SPEECH_SETTINGS = stringPreferencesKey("speech_settings_v1")
     private val SELECTED_PROVIDER_ID = stringPreferencesKey("selected_provider_id")
     private val SELECTED_MODEL_ID = stringPreferencesKey("selected_model_id")
     private val MEMORY_ENABLED = booleanPreferencesKey("memory_enabled")
     private val FILE_LOGGING_ENABLED = booleanPreferencesKey("file_logging_enabled")
     private val LINUX_DISTRIBUTION = stringPreferencesKey("linux_distribution")
+    private val speechJson = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+        coerceInputValues = true
+    }
     private val APPEARANCE_THEME_MODE = stringPreferencesKey("appearance_theme_mode")
     private val APPEARANCE_MONET_ENABLED = booleanPreferencesKey("appearance_monet_enabled")
     private val APPEARANCE_PALETTE_STYLE = stringPreferencesKey("appearance_palette_style")
@@ -713,6 +721,21 @@ internal object SettingsDataStore {
         this[APPEARANCE_ANSWER_FOLD_LEVEL] = settings.answerFoldLevel.persistedValue
         this[APPEARANCE_ICON_LIGHT] = settings.iconLightColor
         this[APPEARANCE_ICON_DARK] = settings.iconDarkColor
+    }
+
+    fun speechSettingsFlow(): Flow<SpeechSettings> {
+        ensureInitialized()
+        return dataStore.data.map { prefs ->
+            prefs[SPEECH_SETTINGS]?.let { speechJson.decodeFromString<SpeechSettings>(it) }
+                ?: SpeechSettings()
+        }
+    }
+
+    suspend fun speechSettings(): SpeechSettings = speechSettingsFlow().first()
+
+    suspend fun setSpeechSettings(settings: SpeechSettings) {
+        ensureInitialized()
+        dataStore.edit { it[SPEECH_SETTINGS] = speechJson.encodeToString(settings) }
     }
 }
 

@@ -48,6 +48,7 @@ sealed interface AppRoute : NavKey {
 
     @Serializable
     data object Plugins : AppRoute
+    data object SpeechAsrSettings : AppRoute
 
     @Serializable
     data object Permissions : AppRoute

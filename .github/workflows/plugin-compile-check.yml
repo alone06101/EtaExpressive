@@ -15,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: plugin-compile-plugin
+  group: plugin-compile-main
   cancel-in-progress: false
 
 jobs:

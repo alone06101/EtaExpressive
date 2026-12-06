@@ -19,6 +19,7 @@ internal fun AppRoute.frameDiagnosticPage(): FrameDiagnosticPage = when (this) {
     AppRoute.Haptics -> FrameDiagnosticPage.Haptics
     AppRoute.Skills -> FrameDiagnosticPage.Skills
     AppRoute.Plugins -> FrameDiagnosticPage.Settings
+    AppRoute.SpeechAsrSettings -> FrameDiagnosticPage.VoiceSettings
     AppRoute.Permissions -> FrameDiagnosticPage.Permissions
     AppRoute.SystemEnhance -> FrameDiagnosticPage.SystemEnhance
     AppRoute.Settings -> FrameDiagnosticPage.Settings

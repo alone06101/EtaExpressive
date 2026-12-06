@@ -437,6 +437,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.DoubaoVoices -> stringResource(R.string.dv_my_voices)
     is AppRoute.MimoVoices -> stringResource(R.string.pv_mimo_voice)
     is AppRoute.SpeechSettings -> stringResource(R.string.speech_title)
+    is AppRoute.SpeechAsrSettings -> "语音识别"
     is AppRoute.AuxiliaryVision -> stringResource(R.string.auxiliary_vision_title)
     is AppRoute.SubAgents -> stringResource(R.string.settings_subagent_title)
     is AppRoute.SubAgentDetail -> stringResource(R.string.sas_detail_title)

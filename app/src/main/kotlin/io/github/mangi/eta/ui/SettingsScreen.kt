@@ -648,6 +648,15 @@ internal fun SettingsScreen(
                             )
                         },
                         onClick = { onNavigate(AppRoute.Plugins) },
+                row(key = SettingsKeys.SPEECH_ASR) {
+                    EtaClickableRow(
+                        title = "多云识别（备用渠道）",
+                        leading = {
+                            PreferenceIcon(
+                                icon = SettingsIcons.of(SettingsKeys.SPEECH_ASR),
+                            )
+                        },
+                        onClick = { onNavigate(AppRoute.SpeechAsrSettings) },
                     )
                 }
 

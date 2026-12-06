@@ -140,6 +140,7 @@ internal object AgentToolCatalog {
         if (basicTools) AgentImageGenToolCatalog.appendTo(emitted)
         if (basicTools) AgentTaskListToolCatalog.appendTo(emitted)
         if (extensionsTools) AgentAdbToolCatalog.appendTo(emitted)
+        if (extensionsTools) io.github.mangi.eta.agent.github.GitHubAccountTool.appendTo(emitted)
         if (screenTools) {
             AgentGestureToolCatalog.appendTo(emitted)
             AgentTextSystemToolCatalog.appendTo(emitted)

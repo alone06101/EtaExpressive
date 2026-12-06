@@ -3738,4 +3738,7 @@
   <string name="adb_tcp_disable">Disable</string>
   <string name="image_gallery_clear">Clear</string>
   <string name="image_gallery_clear_confirm">Delete all %1$d generated images? They take about %2$s MB and cannot be recovered.</string>
+  <string name="repo_err_speech_credentials_save_failed">Failed to save speech credentials</string>
+  <string name="repo_err_speech_credentials_unavailable">Speech credentials could not be decrypted; please re-enter and save them</string>
+    <string name="tool_github_account">GitHub account</string>
 </resources>

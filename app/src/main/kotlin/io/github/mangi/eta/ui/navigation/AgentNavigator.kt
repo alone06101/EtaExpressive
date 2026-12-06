@@ -31,6 +31,7 @@ private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.Haptics::class,
     AppRoute.Skills::class,
     AppRoute.Plugins::class,
+    AppRoute.SpeechAsrSettings::class,
     AppRoute.Permissions::class,
     AppRoute.SystemEnhance::class,
     AppRoute.Settings::class,
