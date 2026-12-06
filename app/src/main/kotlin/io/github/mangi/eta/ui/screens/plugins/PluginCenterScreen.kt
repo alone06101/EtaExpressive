@@ -191,7 +191,7 @@ private fun PluginRow(
             .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceXs),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 1EtaDimens.SpaceXs, vertical = EtaDimens.SpaceMd),
+            modifier = Modifier.padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceMd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -254,7 +254,7 @@ private fun PendingInstallRow(
             .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceXs),
     ) {
         Column(
-            modifier = Modifier.padding(1EtaDimens.SpaceXs),
+            modifier = Modifier.padding(EtaDimens.SpaceLg),
             verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
         ) {
             Text(
