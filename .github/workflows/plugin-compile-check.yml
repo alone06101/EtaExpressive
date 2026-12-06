@@ -16,7 +16,7 @@ permissions:
 
 concurrency:
   group: plugin-compile-check
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 jobs:
   compile:
