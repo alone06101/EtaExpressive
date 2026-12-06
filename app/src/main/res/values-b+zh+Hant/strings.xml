@@ -3704,4 +3704,6 @@
   <string name="adb_tcp_disable">關閉</string>
   <string name="image_gallery_clear">清理</string>
   <string name="image_gallery_clear_confirm">刪除全部 %1$d 張生成圖？約佔用 %2$s MB，刪除後無法恢復。</string>
+  <string name="repo_err_speech_credentials_save_failed">語音憑證儲存失敗</string>
+  <string name="repo_err_speech_credentials_unavailable">語音憑證無法解密，請重新填寫並儲存</string>
 </resources>
