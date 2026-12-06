@@ -422,6 +422,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.VirtualDisplayRecovery -> stringResource(R.string.vd_recovery_title)
     is AppRoute.Haptics -> stringResource(R.string.haptics_title)
     is AppRoute.Skills -> stringResource(R.string.route_skills)
+    is AppRoute.Plugins -> "插件"
     is AppRoute.Permissions -> stringResource(R.string.route_permissions)
     is AppRoute.SystemEnhance -> stringResource(R.string.route_system_enhancements)
     is AppRoute.Settings -> stringResource(R.string.route_settings)

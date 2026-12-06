@@ -93,6 +93,23 @@ android {
         }
     }
 
+    // 共存变体：与主线同机安装（applicationIdSuffix 隔离包名与 Provider authorities）。
+    // 用 buildType 而非 productFlavor，避免把 assembleDebug / assembleRelease 改名。
+    buildTypes {
+        create("coexist") {
+            initWith(getByName("release"))
+            applicationIdSuffix = ".coexist"
+            versionNameSuffix = "-coexist"
+            isMinifyEnabled = true
+            isShrinkResources = true
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro"
+            )
+            matchingFallbacks += listOf("release")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_25
         targetCompatibility = JavaVersion.VERSION_25
@@ -117,7 +134,7 @@ android {
         }
         jniLibs {
             useLegacyPackaging = true
-            keepDebugSymbols += setOf("**/libproot_exec.so", "**/libproot_loader.so", "**/libeta_pty.so")
+            keepDebugSymbols += setOf("**/libproot_exec.so", "**/libproot_loader.so", "**/libeta_pty.so", "**/libeta_quickjs.so")
         }
         resources {
             // 合并 Xposed 模块声明，避免 release 裁剪后模块入口失效

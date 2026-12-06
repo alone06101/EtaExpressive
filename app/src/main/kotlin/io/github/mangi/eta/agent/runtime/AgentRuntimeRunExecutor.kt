@@ -37,6 +37,9 @@ import io.github.mangi.eta.agent.memory.AgentMemoryContextBuilder
 import io.github.mangi.eta.agent.mcp.McpRunSnapshot
 import io.github.mangi.eta.agent.mcp.McpToolExecutor
 import io.github.mangi.eta.agent.mcp.RoutingToolExecutor
+import io.github.mangi.eta.agent.plugin.tool.PluginRoutingToolExecutor
+import io.github.mangi.eta.agent.plugin.tool.PluginRunSnapshot
+import io.github.mangi.eta.agent.plugin.tool.PluginToolExecutor
 import io.github.mangi.eta.agent.mijia.AgentMijiaToolCatalog
 import io.github.mangi.eta.agent.overlay.AgentOverlayVisibilityPolicy
 import io.github.mangi.eta.agent.skill.SkillCompatibilityChecker
@@ -292,6 +295,10 @@ internal class AgentRuntimeRunExecutor(
                 // deferred 暴露：schema 由 AgentModelClient 每轮按已打开 server 追加。
                 JSONArray()
             }
+            // 插件底座：每轮重读安装态，把已启用插件注册的工具并入本轮目录（additionalTools 通道）。
+            val pluginSnapshot = runCatching { PluginRunSnapshot.load(appContext) }
+                .getOrElse { PluginRunSnapshot.EMPTY }
+            pluginSnapshot.appendModelTools(mcpTools)
             // tools_search 的评分语料：目录重建时填入内置工具描述，MCP 描述在快照就绪后并入。
             val toolSearchIndex = java.util.concurrent.ConcurrentHashMap<String, String>()
             if (mcpProjection != null) toolSearchIndex.putAll(mcpSnapshot.toolDescriptions())
@@ -537,7 +544,12 @@ internal class AgentRuntimeRunExecutor(
                         },
                     )
                 }
-            val routingExecutor = RoutingToolExecutor(local = executor, mcp = mcpExecutor)
+            // 插件执行器与 MCP 同级：插件工具名带 plugin_ 前缀哈希，不会撞本地工具名。
+            val pluginExecutor = PluginToolExecutor(appContext, pluginSnapshot)
+            val routingExecutor = PluginRoutingToolExecutor(
+                plugin = pluginExecutor,
+                local = RoutingToolExecutor(local = executor, mcp = mcpExecutor),
+            )
             val ownership = AgentChildToolOwnership { routingExecutor.close() }
             toolsOwner = ownership
             toolsBinding = runController.register {

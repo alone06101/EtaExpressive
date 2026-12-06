@@ -155,6 +155,8 @@ import io.github.mangi.eta.ui.screens.settings.TraditionalOcrSettingsScreen
 import io.github.mangi.eta.ui.screens.tools.ToolRecipeEditScreen
 import io.github.mangi.eta.ui.screens.tools.ToolRecipesScreen
 import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
+import io.github.mangi.eta.ui.screens.plugins.PluginCenterScreen
+import io.github.mangi.eta.ui.state.AgentPluginsStore
 import io.github.mangi.eta.ui.screens.stats.UsageStatsScreen
 import io.github.mangi.eta.ui.screens.terminal.DaemonTasksScreen
 import io.github.mangi.eta.ui.screens.terminal.LinuxEnvironmentScreen
@@ -1468,6 +1470,15 @@ fun AgentAppRoot(
                             }
                         }
                     },
+                )
+            }
+            entry<AppRoute.Plugins>(swipeDismiss = navSwipeDismiss) {
+                val pluginsStore = remember { AgentPluginsStore(context, uiScope) }
+                LaunchedEffect(Unit) { pluginsStore.refresh() }
+                PluginCenterScreen(
+                    state = pluginsStore.uiState,
+                    store = pluginsStore,
+                    onBack = { popRoute() },
                 )
             }
             entry<AppRoute.Skills>(swipeDismiss = navSwipeDismiss) {

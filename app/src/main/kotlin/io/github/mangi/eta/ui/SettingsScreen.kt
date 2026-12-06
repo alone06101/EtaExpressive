@@ -639,6 +639,18 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.PLUGINS) {
+                    EtaClickableRow(
+                        title = "插件",
+                        leading = {
+                            PreferenceIcon(
+                                icon = SettingsIcons.of(SettingsKeys.PLUGINS),
+                            )
+                        },
+                        onClick = { onNavigate(AppRoute.Plugins) },
+                    )
+                }
+
                 row(key = SettingsKeys.MCP_SERVERS) {
                     EtaClickableRow(
                         title = stringResource(R.string.route_mcp_servers),

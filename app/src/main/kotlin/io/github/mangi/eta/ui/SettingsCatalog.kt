@@ -98,6 +98,7 @@ internal object SettingsKeys {
     const val ASSISTANTS = "assistants"
     const val MEMORY = "memory"
     const val SKILLS = "skills"
+    const val PLUGINS = "plugins"
     const val MCP_SERVERS = "mcp_servers"
     const val TOOL_RECIPES = "tool_recipes"
     const val IMAGEGEN_GALLERY = "imagegen_gallery"
@@ -464,6 +465,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = SettingsIcons.of(SettingsKeys.SKILLS),
                 group = groupContextExtensions,
                 destination = SettingsDestination.Route(AppRoute.Skills),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.PLUGINS,
+                title = "插件",
+                summary = null,
+                keywords = "plugin 插件 etaplugin QuickJS 脚本 扩展 小工具",
+                icon = SettingsIcons.of(SettingsKeys.PLUGINS),
+                group = groupContextExtensions,
+                destination = SettingsDestination.Route(AppRoute.Plugins),
             ),
         )
         add(
