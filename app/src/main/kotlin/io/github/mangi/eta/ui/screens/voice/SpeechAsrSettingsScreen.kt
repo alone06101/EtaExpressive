@@ -86,6 +86,17 @@ internal fun SpeechAsrSettingsScreen(
                 )
             }
         } else {
+            item(key = "scope-note") {
+                SectionCard("与原有语音的关系") {
+                    Text(
+                        text = "这里配置的多渠道识别与听写共用同一条麦克风：只要本页渠道可用，" +
+                            "听写就优先走它；否则自动退回原有的豆包云识别或离线语音包，不会两套同时占用麦克风。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
             item(key = "enabled") {
                 SectionCard("总开关") {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -228,14 +239,20 @@ internal fun SpeechAsrSettingsScreen(
                             saving = true
                             message = null
                             scope.launch {
+                                // 保存永远落盘：校验只用于「能不能用」，不能拿来当保存门禁——
+                                // 否则默认渠道（千问）没填 Key 时整页任何开关都改不动。
                                 runCatching {
-                                    validateSpeechSettings(snapshot, secretSnapshot, synthesis = false)
                                     SpeechSettingsRepository.save(snapshot)
                                     SpeechSettingsRepository.saveCredentials(context, secretSnapshot)
                                 }.onSuccess {
-                                    message = "已保存"
+                                    message = runCatching {
+                                        validateSpeechSettings(snapshot, secretSnapshot, synthesis = false)
+                                        "已保存；当前渠道可用"
+                                    }.getOrElse { error ->
+                                        "已保存，但当前渠道还不能用：" + (error.message ?: "配置不完整")
+                                    }
                                 }.onFailure { error ->
-                                    message = error.message ?: "保存失败"
+                                    message = "保存失败：" + (error.message ?: "未知错误")
                                 }
                                 saving = false
                             }

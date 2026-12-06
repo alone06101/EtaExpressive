@@ -143,15 +143,15 @@ internal class ComposerDictation(private val context: Context) {
                 // 离线识别：等包校验落定再判资格（云端已同步判过）。等待期间听写条按
                 // 「连接中」在场（listening=false），× 可随时取消；落定后仍未就绪才给
                 // 「去配置」提示（finally 收摊，notice 保留、active 翻 false）。
-                // 多云接管：只有豆包云未就绪时才启用；豆包云与离线 sherpa 仍走原链路。
-                val useMulti = if (!doubaoReady) {
-                    val usable = runCatching { MultiProviderSpeech.available(context) }.getOrDefault(false)
-                    if (!usable && session == id) notice = NotConfiguredMessage
-                    usable
-                } else {
-                    false
+                // 多云优先：设置页里的渠道可用时接管听写；不可用则回退原有豆包云 / 离线语音包。
+                // 默认 SpeechSettings.asr 是千问但凭据为空，available 为 false，因此对没配过
+                // 新渠道的用户行为与改动前完全一致。
+                val useMulti = runCatching { MultiProviderSpeech.available(context) }.getOrDefault(false)
+                // 豆包声明了云识别但凭据不就绪、且多云也不可用：维持原来的同步判死语义。
+                if (!useMulti && settings.cloudAsr && !doubaoReady) {
+                    if (session == id) notice = NotConfiguredMessage
+                    return@launch
                 }
-                if (!doubaoReady && !useMulti) return@launch
                 if (!useMulti && !settings.cloudAsr &&
                     !SpeechInputSession.awaitReady(VoiceEntryMode.UNIVERSAL, settings, context)
                 ) {
