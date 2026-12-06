@@ -1,6 +1,6 @@
 package io.github.mangi.eta.agent.plugin.runtime
 
-import io.github.mangi.eta.agent.model.provider.AgentHttpClient
+import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.plugin.js.QuickJsNativeBridge
 import io.github.mangi.eta.agent.plugin.model.PluginManifest
 import io.github.mangi.eta.agent.plugin.model.PluginManifestParser

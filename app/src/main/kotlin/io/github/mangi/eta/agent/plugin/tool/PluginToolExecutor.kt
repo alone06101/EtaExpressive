@@ -1,7 +1,7 @@
 package io.github.mangi.eta.agent.plugin.tool
 
 import android.content.Context
-import io.github.mangi.eta.agent.model.provider.AgentModelClient
+import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.agent.plugin.model.PluginToolDeclaration
 import io.github.mangi.eta.agent.plugin.runtime.PluginManager
 import io.github.mangi.eta.agent.plugin.runtime.PluginValidator
