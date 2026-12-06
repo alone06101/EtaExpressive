@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.158**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.159**。
 
+- 本版（etaexp.159）：修掉 158 里 SSE 诊断分支中把变量引用错写成模板占位的语法错误（158 因此未能发版）。
 - 本版（etaexp.158）：修「画好了却看不到」——工具卡片预览在 runtime 进程里因拿不到 App 上下文被清成空，现在退化为下发本地路径（UI 可直接读文件渲染）；图片尺寸白名单（1080x2400 这类自动纠正到 720x1440 等）；SSE 空连接单独 warn 记录，便于区分「上游零事件」与真正的「重连失败」。
 - 本版（etaexp.157）：修掉 156 的描述字符串拼接错误（导致 compileDebugKotlin 失败、被单测闸拦下未发版）。
 - 本版（etaexp.156）：生图改为进程级串行执行（同批多个 generate_image 自动排队，不再并发撞 429），工具描述明确「一次只画 1 张，多张请分次调用」。

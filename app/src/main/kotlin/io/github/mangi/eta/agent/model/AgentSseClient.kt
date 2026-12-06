@@ -44,7 +44,7 @@ internal object AgentSseClient {
             timings.report(System.nanoTime(), final)?.let {
                 // Diagnostics must never fail or replace the actual network outcome.
                 runCatching {
-                    if (final && $it.contains("events=0")) {
+                    if (final && it.contains("events=0")) {
                         io.github.mangi.eta.core.AndroidAgentLogger.warn(
                             "SseDiag id=$timingId 空连接：上游未返回任何事件 $it",
                         )
