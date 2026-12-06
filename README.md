@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.150**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.151**。
 
+- 本版（etaexp.151）修复：生图回填不再让整轮 run 失败——本地缓存图片就地物化为 data URL 再交给模型，物化不了（不存在、超过 4MB、读取失败）仍按原契约报错而不是悄悄泄漏本地路径；插件页补齐 EtaDimens 令牌。
 - 本版（etaexp.150）修复：生图后把图片回填给模型时，本地缓存路径未被物化导致整轮 run 失败（type=d40「模型图片尚未在 Agent Runtime 中物化」）——现在就地转成 data URL，超限或读取失败时跳过该图而不中断；插件页补齐 EtaDimens 令牌。
 - 本版（etaexp.149）修复：多云识别页的开关与字段改动即时落盘（250ms 防抖），不再出现「开关退出后自己弹回打开」；底部保存按钮保留，额外做一次可用性校验。
 - 本版（etaexp.148）：语音识别收敛为单一路径（多云渠道并入 SpeechInputSession，豆包优先、未配置才回落）；「实时任务清单」进度条改为可配置（设置 → 任务偏好：显示 / 默认展开明细 / 完成后保留），并显示完成百分比、当前步骤与已用时。

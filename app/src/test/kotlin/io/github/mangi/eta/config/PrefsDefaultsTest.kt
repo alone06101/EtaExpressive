@@ -34,6 +34,9 @@ class PrefsDefaultsTest {
         assertEquals(
             mapOf(
                 Prefs.Keys.HIDE_THINKING_BLOCKS to true,
+                Prefs.Keys.AGENT_TASK_PROGRESS_BAR to true,
+                Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL to true,
+                Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE to false,
                 Prefs.Keys.AGENT_OPTION_DIALOG to false,
                 Prefs.Keys.SCHEDULED_RUN_DIAG to true,
                 Prefs.Keys.AGENT_SELF_REVIEW_ENABLED to false,
@@ -106,6 +109,9 @@ class PrefsDefaultsTest {
         assertEquals(
             setOf(
                 Prefs.Keys.AGENT_SELF_REVIEW_ENABLED,
+                Prefs.Keys.AGENT_TASK_PROGRESS_BAR,
+                Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL,
+                Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE,
                 Prefs.Keys.AGENT_SELF_REVIEW_MODEL,
                 Prefs.Keys.AGENT_SELF_REVIEW_MODE,
                 Prefs.Keys.HIDE_THINKING_BLOCKS,

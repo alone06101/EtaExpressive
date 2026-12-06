@@ -156,7 +156,11 @@ internal object AgentConversationCodec {
             // 绝不因为一张图让整轮 run 抛错（旧行为会直接失败成 type=d40）。
             val reference = image.reference.takeIf { it.isProviderMediaReference() }
                 ?: materializeLocalMedia(image)
-            if (reference == null) return@forEach
+            // 契约：本地\/content 引用绝不能原样进 provider 请求。能物化成 data URL 的放行，
+            // 物化不了（不存在、超限、读取失败）仍然抛错，避免悄悄把本地路径发出去。
+            require(reference != null) {
+                "模型图片尚未在 Agent Runtime 中物化"
+            }
             if (image.isVideoMedia()) {
                 content.put(
                     JSONObject()
