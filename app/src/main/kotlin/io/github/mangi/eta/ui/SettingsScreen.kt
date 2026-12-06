@@ -651,7 +651,6 @@ internal fun SettingsScreen(
                     )
                 }
 
-                row(key = SettingsKeys.MCP_SERVERS) {
                 row(key = SettingsKeys.PLUGINS) {
                     EtaClickableRow(
                         title = "插件",
@@ -664,6 +663,7 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.MCP_SERVERS) {
                     EtaClickableRow(
                         title = stringResource(R.string.route_mcp_servers),
                         leading = {
