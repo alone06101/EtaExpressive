@@ -21,7 +21,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -34,14 +36,19 @@ import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.runtime.AgentTaskItem
 import io.github.mangi.eta.agent.runtime.AgentTaskListState
 import io.github.mangi.eta.agent.runtime.AgentTaskStatus
+import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.ui.adaptive.EtaProgressBar
-import androidx.compose.runtime.LaunchedEffect
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
 
 /**
  * 输入框正上方的实时任务清单进度条。
  *
- * 数据来自 update_task_list 工具；任务全部完成或清单为空时不占位。
- * 完成后由执行器清空状态，历史留在对话里，不会把聊天刷乱。
+ * 数据来自 update_task_list 工具；清单为空时不占位。显示行为由三个设置项控制
+ * （设置 → 实时任务清单）：总开关、默认展开明细、完成后是否保留。
+ *
+ * 明细区列出逐条任务：完成的打勾、正在跑的用高亮 + 主题色、未开始的灰显；
+ * 头部给出 done/总数、百分比、当前步骤与已用时（每秒刷新，只在清单非空时计时）。
  */
 @Composable
 internal fun AgentTaskListProgressBar(
@@ -52,14 +59,43 @@ internal fun AgentTaskListProgressBar(
      */
     active: Boolean = true,
 ) {
+    // 设置项在组合期直接读取：设置页返回或输入栏重组时即生效，不额外起监听。
+    if (!Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_BAR)) return
+    val detailByDefault = Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL)
+    val keepAfterDone = Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE)
+
     var tasks by remember { mutableStateOf(AgentTaskListState.tasks.value) }
     LaunchedEffect(Unit) {
         AgentTaskListState.tasks.collect { tasks = it }
     }
-    if (tasks.isEmpty() || !active) return
-    var expanded by rememberSaveable { mutableStateOf(true) }
+    var expanded by rememberSaveable { mutableStateOf(detailByDefault) }
+
+    var startedAt by remember { mutableLongStateOf(0L) }
+    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(tasks.isNotEmpty()) {
+        if (tasks.isEmpty()) {
+            startedAt = 0L
+            return@LaunchedEffect
+        }
+        if (startedAt == 0L) startedAt = System.currentTimeMillis()
+        // 每秒刷新一次「已用时」；清单清空后协程随 key 变化结束。
+        while (true) {
+            now = System.currentTimeMillis()
+            delay(1_000)
+        }
+    }
+
+    if (tasks.isEmpty()) return
     val done = tasks.count { it.status == AgentTaskStatus.DONE }
     val running = tasks.firstOrNull { it.status == AgentTaskStatus.RUNNING }
+    val allDone = done == tasks.size
+    // 完成后：设置允许保留则继续显示（供用户回看做了什么），否则随 run 结束收起。
+    val visible = active || (keepAfterDone && allDone)
+    if (!visible) return
+
+    val ratio = done.toFloat() / tasks.size.toFloat()
+    val percent = (ratio * 100f).roundToInt()
+    val elapsedSeconds = if (startedAt == 0L) 0L else (now - startedAt) / 1000L
 
     Column(
         modifier = modifier
@@ -84,12 +120,21 @@ internal fun AgentTaskListProgressBar(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "任务 " + done + "/" + tasks.size + (running?.let { " · " + it.title } ?: ""),
+                text = "任务 " + done + "/" + tasks.size + " · " + percent + "%" +
+                    (running?.let { " · " + it.title } ?: if (allDone) " · 已完成" else ""),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurface,
                 maxLines = 1,
             )
             Spacer(modifier = Modifier.weight(1f))
+            if (elapsedSeconds > 0L) {
+                Text(
+                    text = formatElapsed(elapsedSeconds),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+            }
             Icon(
                 imageVector = if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                 contentDescription = null,
@@ -98,15 +143,31 @@ internal fun AgentTaskListProgressBar(
             )
         }
         EtaProgressBar(
-            progress = done.toFloat() / tasks.size.toFloat(),
+            progress = ratio,
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(8.dp)),
         )
         if (expanded) {
             tasks.forEach { item -> TaskListRow(item) }
+            if (tasks.size > 1) {
+                Text(
+                    text = "剩 " + (tasks.size - done) + " 项 · 共 " + tasks.size + " 项",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
+}
+
+/** 秒数转 1m23s / 45s，超过一小时用 1h02m。 */
+private fun formatElapsed(seconds: Long): String {
+    if (seconds < 60L) return seconds.toString() + "s"
+    val minutes = seconds / 60L
+    if (minutes < 60L) return minutes.toString() + "m" + (seconds % 60L).toString().padStart(2, '0') + "s"
+    val hours = minutes / 60L
+    return hours.toString() + "h" + (minutes % 60L).toString().padStart(2, '0') + "m"
 }
 
 @Composable

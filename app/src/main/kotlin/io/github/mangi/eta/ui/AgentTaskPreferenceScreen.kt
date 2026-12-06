@@ -19,6 +19,8 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.device.AgentTaskSurface
 import io.github.mangi.eta.agent.device.AgentTaskSurfaceMode
 import io.github.mangi.eta.agent.virtualdisplay.VirtualDisplayController
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.ui.adaptive.EtaSwitchRow
 import io.github.mangi.eta.ui.adaptive.EtaClickableRow
 import io.github.mangi.eta.ui.adaptive.EtaGroupHorizontalPadding
 import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
@@ -36,6 +38,12 @@ internal fun AgentTaskPreferenceScreen(
     onOpenVirtualDisplay: () -> Unit = {},
 ) {
     var selected by remember { mutableStateOf(AgentTaskSurface.stored()) }
+    // 实时任务清单进度条的三项设置：改动立即写入并生效（输入栏重组即刷新）。
+    var progressBar by remember { mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_BAR)) }
+    var progressDetail by remember { mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL)) }
+    var progressKeep by remember {
+        mutableStateOf(Prefs.isEnabled(Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE))
+    }
     // 只订阅去重后的「运行中 / 应用名 / 显示 ID」：实时帧以 6fps 更新时本页不跟着重组。
     // collectAsStateWithLifecycle() 的 StateFlow 重载自行读取当前快照作为初始值，
     // 组合期不直接调 StateFlow.value（会触发 StateFlowValueCalledInComposition）；
@@ -89,6 +97,53 @@ internal fun AgentTaskPreferenceScreen(
                                     },
                                 )
                             }
+                        }
+                    }
+                }
+                item(key = "task-progress") {
+                    EtaSegmentedColumn(
+                        modifier = Modifier
+                            .padding(
+                                start = EtaGroupHorizontalPadding,
+                                end = EtaGroupHorizontalPadding,
+                                bottom = EtaSegmentedGroupSpacing,
+                            ),
+                        title = "实时任务清单",
+                    ) {
+                        item(key = "progress-bar") {
+                            EtaSwitchRow(
+                                title = "显示进度条",
+                                summary = "在输入框上方显示模型上报的任务清单与完成度",
+                                checked = progressBar,
+                                onCheckedChange = {
+                                    progressBar = it
+                                    Prefs.putBoolean(Prefs.Keys.AGENT_TASK_PROGRESS_BAR, it)
+                                },
+                            )
+                        }
+                        item(key = "progress-detail") {
+                            EtaSwitchRow(
+                                title = "默认展开明细",
+                                summary = "直接列出每个步骤；关闭时只显示一行摘要，点标题展开",
+                                checked = progressDetail,
+                                enabled = progressBar,
+                                onCheckedChange = {
+                                    progressDetail = it
+                                    Prefs.putBoolean(Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL, it)
+                                },
+                            )
+                        }
+                        item(key = "progress-keep") {
+                            EtaSwitchRow(
+                                title = "完成后保留",
+                                summary = "全部步骤完成后仍显示清单，直到下一次上报覆盖",
+                                checked = progressKeep,
+                                enabled = progressBar,
+                                onCheckedChange = {
+                                    progressKeep = it
+                                    Prefs.putBoolean(Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE, it)
+                                },
+                            )
                         }
                     }
                 }

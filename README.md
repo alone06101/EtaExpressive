@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.147**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.148**。
 
+- 本版（etaexp.148）：语音识别收敛为单一路径（多云渠道并入 SpeechInputSession，豆包优先、未配置才回落）；「实时任务清单」进度条改为可配置（设置 → 任务偏好：显示 / 默认展开明细 / 完成后保留），并显示完成百分比、当前步骤与已用时。
 - 本版（etaexp.147）修复：设置页「插件」入口被错误嵌套在 MCP 行内部导致看不到；现在独立成行（上下文与扩展组）。
 - 本版（etaexp.146）修复：打开「多云识别（备用渠道）」直接闪退（页面内两个 item 用了同一个 LazyColumn key）。
 - 本版（etaexp.145）新增：**QuickJS 插件底座**（.etaplugin 导入、AI 生成插件闭环、插件工具注册、coexist 共存变体）与**多云语音识别**（千问 / MiMo / DeepSeek + OSS 中转，作为豆包未就绪时的备用渠道）；另补只读工具 github_account，可直接回答 GitHub 是否已登录、终端凭证是否已同步。

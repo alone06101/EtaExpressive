@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.147**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.148**.
 
+- etaexp.148: speech recognition now has a single path (multi-provider folded into SpeechInputSession; Doubao first, fallback when unset); the live task-list bar is configurable (Settings > Task preferences: show / expand details by default / keep after done) and shows percent, current step and elapsed time.
 - etaexp.147: fixes the Settings entry for Plugins being nested inside the MCP row (invisible); it is now its own row.
 - etaexp.146: fixes a crash when opening Multi-provider Recognition (two items shared one LazyColumn key).
 - etaexp.145: QuickJS plugin runtime (.etaplugin import, sandbox, AI authoring loop, plugin tools, coexist variant) and multi-provider speech recognition (Qwen / MiMo / DeepSeek + OSS relay, used when Doubao is not configured).

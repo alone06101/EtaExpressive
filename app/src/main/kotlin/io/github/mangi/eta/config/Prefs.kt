@@ -296,6 +296,12 @@ internal object Prefs {
         /** 按「服务商 + 模型」记住的工具档；值是 JSON 对象 { "provider|model": "code" }。 */
         const val AGENT_TOOL_PROFILES = "agent_tool_profiles"
         const val AGENT_RUNTIME_CONFIG_JSON = "agent_runtime_config_json"
+        /** 输入框上方「实时任务清单」进度条的总开关。 */
+        const val AGENT_TASK_PROGRESS_BAR = "agent_task_progress_bar"
+        /** 进度条默认展开：直接列出逐条任务，而不是只显示一行摘要。 */
+        const val AGENT_TASK_PROGRESS_DETAIL = "agent_task_progress_detail"
+        /** 任务全部完成后仍保留进度条（直到下一次清单被写入）。 */
+        const val AGENT_TASK_PROGRESS_KEEP_AFTER_DONE = "agent_task_progress_keep_after_done"
         const val AGENT_AUTO_COMPRESS_ENABLED = "agent_auto_compress_enabled"
         const val AGENT_COMPRESS_MODEL_PROVIDER_ID = "agent_compress_model_provider_id"
         const val AGENT_COMPRESS_MODEL_ID = "agent_compress_model_id"
@@ -416,6 +422,9 @@ internal object Prefs {
          * 会让「非本地 Agent 键」的遍历（增强页历史快照）继续当成在用开关处理。
          */
         val BOOLEAN_DEFAULTS: Map<String, Boolean> = mapOf(
+            AGENT_TASK_PROGRESS_BAR to true,
+            AGENT_TASK_PROGRESS_DETAIL to true,
+            AGENT_TASK_PROGRESS_KEEP_AFTER_DONE to false,
             HIDE_THINKING_BLOCKS to true,
             AGENT_OPTION_DIALOG to false,
             POWER_KEY_TAKEOVER to false,
@@ -471,6 +480,9 @@ internal object Prefs {
 
         /** 由 Eta Runtime 最终裁决、不要求 Xposed 框架在线的开关。 */
         val LOCAL_AGENT_KEYS: Set<String> = setOf(
+            AGENT_TASK_PROGRESS_BAR,
+            AGENT_TASK_PROGRESS_DETAIL,
+            AGENT_TASK_PROGRESS_KEEP_AFTER_DONE,
             AGENT_OPTION_DIALOG,
             AGENT_SELF_REVIEW_ENABLED,
             AGENT_SELF_REVIEW_MODEL,
