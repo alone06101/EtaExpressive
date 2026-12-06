@@ -151,9 +151,12 @@ internal object AgentConversationCodec {
                 .put("text", text)
         )
         images.forEach { image ->
-            require(image.reference.isProviderMediaReference()) {
-                "模型图片尚未在 Agent Runtime 中物化"
-            }
+            // 工具产出的图片可能只有本地路径（generate_image 落在缓存目录里）。
+            // 这里就地物化成 data URL；超过上限或读不到时跳过该图片——
+            // 绝不因为一张图让整轮 run 抛错（旧行为会直接失败成 type=d40）。
+            val reference = image.reference.takeIf { it.isProviderMediaReference() }
+                ?: materializeLocalMedia(image)
+            if (reference == null) return@forEach
             if (image.isVideoMedia()) {
                 content.put(
                     JSONObject()
@@ -290,6 +293,29 @@ internal object AgentConversationCodec {
 
     private fun String.isProviderMediaReference(): Boolean =
         isProviderImageReference() || startsWith("data:video/", ignoreCase = true)
+
+    /** 单张图片内联上限：BASE64 后约 1.33 倍，4MB 原图约 5.3MB 文本，够用且不撑爆请求体。 */
+    private const val MAX_INLINE_MEDIA_BYTES = 4L * 1024L * 1024L
+
+    /**
+     * 把本地文件路径物化成 provider 可取的 data URL。
+     * 返回 null 表示「这张图这次不发给模型」（不存在、超限、读取失败）。
+     */
+    private fun materializeLocalMedia(image: AgentModelClient.ModelImage): String? {
+        val raw = image.reference.trim()
+        if (raw.isEmpty()) return null
+        val path = raw.removePrefix("file://")
+        val file = java.io.File(path)
+        if (!file.isFile) return null
+        if (file.length() <= 0L || file.length() > MAX_INLINE_MEDIA_BYTES) return null
+        return runCatching {
+            val bytes = file.readBytes()
+            val mime = image.mimeType.takeIf { it.startsWith("image/") || it.startsWith("video/") }
+                ?: "image/png"
+            "data:" + mime + ";base64," +
+                android.util.Base64.encodeToString(bytes, android.util.Base64.NO_WRAP)
+        }.getOrNull()
+    }
 
     fun assistantHistoryMessage(
         source: JSONObject,

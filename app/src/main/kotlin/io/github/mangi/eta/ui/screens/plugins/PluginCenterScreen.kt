@@ -31,6 +31,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.plugin.model.InstalledPluginRecord
 import io.github.mangi.eta.agent.plugin.model.PendingPluginInstall
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import io.github.mangi.eta.ui.adaptive.EtaExtendedFab
 import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
 import io.github.mangi.eta.ui.state.AgentPluginsStore
@@ -88,7 +89,7 @@ internal fun PluginCenterScreen(
                     text = "正在解包与校验插件…",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
                 )
             }
         }
@@ -112,7 +113,7 @@ internal fun PluginCenterScreen(
                     text = "还没有安装插件。可以让 AI 用 plugin-builder 生成一个 .etaplugin，或点右下角直接导入。",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
                 )
             }
         }
@@ -171,7 +172,7 @@ private fun SectionTitle(text: String) {
         style = MaterialTheme.typography.titleSmall,
         fontWeight = FontWeight.SemiBold,
         color = MaterialTheme.colorScheme.primary,
-        modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 16.dp, bottom = 6.dp),
+        modifier = Modifier.padding(start = EtaDimens.SpaceLg, end = EtaDimens.SpaceLg, top = EtaDimens.SpaceLg, bottom = EtaDimens.SpaceSm),
     )
 }
 
@@ -187,10 +188,10 @@ private fun PluginRow(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceXs),
     ) {
         Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+            modifier = Modifier.padding(horizontal = 1EtaDimens.SpaceXs, vertical = EtaDimens.SpaceMd),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -250,11 +251,11 @@ private fun PendingInstallRow(
         color = MaterialTheme.colorScheme.secondaryContainer,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp),
+            .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceXs),
     ) {
         Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
+            modifier = Modifier.padding(1EtaDimens.SpaceXs),
+            verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
         ) {
             Text(
                 text = manifest.name + "（来自 " + pending.sourceLabel + "）",
@@ -275,7 +276,7 @@ private fun PendingInstallRow(
                     style = MaterialTheme.typography.labelSmall,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 TextButton(onClick = onConfirm) { Text("确认安装") }
                 TextButton(onClick = onDismiss) { Text("忽略") }
             }

@@ -63,6 +63,8 @@ class DesignSystemRulesTest {
             "app/src/main/kotlin/io/github/mangi/eta/ui/markdown/MarkdownInline.kt",
             // 代码块语法色板：动态取色没有稳定的语法色角色，深浅两套色值在此固定。
             "app/src/main/kotlin/io/github/mangi/eta/ui/markdown/CodeSyntaxHighlighter.kt",
+            // 富块（Eta 图表/任务/画廊）的代码块语法色板：与上一条同理，属固定色板。
+            "app/src/main/kotlin/io/github/mangi/eta/ui/markdown/rich/RichBlockModels.kt",
         )
         val hits = violations(
             Regex("""Color\(0x"""),
