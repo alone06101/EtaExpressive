@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.voice.asr
 
+import io.github.mangi.eta.data.model.SpeechCredentials
+import io.github.mangi.eta.data.model.SpeechOssConfig
 import java.net.URI
 import java.security.MessageDigest
 import java.time.Instant
@@ -7,6 +9,8 @@ import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import javax.crypto.Mac
 import javax.crypto.spec.SecretKeySpec
+import okhttp3.Request
+import okhttp3.RequestBody
 
 /**
  * 阿里云 OSS 存储配置（自包含版本）。
@@ -91,6 +95,41 @@ internal object OssSpeechSigner {
         val signed = signature(credentials.accessKeySecret, config.region, time, scope, canonical)
         return url + "?" + query + "&x-oss-signature=" + signed
     }
+
+    /** 兼容层：直接产出 okhttp Request（SpeechOssUpload 的 PUT/DELETE 走这里）。 */
+    fun request(
+        config: SpeechOssConfig,
+        secrets: SpeechCredentials,
+        key: String,
+        method: String,
+        body: RequestBody? = null,
+        now: Instant = Instant.now(),
+    ): Request {
+        val signed = buildRequest(
+            config = AsrOssConfig(config.region, config.bucket, config.endpoint),
+            credentials = AsrOssCredentials(secrets.ossAccessKeyId, secrets.ossAccessKeySecret),
+            key = key,
+            method = method,
+            contentType = body?.contentType()?.toString(),
+            now = now,
+        )
+        return Request.Builder().url(signed.url).method(method, body).apply {
+            signed.headers.forEach { (name, value) -> header(name, value) }
+        }.build()
+    }
+
+    /** 兼容层：15 分钟只读预签名 URL。 */
+    fun readUrl(
+        config: SpeechOssConfig,
+        secrets: SpeechCredentials,
+        key: String,
+        now: Instant = Instant.now(),
+    ): String = presignedUrl(
+        config = AsrOssConfig(config.region, config.bucket, config.endpoint),
+        credentials = AsrOssCredentials(secrets.ossAccessKeyId, secrets.ossAccessKeySecret),
+        key = key,
+        now = now,
+    )
 
     fun signature(secret: String, region: String, time: String, scope: String, canonical: String): String {
         var key = ("aliyun_v4" + secret).toByteArray(Charsets.UTF_8)

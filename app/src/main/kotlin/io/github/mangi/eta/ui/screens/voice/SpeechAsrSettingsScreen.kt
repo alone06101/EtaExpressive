@@ -26,6 +26,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.agent.voice.audio.validateSpeechSettings
 import io.github.mangi.eta.data.model.AsrProvider
+import io.github.mangi.eta.data.model.SpeechCredentialField
 import io.github.mangi.eta.data.model.SpeechCredentials
 import io.github.mangi.eta.data.model.SpeechSettings
 import io.github.mangi.eta.data.repository.SpeechSettingsRepository
@@ -130,7 +131,7 @@ internal fun SpeechAsrSettingsScreen(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Field("千问 API Key", secrets.qwenAsr) { v ->
-                                updateCredentials { it.copy(qwenAsr = v) }
+                                updateCredentials { it.withValue(SpeechCredentialField.QWEN_ASR, v) }
                             }
                             Field("Base URL（可空，默认可按地域）", current.qwenAsr.baseUrl) { v ->
                                 updateSettings { it.copy(qwenAsr = it.qwenAsr.copy(baseUrl = v)) }
@@ -139,7 +140,7 @@ internal fun SpeechAsrSettingsScreen(
 
                         AsrProvider.DOUBAO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Field("豆包 Access Key", secrets.doubaoAsr) { v ->
-                                updateCredentials { it.copy(doubaoAsr = v) }
+                                updateCredentials { it.withValue(SpeechCredentialField.DOUBAO_ASR, v) }
                             }
                             Field("App ID", current.doubaoAsr.appId) { v ->
                                 updateSettings { it.copy(doubaoAsr = it.doubaoAsr.copy(appId = v)) }
@@ -151,7 +152,7 @@ internal fun SpeechAsrSettingsScreen(
 
                         AsrProvider.MIMO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Field("MiMo API Key", secrets.mimoAsr) { v ->
-                                updateCredentials { it.copy(mimoAsr = v) }
+                                updateCredentials { it.withValue(SpeechCredentialField.MIMO_ASR, v) }
                             }
                             Field("Base URL", current.mimoAsr.baseUrl) { v ->
                                 updateSettings { it.copy(mimoAsr = it.mimoAsr.copy(baseUrl = v)) }
@@ -160,7 +161,7 @@ internal fun SpeechAsrSettingsScreen(
 
                         AsrProvider.DEEPSEEK -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Field("DeepSeek API Key", secrets.deepseekAsr) { v ->
-                                updateCredentials { it.copy(deepseekAsr = v) }
+                                updateCredentials { it.withValue(SpeechCredentialField.DEEPSEEK_ASR, v) }
                             }
                             Field("Base URL", current.deepseekAsr.baseUrl) { v ->
                                 updateSettings { it.copy(deepseekAsr = it.deepseekAsr.copy(baseUrl = v)) }
@@ -186,10 +187,10 @@ internal fun SpeechAsrSettingsScreen(
                             updateSettings { it.copy(oss = it.oss.copy(prefix = v)) }
                         }
                         Field("AccessKey ID", secrets.ossAccessKeyId) { v ->
-                            updateCredentials { it.copy(ossAccessKeyId = v) }
+                            updateCredentials { it.withValue(SpeechCredentialField.OSS_KEY_ID, v) }
                         }
                         Field("AccessKey Secret", secrets.ossAccessKeySecret) { v ->
-                            updateCredentials { it.copy(ossAccessKeySecret = v) }
+                            updateCredentials { it.withValue(SpeechCredentialField.OSS_KEY_SECRET, v) }
                         }
                     }
                 }
