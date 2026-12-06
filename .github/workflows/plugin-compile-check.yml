@@ -5,7 +5,7 @@ name: Plugin Runtime Compile Check
 on:
   push:
     branches:
-      - "feat/quickjs-plugin-runtime"
+      - "feat/**"
   pull_request:
     branches:
       - main
