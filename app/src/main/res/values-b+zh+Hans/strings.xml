@@ -3706,4 +3706,5 @@
   <string name="image_gallery_clear_confirm">删除全部 %1$d 张生成图？约占用 %2$s MB，删除后无法恢复。</string>
   <string name="repo_err_speech_credentials_save_failed">语音凭据保存失败</string>
   <string name="repo_err_speech_credentials_unavailable">语音凭据无法解密，请重新填写并保存</string>
+    <string name="tool_github_account">GitHub 账号</string>
 </resources>

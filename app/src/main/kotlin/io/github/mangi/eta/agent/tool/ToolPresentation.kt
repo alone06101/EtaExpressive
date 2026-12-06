@@ -10,6 +10,7 @@ import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.StickyNote2
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Build
@@ -129,6 +130,7 @@ internal object ToolPresentation {
         "wait_for_text" -> R.string.tool_wait_for_text
         "wait_for_package" -> R.string.tool_wait_for_package
         "search_apps" -> R.string.tool_search_apps
+        "github_account" -> R.string.tool_github_account
         "get_current_context" -> R.string.tool_current_context
         "launch_app" -> R.string.tool_launch_app
         "open_uri" -> R.string.tool_open_uri
@@ -251,6 +253,8 @@ internal object ToolPresentation {
         "start_virtual_session", "keep_virtual_result", "finish_virtual_session", "inspect_virtual_backend" -> Icons.Rounded.ScreenshotMonitor
         // present_to_user：把虚拟屏内容呈现回物理主屏（收银台/安全窗口临门一脚）。
         "present_to_user" -> Icons.Rounded.ScreenshotMonitor
+        // GitHub 账号探测：账号语义，区别于虚拟屏与工具配置。
+        "github_account" -> Icons.Rounded.AccountCircle
         // 屏幕观察族：眼睛语义，区别于虚拟屏（ScreenshotMonitor）的「屏幕搬运」。
         "observe" -> Icons.Rounded.Visibility
         "observe_screen" -> Icons.Rounded.Visibility
