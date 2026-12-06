@@ -123,6 +123,24 @@
 
 ---
 
+### 顺带修掉的契约冲突（两分支共用）
+
+接入新路由与设置项时，仓库的 Python 源码契约抓出三处必须同步的地方，已全部修好：
+
+1. AgentNavigator.kt 的 appRouteTypes 必须登记新路由（漏了会在运行期抛「未登记的 NavEntry 类型」）。
+   已补 AppRoute.Plugins 与 AppRoute.SpeechAsrSettings。
+2. SettingsWideLayout.kt 必须为新设置项登记「路由 -> 锚点键」映射，已补两处。
+3. ComposerDictation.kt 的云端同步判据字面量被契约锁定（离线判定必须留在 awaitReady 里），
+   多云接管改写成「记一个 blocked 标记但不提前 return」，两边都满足。
+
+另修了一个主干既有缺陷：Markdown 的 Mermaid 预览 WebView 没有实现 onRenderProcessGone，
+渲染进程被系统回收时会连应用一起被杀；已补最保守的处理（声明已处理 + 清 tag，不 destroy），
+并把该文件登记进 test_webview_renderer_exit_contract 的清单（清单仍是硬约束：
+三个匿名 WebViewClient 都必须实现该方法）。
+
+结果：两个分支上 python3 -m unittest discover -s app/src/test/python 均为 856 tests OK
+（main 上原本有 1 个失败）。
+
 ## 四、风险与回滚
 
 - 体积：libeta_quickjs.so 1.05MB（arm64-v8a）。不需要插件时整目录回滚即可。
