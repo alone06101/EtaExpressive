@@ -47,6 +47,9 @@ sealed interface AppRoute : NavKey {
     data object Skills : AppRoute
 
     @Serializable
+    data object SpeechAsrSettings : AppRoute
+
+    @Serializable
     data object Permissions : AppRoute
 
     @Serializable

@@ -98,6 +98,7 @@ internal object SettingsKeys {
     const val ASSISTANTS = "assistants"
     const val MEMORY = "memory"
     const val SKILLS = "skills"
+    const val SPEECH_ASR = "speech_asr"
     const val MCP_SERVERS = "mcp_servers"
     const val TOOL_RECIPES = "tool_recipes"
     const val IMAGEGEN_GALLERY = "imagegen_gallery"
@@ -475,6 +476,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = SettingsIcons.of(SettingsKeys.MCP_SERVERS),
                 group = groupContextExtensions,
                 destination = SettingsDestination.Route(AppRoute.McpServers),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.SPEECH_ASR,
+                title = "语音识别",
+                summary = "渠道、凭据与 OSS",
+                keywords = "asr 语音识别 听写 通义 千问 豆包 mimo deepseek oss 凭据",
+                icon = SettingsIcons.of(SettingsKeys.SPEECH_ASR),
+                group = groupContextExtensions,
+                destination = SettingsDestination.Route(AppRoute.SpeechAsrSettings),
             ),
         )
         add(

@@ -112,6 +112,7 @@ internal object SettingsIcons {
         SettingsKeys.PICKUP_CODES -> Icons.AutoMirrored.Rounded.ReceiptLong
         SettingsKeys.REMOTE_AGENTS -> Icons.Rounded.Lan
         SettingsKeys.SKILLS -> Icons.Rounded.Extension
+        SettingsKeys.SPEECH_ASR -> Icons.Rounded.RecordVoiceOver
         // 子代理沿用历史别名 SubAgents（其值就是 AccountTree）：直接取官方图标，别名不再参与。
         SettingsKeys.SUB_AGENTS -> Icons.Rounded.AccountTree
         SettingsKeys.SYSTEM_ENHANCE -> Icons.Rounded.Bolt

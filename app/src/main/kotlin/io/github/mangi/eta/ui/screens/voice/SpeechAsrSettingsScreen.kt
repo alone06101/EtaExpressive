@@ -1,0 +1,287 @@
+package io.github.mangi.eta.ui.screens.voice
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.agent.voice.audio.validateSpeechSettings
+import io.github.mangi.eta.data.model.AsrProvider
+import io.github.mangi.eta.data.model.SpeechCredentials
+import io.github.mangi.eta.data.model.SpeechSettings
+import io.github.mangi.eta.data.repository.SpeechSettingsRepository
+import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
+import kotlinx.coroutines.launch
+
+/**
+ * 语音识别设置（expr 版）。
+ *
+ * eta-flat 的设置页依赖 11 个自研 UI 基件（ScaffoldPage / SettingsTextField /
+ * SpeechLifecycle / currentGlassOverlayBackdrop 等），无法整页移植；这里保留配置语义：
+ * 识别开关、渠道选择、各渠道凭据与 OSS，保存走 SpeechSettingsRepository。
+ */
+@Composable
+internal fun SpeechAsrSettingsScreen(
+    onBack: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val listState = rememberLazyListState()
+    var settings by remember { mutableStateOf<SpeechSettings?>(null) }
+    var credentials by remember { mutableStateOf<SpeechCredentials?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var saving by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        settings = runCatching { SpeechSettingsRepository.settings() }.getOrNull()
+        credentials = runCatching { SpeechSettingsRepository.credentials(context) }.getOrNull()
+    }
+
+    fun updateSettings(block: (SpeechSettings) -> SpeechSettings) {
+        settings = settings?.let(block)
+    }
+
+    fun updateCredentials(block: (SpeechCredentials) -> SpeechCredentials) {
+        credentials = credentials?.let(block)
+    }
+
+    val current = settings
+    val secrets = credentials
+
+    EtaScaffoldPage(
+        title = "语音识别",
+        onBack = onBack,
+        modifier = modifier,
+        listState = listState,
+    ) {
+        if (current == null || secrets == null) {
+            item(key = "loading") {
+                Text(
+                    text = "正在读取语音配置…",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        } else {
+            item(key = "enabled") {
+                SectionCard("总开关") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("启用语音输入", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                text = "关闭后保留配置，但听写与浮窗都不再启动识别",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = current.recognitionEnabled,
+                            onCheckedChange = { enabled ->
+                                updateSettings { it.copy(recognitionEnabled = enabled) }
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "provider") {
+                SectionCard("识别渠道") {
+                    AsrProvider.entries.forEach { provider ->
+                        val selected = current.asr == provider
+                        OutlinedButton(
+                            onClick = { updateSettings { it.copy(asr = provider) } },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                text = if (selected) "选中 · " + provider.name else provider.name,
+                                color = if (selected) MaterialTheme.colorScheme.primary
+                                else MaterialTheme.colorScheme.onSurface,
+                            )
+                        }
+                    }
+                }
+            }
+
+            item(key = "provider-fields") {
+                SectionCard("渠道参数与凭据：" + current.asr.name) {
+                    when (current.asr) {
+                        AsrProvider.QWEN_REALTIME, AsrProvider.QWEN_FLASH, AsrProvider.QWEN_FILE -> Column(
+                            verticalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Field("千问 API Key", secrets.qwenAsr) { v ->
+                                updateCredentials { it.copy(qwenAsr = v) }
+                            }
+                            Field("Base URL（可空，默认可按地域）", current.qwenAsr.baseUrl) { v ->
+                                updateSettings { it.copy(qwenAsr = it.qwenAsr.copy(baseUrl = v)) }
+                            }
+                        }
+
+                        AsrProvider.DOUBAO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field("豆包 Access Key", secrets.doubaoAsr) { v ->
+                                updateCredentials { it.copy(doubaoAsr = v) }
+                            }
+                            Field("App ID", current.doubaoAsr.appId) { v ->
+                                updateSettings { it.copy(doubaoAsr = it.doubaoAsr.copy(appId = v)) }
+                            }
+                            Field("Resource ID（可空）", current.doubaoAsr.resourceId) { v ->
+                                updateSettings { it.copy(doubaoAsr = it.doubaoAsr.copy(resourceId = v)) }
+                            }
+                        }
+
+                        AsrProvider.MIMO -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field("MiMo API Key", secrets.mimoAsr) { v ->
+                                updateCredentials { it.copy(mimoAsr = v) }
+                            }
+                            Field("Base URL", current.mimoAsr.baseUrl) { v ->
+                                updateSettings { it.copy(mimoAsr = it.mimoAsr.copy(baseUrl = v)) }
+                            }
+                        }
+
+                        AsrProvider.DEEPSEEK -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Field("DeepSeek API Key", secrets.deepseekAsr) { v ->
+                                updateCredentials { it.copy(deepseekAsr = v) }
+                            }
+                            Field("Base URL", current.deepseekAsr.baseUrl) { v ->
+                                updateSettings { it.copy(deepseekAsr = it.deepseekAsr.copy(baseUrl = v)) }
+                            }
+                        }
+                    }
+                }
+            }
+
+            item(key = "oss") {
+                SectionCard("OSS 中转（长音频 / 文件识别需要）") {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Field("Region", current.oss.region) { v ->
+                            updateSettings { it.copy(oss = it.oss.copy(region = v)) }
+                        }
+                        Field("Endpoint", current.oss.endpoint) { v ->
+                            updateSettings { it.copy(oss = it.oss.copy(endpoint = v)) }
+                        }
+                        Field("Bucket", current.oss.bucket) { v ->
+                            updateSettings { it.copy(oss = it.oss.copy(bucket = v)) }
+                        }
+                        Field("对象前缀", current.oss.prefix) { v ->
+                            updateSettings { it.copy(oss = it.oss.copy(prefix = v)) }
+                        }
+                        Field("AccessKey ID", secrets.ossAccessKeyId) { v ->
+                            updateCredentials { it.copy(ossAccessKeyId = v) }
+                        }
+                        Field("AccessKey Secret", secrets.ossAccessKeySecret) { v ->
+                            updateCredentials { it.copy(ossAccessKeySecret = v) }
+                        }
+                    }
+                }
+            }
+
+            item(key = "refine") {
+                SectionCard("后处理") {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("识别结果用当前对话模型纠错", style = MaterialTheme.typography.bodyLarge)
+                            Text(
+                                text = "只修正同音字与明显断句错误，失败时保留原文",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = current.refineTranscript,
+                            onCheckedChange = { on ->
+                                updateSettings { it.copy(refineTranscript = on) }
+                            },
+                        )
+                    }
+                }
+            }
+
+            item(key = "save") {
+                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    Button(
+                        onClick = {
+                            val snapshot = settings
+                            val secretSnapshot = credentials
+                            if (snapshot == null || secretSnapshot == null) return@Button
+                            saving = true
+                            message = null
+                            scope.launch {
+                                runCatching {
+                                    validateSpeechSettings(snapshot, secretSnapshot, synthesis = false)
+                                    SpeechSettingsRepository.save(snapshot)
+                                    SpeechSettingsRepository.saveCredentials(context, secretSnapshot)
+                                }.onSuccess {
+                                    message = "已保存"
+                                }.onFailure { error ->
+                                    message = error.message ?: "保存失败"
+                                }
+                                saving = false
+                            }
+                        },
+                        enabled = !saving,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(if (saving) "保存中…" else "保存")
+                    }
+                    message?.let { text ->
+                        Text(
+                            text = text,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(top = 8.dp),
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Text(
+            text = title,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        content()
+    }
+}
+
+@Composable
+private fun Field(label: String, value: String, onValueChange: (String) -> Unit) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label) },
+        singleLine = true,
+        modifier = Modifier.fillMaxWidth(),
+    )
+}

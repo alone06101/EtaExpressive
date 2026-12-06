@@ -154,6 +154,7 @@ import io.github.mangi.eta.ui.screens.settings.MobileActionsSettingsScreen
 import io.github.mangi.eta.ui.screens.settings.TraditionalOcrSettingsScreen
 import io.github.mangi.eta.ui.screens.tools.ToolRecipeEditScreen
 import io.github.mangi.eta.ui.screens.tools.ToolRecipesScreen
+import io.github.mangi.eta.ui.screens.voice.SpeechAsrSettingsScreen
 import io.github.mangi.eta.ui.screens.skills.AgentSkillsScreen
 import io.github.mangi.eta.ui.screens.stats.UsageStatsScreen
 import io.github.mangi.eta.ui.screens.terminal.DaemonTasksScreen
@@ -1963,6 +1964,9 @@ fun AgentAppRoot(
                 io.github.mangi.eta.ui.VoiceSettingsScreen(onBack = ::popRoute,
                     initialSection = io.github.mangi.eta.ui.VoiceSettingsSection.READ_ALOUD,
                     onOpenVoiceSubPage = ::openVoiceSubPage)
+            }
+            entry<AppRoute.SpeechAsrSettings>(swipeDismiss = navSwipeDismiss) {
+                SpeechAsrSettingsScreen(onBack = { popRoute() })
             }
             entry<AppRoute.SpeechSettings>(swipeDismiss = navSwipeDismiss) {
                 io.github.mangi.eta.ui.VoiceSettingsScreen(
