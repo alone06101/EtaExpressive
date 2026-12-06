@@ -35,20 +35,44 @@ internal class AgentImageGenTool(
                     "（如 gemini-*-image、qwen-image、seedream、Kolors、gpt-image、flux）。",
             )
         AndroidAgentLogger.info("generate_image: model=${imageConfig.model} base=${imageConfig.baseUrl}")
-        val generated = try {
-            AgentImageGenerationClient(runController = controller).generate(
-                config = imageConfig,
-                prompt = trimmed,
-                options = AgentImageGenerationOptions(size = size?.takeIf { it.isNotBlank() }),
-            )
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (error: Throwable) {
-            return failure("image_generation_failed", error.message?.take(200) ?: "生图失败")
+        // 429 = 服务端拒收、未生成：在工具层退避重试（1.2s / 2.4s 两档）。
+        // 放在这里而不是 client：client 的「零重试」是防重复计费的契约，且被参数测试钉死。
+        val client = AgentImageGenerationClient(runController = controller)
+        var attempt = 0
+        var generated: AgentImageGenerationClient.Result? = null
+        while (generated == null) {
+            try {
+                generated = client.generate(
+                    config = imageConfig,
+                    prompt = trimmed,
+                    options = AgentImageGenerationOptions(size = size?.takeIf { it.isNotBlank() }),
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Throwable) {
+                val errorMessage = error.message.orEmpty()
+                val rateLimited = errorMessage.contains("HTTP429") || errorMessage.contains("HTTP 429")
+                if (!rateLimited || attempt == MAX_RATE_LIMIT_RETRIES) {
+                    return failure("image_generation_failed", errorMessage.take(200).ifBlank { "生图失败" })
+                }
+                controller.throwIfCancelled()
+                val waitMs = 1_200L * (attempt + 1)
+                AndroidAgentLogger.info(
+                    "generate_image: HTTP429 限流，等待 " + waitMs + "ms 后重试 attempt=" + (attempt + 1),
+                )
+                try {
+                    Thread.sleep(waitMs)
+                } catch (interrupted: InterruptedException) {
+                    Thread.currentThread().interrupt()
+                    return failure("image_generation_failed", errorMessage.take(200).ifBlank { "生图失败" })
+                }
+                attempt += 1
+            }
         }
-        if (generated.images.isEmpty()) return failure("image_generation_empty", "生图未返回图片")
+        val result = generated
+        if (result.images.isEmpty()) return failure("image_generation_empty", "生图未返回图片")
         val cache = AgentChatImageCache(context)
-        val staged = generated.images.mapIndexedNotNull { index, image ->
+        val staged = result.images.mapIndexedNotNull { index, image ->
             controller.throwIfCancelled()
             val ext = AgentImageGenerationParser.extensionForMime(image.mimeType)
             cache.stageGenerated(image.bytes, "generated-" + (index + 1) + "." + ext)
@@ -70,6 +94,9 @@ internal class AgentImageGenTool(
             .put("display_note", "图片已直接渲染在聊天界面中，无需输出 Markdown 图片链接或本地路径。")
         return AgentModelClient.ToolResult(content = payload.toString(), images = images)
     }
+
+    /** 429 限流的最大重试次数（不含首次请求）。 */
+    private val MAX_RATE_LIMIT_RETRIES = 2
 
     private fun failure(code: String, message: String): AgentModelClient.ToolResult =
         AgentModelClient.ToolResult(

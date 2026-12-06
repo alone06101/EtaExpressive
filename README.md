@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.153**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.154**。
 
+- 本版（etaexp.154）：生图 429 限流重试改到工具层（1.2s/2.4s 两档），生图客户端保持「零重试」契约不变，参数测试语义不受影响；auto-release 发版前强制跑单测；新增 coexist 共存包构建入口。
 - 本版（etaexp.153）：生图遇到 HTTP 429 限流会退避重试 2 次（其余失败仍不重试，避免重复计费）；auto-release 发版前强制跑单元测试（此前只有预检+打包，红码也能发出去）；新增 coexist 共存包构建入口（Actions → Coexist Build）；多云识别页顶部显示「当前生效引擎」与优先级（豆包 → 本页渠道 → 离线语音包）。
 - 本版（etaexp.152）：答复自查真正使用「指定审查模型」——解析范围从同提供商放开到全仓（支持 providerId|modelId），失效时在设置页醒目提示；新增审查强度（严格/标准/宽松）、长答复门槛（300/800/1500/3000 字）、只审查不改写；任务清单进度条新增「显示已用时」「显示百分比」「明细条数上限（全部/10 条）」。
 - 本版（etaexp.151）修复：生图回填不再让整轮 run 失败——本地缓存图片就地物化为 data URL 再交给模型，物化不了（不存在、超过 4MB、读取失败）仍按原契约报错而不是悄悄泄漏本地路径；插件页补齐 EtaDimens 令牌。
