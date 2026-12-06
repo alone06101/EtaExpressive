@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.145**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.146**。
 
+- 本版（etaexp.146）修复：打开「多云识别（备用渠道）」直接闪退（页面内两个 item 用了同一个 LazyColumn key）。
 - 本版（etaexp.145）新增：**QuickJS 插件底座**（.etaplugin 导入、AI 生成插件闭环、插件工具注册、coexist 共存变体）与**多云语音识别**（千问 / MiMo / DeepSeek + OSS 中转，作为豆包未就绪时的备用渠道）；另补只读工具 github_account，可直接回答 GitHub 是否已登录、终端凭证是否已同步。
 
 **EtaExpressive** 是越过沙盒的 Android 系统级 AI 助手与移动设备 Agent。把你自己选的模型接进手机：它能调用 Android API、看屏幕点界面、跑终端改代码，也能检索通知、日程、相册等本机数据；同一轮对话里，问答与动手执行可以无缝衔接。

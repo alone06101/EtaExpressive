@@ -110,17 +110,6 @@ internal fun SpeechAsrSettingsScreen(
                 }
             }
 
-            item(key = "scope-note") {
-                SectionCard("与「语音」页的分工") {
-                    Text(
-                        text = "豆包仍以设置 → 语音里的配置为准；本页只在豆包未就绪时接管，" +
-                            "用于千问 / MiMo / DeepSeek 与 OSS 中转。两边都配了豆包时以「语音」页优先。",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-            }
-
             loadError?.let { message ->
                 item(key = "load-error") {
                     SectionCard("读取提示") {
