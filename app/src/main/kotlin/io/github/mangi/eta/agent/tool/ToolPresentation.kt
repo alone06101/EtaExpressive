@@ -11,6 +11,9 @@ import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.automirrored.rounded.StickyNote2
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.BugReport
+import androidx.compose.material.icons.rounded.CallMerge
 import androidx.compose.material.icons.rounded.AccountTree
 import androidx.compose.material.icons.rounded.AdminPanelSettings
 import androidx.compose.material.icons.rounded.Build
@@ -255,6 +258,10 @@ internal object ToolPresentation {
         "present_to_user" -> Icons.Rounded.ScreenshotMonitor
         // GitHub 账号探测：账号语义，区别于虚拟屏与工具配置。
         "github_account" -> Icons.Rounded.AccountCircle
+        "github_repo" -> Icons.Rounded.Folder
+        "github_pr" -> Icons.Rounded.CallMerge
+        "github_issue" -> Icons.Rounded.BugReport
+        "github_actions" -> Icons.Rounded.PlayCircle
         // 屏幕观察族：眼睛语义，区别于虚拟屏（ScreenshotMonitor）的「屏幕搬运」。
         "observe" -> Icons.Rounded.Visibility
         "observe_screen" -> Icons.Rounded.Visibility
