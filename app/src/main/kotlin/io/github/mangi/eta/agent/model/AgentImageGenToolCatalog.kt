@@ -12,7 +12,9 @@ internal object AgentImageGenToolCatalog {
                 description = "Generate an image from a text prompt with the currently selected image model " +
                     "(OpenAI Images compatible, xAI Grok, Volcengine Seedream, SiliconFlow, Gemini AI Studio or " +
                     "Alibaba Qwen-Image). The image is saved locally and rendered in the chat automatically; " +
-                    "do not output Markdown image links or paths afterwards. Text-to-image only.",
+                    "do not output Markdown image links or paths afterwards. Text-to-image only. " +
+                    "Generate ONE image per call; for several images call this tool multiple times "
+                    "instead of firing them in parallel (calls are serialized to avoid upstream 429).",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put(

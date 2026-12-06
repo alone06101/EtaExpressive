@@ -24,7 +24,11 @@ internal class AgentImageGenTool(
     private val controller: AgentRunController,
     private val conversationId: String,
 ) {
-    fun generate(prompt: String, size: String?): AgentModelClient.ToolResult {
+    fun generate(prompt: String, size: String?): AgentModelClient.ToolResult =
+        // 同一批里并发调用会立刻撞上游限流；这里进程级串行，多张图自然排队。
+        synchronized(generationLock) { generateSerial(prompt, size) }
+
+    private fun generateSerial(prompt: String, size: String?): AgentModelClient.ToolResult {
         val trimmed = prompt.trim()
         if (trimmed.isEmpty()) return failure("prompt_required", "请提供图片描述")
         // 生图必须打生图端点：直接拿会话模型（比如 DeepSeek）会打到 /images/generations 并 404。
@@ -103,6 +107,9 @@ internal class AgentImageGenTool(
             .put("display_note", "图片已直接渲染在聊天界面中，无需输出 Markdown 图片链接或本地路径。")
         return AgentModelClient.ToolResult(content = payload.toString(), images = images)
     }
+
+    /** 生图串行锁：避免同批并发调用把上游打到 429。 */
+    private val generationLock = Any()
 
     /** 429 限流的最大重试次数（不含首次请求）。 */
     private val MAX_RATE_LIMIT_RETRIES = 3
