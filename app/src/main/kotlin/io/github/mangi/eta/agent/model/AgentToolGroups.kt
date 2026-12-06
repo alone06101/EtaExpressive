@@ -169,6 +169,10 @@ internal object AgentToolGroups {
             AgentTaskListToolCatalog.NAME,
             AgentAdbToolCatalog.NAME,
             io.github.mangi.eta.agent.github.GitHubAccountTool.NAME,
+            io.github.mangi.eta.agent.github.GitHubApiTools.REPO,
+            io.github.mangi.eta.agent.github.GitHubApiTools.PR,
+            io.github.mangi.eta.agent.github.GitHubApiTools.ISSUE,
+            io.github.mangi.eta.agent.github.GitHubApiTools.ACTIONS,
         ) + io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog.manageNames,
     )
 

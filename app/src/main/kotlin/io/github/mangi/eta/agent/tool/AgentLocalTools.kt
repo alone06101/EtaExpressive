@@ -1056,6 +1056,11 @@ internal class AgentLocalTools(
             if (toolCall.name == io.github.mangi.eta.agent.github.GitHubAccountTool.NAME) {
                 return@runCatching textResult(io.github.mangi.eta.agent.github.GitHubAccountTool.run(context))
             }
+            if (toolCall.name in io.github.mangi.eta.agent.github.GitHubApiTools.names) {
+                return@runCatching textResult(
+                    io.github.mangi.eta.agent.github.GitHubApiTools.run(context, toolCall.name, JSONObject(toolCall.argumentsJson.ifBlank { "{}" })),
+                )
+            }
             screenToolPermissionError(toolCall.name)?.let { return@runCatching it }
             memoryToolPermissionError(toolCall.name)?.let { return@runCatching it }
             confirmDangerousOperation(toolCall.name, toolCall.argumentsJson).let { decision ->
