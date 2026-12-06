@@ -30,6 +30,7 @@ private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.VirtualDisplayRecovery::class,
     AppRoute.Haptics::class,
     AppRoute.Skills::class,
+    AppRoute.Plugins::class,
     AppRoute.Permissions::class,
     AppRoute.SystemEnhance::class,
     AppRoute.Settings::class,

@@ -121,6 +121,7 @@ private val settingsDetailAnchorKeys: Map<KClass<out AppRoute>, String> = mapOf(
     AppRoute.Assistants::class to SettingsKeys.ASSISTANTS,
     AppRoute.Memory::class to SettingsKeys.MEMORY,
     AppRoute.Skills::class to SettingsKeys.SKILLS,
+        AppRoute.Plugins::class to SettingsKeys.PLUGINS,
     AppRoute.McpServers::class to SettingsKeys.MCP_SERVERS,
     AppRoute.ToolRecipes::class to SettingsKeys.TOOL_RECIPES,
     AppRoute.SubAgents::class to SettingsKeys.SUB_AGENTS,
