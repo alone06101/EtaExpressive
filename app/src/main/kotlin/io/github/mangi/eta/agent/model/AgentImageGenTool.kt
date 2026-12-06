@@ -39,6 +39,9 @@ internal class AgentImageGenTool(
                     "（如 gemini-*-image、qwen-image、seedream、Kolors、gpt-image、flux）。",
             )
         AndroidAgentLogger.info("generate_image: model=${imageConfig.model} base=${imageConfig.baseUrl}")
+        // 失败提示要指明「是哪个模型」：只写「请检查模型配置」用户无从下手。
+        val modelLabel = imageConfig.providerName.ifBlank { imageConfig.baseUrl } +
+            " / " + imageConfig.model
         // 429 = 服务端拒收、未生成：在工具层退避重试（2s / 4s / 8s 三档）。
         // 放在这里而不是 client：client 的「零重试」是防重复计费的契约，且被参数测试钉死。
         val client = AgentImageGenerationClient(runController = controller)
@@ -60,12 +63,15 @@ internal class AgentImageGenTool(
                     if (rateLimited) {
                         return failure(
                             "image_rate_limited",
-                            "上游生图接口限流（HTTP 429）：本次请求已被拒收，未生成也未计费。" +
+                            "上游生图接口限流（HTTP 429，模型 $modelLabel）：本次请求已被拒收，未生成也未计费。" +
                                 "已按 2、4、8 秒重试 3 次仍未放行——等 10 到 30 秒再试，" +
                                 "或把一次生成的张数降到 1 张。",
                         )
                     }
-                    return failure("image_generation_failed", errorMessage.take(200).ifBlank { "生图失败" })
+                    return failure(
+                        "image_generation_failed",
+                        "生图失败（模型 $modelLabel）：" + errorMessage.take(200).ifBlank { "未返回原因" },
+                    )
                 }
                 controller.throwIfCancelled()
                 // 限流窗口通常按分钟计，只等一两秒容易连撞；这里按 2 / 4 / 8 秒递增。
@@ -77,7 +83,10 @@ internal class AgentImageGenTool(
                     Thread.sleep(waitMs)
                 } catch (interrupted: InterruptedException) {
                     Thread.currentThread().interrupt()
-                    return failure("image_generation_failed", errorMessage.take(200).ifBlank { "生图失败" })
+                    return failure(
+                        "image_generation_failed",
+                        "生图失败（模型 $modelLabel）：" + errorMessage.take(200).ifBlank { "未返回原因" },
+                    )
                 }
                 attempt += 1
             }
