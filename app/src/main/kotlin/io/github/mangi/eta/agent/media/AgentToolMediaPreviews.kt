@@ -63,11 +63,19 @@ internal object AgentToolMediaPreviews {
         var totalChars = 0
         for (raw in previews) {
             val source = raw.trim()
-            if (!source.startsWith("data:image/", ignoreCase = true)) continue
-            if (source.length > MAX_PREVIEW_CHARS) continue
-            if (totalChars + source.length > MAX_TOTAL_PREVIEW_CHARS) continue
+            val isDataUrl = source.startsWith("data:image/", ignoreCase = true)
+            // 本地引用（绝对路径 / file:// / content://）也要留：UI 的 ChatImageBytes 能直接读，
+            // 落库时把它们过滤掉会让「重开会话后卡片没图」——这正是 159 之后仍看不到图的原因。
+            val isLocalReference = source.startsWith("/") ||
+                source.startsWith("file://", ignoreCase = true) ||
+                source.startsWith("content://", ignoreCase = true)
+            if (!isDataUrl && !isLocalReference) continue
+            if (isDataUrl) {
+                if (source.length > MAX_PREVIEW_CHARS) continue
+                if (totalChars + source.length > MAX_TOTAL_PREVIEW_CHARS) continue
+                totalChars += source.length
+            }
             accepted += source
-            totalChars += source.length
             if (accepted.size == MAX_PREVIEWS) break
         }
         if (accepted.isEmpty()) return EMPTY

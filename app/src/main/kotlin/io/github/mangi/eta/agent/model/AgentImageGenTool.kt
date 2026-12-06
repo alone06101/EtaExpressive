@@ -121,8 +121,22 @@ internal class AgentImageGenTool(
     private fun normalizeImageSize(raw: String?): String? {
         val value = raw?.trim()?.lowercase()?.replace(" ", "").orEmpty()
         if (value.isEmpty()) return null
-        // 比例形式（9:16）原样交给上游，由它按比例出图。
-        if (value.contains(":")) return value
+        // 比例形式（9:16）也要落成像素：上游对 size 只认具体宽高，传比例会回 Invalid image_size。
+        if (value.contains(":")) {
+            val ratioParts = value.split(":")
+            val rw = ratioParts.getOrNull(0)?.toIntOrNull()
+            val rh = ratioParts.getOrNull(1)?.toIntOrNull()
+            if (rw == null || rh == null || rw <= 0 || rh <= 0) return value
+            return when {
+                rw == rh -> "1024x1024"
+                rh * 3 == rw * 4 -> "1024x1536"
+                rh * 4 == rw * 3 -> "1536x1024"
+                rh * 9 == rw * 16 -> "720x1440"
+                rh * 16 == rw * 9 -> "1536x1024"
+                rh > rw -> "720x1440"
+                else -> "1536x1024"
+            }
+        }
         val parts = value.split("x", "*", "×")
         if (parts.size != 2) return value
         val width = parts[0].toIntOrNull() ?: return value
