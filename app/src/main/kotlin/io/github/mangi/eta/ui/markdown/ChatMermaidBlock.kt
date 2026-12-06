@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui.markdown
 import android.annotation.SuppressLint
 import android.graphics.Color as AndroidColor
 import android.webkit.WebView
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebViewClient
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -98,6 +99,20 @@ private fun MermaidWebView(
                 settings.useWideViewPort = zoom
                 settings.loadWithOverviewMode = zoom
                 webViewClient = object : WebViewClient() {
+                    /**
+                     * Mermaid 预览在独立的渲染进程里跑；进程被系统回收时若不声明处理，
+                     * 系统会连应用一起杀掉（同仓库浏览器/米家授权页都做了这一步）。
+                     * 这里只声明已处理并让该实例退出复用：下次进入组合时由 AndroidView
+                     * 重新创建 WebView，用户也可重新打开该条消息重渲染。
+                     */
+                    override fun onRenderProcessGone(
+                        view: WebView?,
+                        detail: RenderProcessGoneDetail?,
+                    ): Boolean {
+                        view?.tag = null
+                        return true
+                    }
+
                     override fun onPageFinished(view: WebView, url: String?) {
                         view.tag = code
                         view.evaluateJavascript("window.renderDiagram(" + JSONObject.quote(code) + ")", null)

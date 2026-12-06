@@ -11,8 +11,10 @@ class WebViewRendererExitContractTest(unittest.TestCase):
         # （渲染进程崩溃即销毁，用户经顶栏「清 Cookie 重载」换 key 重建）。
         # 米家 WebView 此前漏登记（MijiaSettingsScreen 旧实现无 onRenderProcessGone），
         # 路由化重建时一并补齐。
+        # 第三个是 Markdown 的 Mermaid 预览（viewer.html + AndroidView）：同样必须声明
+        # onRenderProcessGone，否则渲染进程被回收时系统会连应用一起杀。
         self.assertEqual(
-            {'BrowserUseManager.kt', 'MijiaOAuthScreen.kt'},
+            {'BrowserUseManager.kt', 'MijiaOAuthScreen.kt', 'ChatMermaidBlock.kt'},
             {p.name for p in sources},
         )
         for path in sources:
