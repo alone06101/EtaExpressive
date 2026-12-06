@@ -481,8 +481,8 @@ internal fun settingsCatalog(): List<SettingsEntry> {
         add(
             SettingsEntry(
                 key = SettingsKeys.SPEECH_ASR,
-                title = "语音识别",
-                summary = "渠道、凭据与 OSS",
+                title = "多云识别（备用渠道）",
+                summary = "仅当豆包未配置时接管；豆包仍在上一个「语音」页配置",
                 keywords = "asr 语音识别 听写 通义 千问 豆包 mimo deepseek oss 凭据",
                 icon = SettingsIcons.of(SettingsKeys.SPEECH_ASR),
                 group = groupContextExtensions,

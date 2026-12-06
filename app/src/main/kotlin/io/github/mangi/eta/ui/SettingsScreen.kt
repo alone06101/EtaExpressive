@@ -641,7 +641,7 @@ internal fun SettingsScreen(
 
                 row(key = SettingsKeys.SPEECH_ASR) {
                     EtaClickableRow(
-                        title = "语音识别",
+                        title = "多云识别（备用渠道）",
                         leading = {
                             PreferenceIcon(
                                 icon = SettingsIcons.of(SettingsKeys.SPEECH_ASR),

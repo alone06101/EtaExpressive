@@ -54,9 +54,22 @@ internal fun SpeechAsrSettingsScreen(
     var message by remember { mutableStateOf<String?>(null) }
     var saving by remember { mutableStateOf(false) }
 
+    // 读取失败必须降级成默认值而不是留 null：null 会让页面永久停在「正在读取」，
+    // 表现为整页锁死（真机上就是这么被看到的：三次进出该页，datastore 里始终没有 speech 键）。
+    var loadError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        settings = runCatching { SpeechSettingsRepository.settings() }.getOrNull()
-        credentials = runCatching { SpeechSettingsRepository.credentials(context) }.getOrNull()
+        val loadedSettings = runCatching { SpeechSettingsRepository.settings() }
+            .getOrElse { error ->
+                loadError = error.message ?: "读取语音设置失败"
+                SpeechSettings()
+            }
+        val loadedCredentials = runCatching { SpeechSettingsRepository.credentials(context) }
+            .getOrElse { error ->
+                loadError = error.message ?: "读取语音凭据失败（可能需要在系统设置里重新保存一次）"
+                SpeechCredentials()
+            }
+        settings = loadedSettings
+        credentials = loadedCredentials
     }
 
     fun updateSettings(block: (SpeechSettings) -> SpeechSettings) {
@@ -71,7 +84,7 @@ internal fun SpeechAsrSettingsScreen(
     val secrets = credentials
 
     EtaScaffoldPage(
-        title = "语音识别",
+        title = "多云识别（备用渠道）",
         onBack = onBack,
         modifier = modifier,
         listState = listState,
@@ -94,6 +107,34 @@ internal fun SpeechAsrSettingsScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
+                }
+            }
+
+            item(key = "scope-note") {
+                SectionCard("与「语音」页的分工") {
+                    Text(
+                        text = "豆包仍以设置 → 语音里的配置为准；本页只在豆包未就绪时接管，" +
+                            "用于千问 / MiMo / DeepSeek 与 OSS 中转。两边都配了豆包时以「语音」页优先。",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            loadError?.let { message ->
+                item(key = "load-error") {
+                    SectionCard("读取提示") {
+                        Text(
+                            text = message,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        Text(
+                            text = "页面已按默认值打开，可直接编辑并保存覆盖。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
 
