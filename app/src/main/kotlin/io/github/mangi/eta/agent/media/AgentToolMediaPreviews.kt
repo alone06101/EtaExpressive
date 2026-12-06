@@ -36,24 +36,15 @@ internal object AgentToolMediaPreviews {
 
     fun encode(images: List<AgentModelClient.ModelImage>): String {
         if (images.isEmpty()) return EMPTY
-        // 这里跑在 runtime 进程，AgentAppContext 经常为空；旧实现直接 return EMPTY，
-        // 于是工具卡片只有「已读取图片 N 张」却没有图 —— 正是「画好了看不到」的根因。
-        // 拿不到上下文时退化为下发原始引用（本地绝对路径），UI 侧 ChatImageBytes
-        // 支持以 / 开头的路径直接读文件，图片就能显示。
-        val context = AgentAppContext.resolve()
-        val previews = images.take(MAX_PREVIEWS).mapNotNull { image ->
-            val shrunk = context?.let { ctx ->
-                runCatching { AgentImageCodec.previewFromReference(ctx, image) }.getOrNull()?.reference
-            }
-            (shrunk ?: image.reference).trim().takeIf { it.isNotEmpty() }
-        }
-        if (previews.isEmpty()) return EMPTY
-        // 全是 data URL 时走原有的字符上限；含本地路径时直接下发，避免被 encodePreviews 过滤成空。
-        if (previews.all { it.startsWith("data:image/", ignoreCase = true) }) {
-            return encodePreviews(previews)
-        }
+        // 只下发「引用」（本地绝对路径），不再在 runtime 进程里生成 base64 data URL：
+        // 三张 data URL 轻松超过 Binder 单次事务 1MB，ToolFinished 事件里的这个字段
+        // 会被整段丢掉，表现就是「生成了但聊天里一张都看不到」。
+        // 路径每张约几十字节，UI 侧 ChatImageBytes 支持以 / 开头的路径直接读文件。
+        val refs = images.take(MAX_PREVIEWS)
+            .mapNotNull { image -> image.reference.trim().takeIf { it.isNotEmpty() } }
+        if (refs.isEmpty()) return EMPTY
         val array = JSONArray()
-        previews.forEach { array.put(it) }
+        refs.forEach { array.put(it) }
         return array.toString()
     }
 
