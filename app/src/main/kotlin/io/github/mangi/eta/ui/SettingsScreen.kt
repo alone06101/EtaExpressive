@@ -639,15 +639,6 @@ internal fun SettingsScreen(
                     )
                 }
 
-                row(key = SettingsKeys.PLUGINS) {
-                    EtaClickableRow(
-                        title = "插件",
-                        leading = {
-                            PreferenceIcon(
-                                icon = SettingsIcons.of(SettingsKeys.PLUGINS),
-                            )
-                        },
-                        onClick = { onNavigate(AppRoute.Plugins) },
                 row(key = SettingsKeys.SPEECH_ASR) {
                     EtaClickableRow(
                         title = "多云识别（备用渠道）",
@@ -661,6 +652,18 @@ internal fun SettingsScreen(
                 }
 
                 row(key = SettingsKeys.MCP_SERVERS) {
+                row(key = SettingsKeys.PLUGINS) {
+                    EtaClickableRow(
+                        title = "插件",
+                        leading = {
+                            PreferenceIcon(
+                                icon = SettingsIcons.of(SettingsKeys.PLUGINS),
+                            )
+                        },
+                        onClick = { onNavigate(AppRoute.Plugins) },
+                    )
+                }
+
                     EtaClickableRow(
                         title = stringResource(R.string.route_mcp_servers),
                         leading = {
