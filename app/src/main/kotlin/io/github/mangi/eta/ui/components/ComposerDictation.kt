@@ -12,7 +12,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import io.github.mangi.eta.agent.voice.SpeechInputSession
-import io.github.mangi.eta.agent.voice.asr.MultiProviderSpeech
 import io.github.mangi.eta.agent.voice.VoiceEntryMode
 import io.github.mangi.eta.agent.voice.doubao.DoubaoVoiceConfig
 import kotlinx.coroutines.CancellationException
@@ -119,13 +118,13 @@ internal class ComposerDictation(private val context: Context) {
         // OfflineSpeechPack 的校验协程（237 MB 模型逐件哈希）还没跑完、ready 尚未发布，
         // 唤起即听写的首帧组合早于校验完成——同步判会把「校验中」误报成「未配置」。
         // 云端凭据同步解密到位，这里的同步判定保留（离线判据仍挪进协程 awaitReady）；
-        // 但豆包未就绪时不再立刻判死：多云渠道（SpeechSettings.asr）可能可用，
-        // 真正可用性在协程里判（凭据解密走 IO）。豆包就绪时行为与原来完全一致。
-        var doubaoBlocked = false
+        // 但不再在这里判死：豆包未配置时「语音识别」页的多云渠道可能接管，那需要 IO
+        // 判定，统一由 SpeechInputSession.recognize 决定；两者都不可用时由下面的
+        // catch 给出与原来同一句原位提示。
+        var cloudNotReady = false
         if (settings.cloudAsr && !SpeechInputSession.ready(VoiceEntryMode.UNIVERSAL, settings)) {
-            doubaoBlocked = true
+            cloudNotReady = true
         }
-        val doubaoReady = !doubaoBlocked
         notice = null
         micLevel.reset()
         val id = ++session
@@ -143,37 +142,36 @@ internal class ComposerDictation(private val context: Context) {
                 // 离线识别：等包校验落定再判资格（云端已同步判过）。等待期间听写条按
                 // 「连接中」在场（listening=false），× 可随时取消；落定后仍未就绪才给
                 // 「去配置」提示（finally 收摊，notice 保留、active 翻 false）。
-                // 多云优先：设置页里的渠道可用时接管听写；不可用则回退原有豆包云 / 离线语音包。
-                // 默认 SpeechSettings.asr 是千问但凭据为空，available 为 false，因此对没配过
-                // 新渠道的用户行为与改动前完全一致。
-                val useMulti = runCatching { MultiProviderSpeech.available(context) }.getOrDefault(false)
-                // 豆包声明了云识别但凭据不就绪、且多云也不可用：维持原来的同步判死语义。
-                if (!useMulti && settings.cloudAsr && !doubaoReady) {
-                    if (session == id) notice = NotConfiguredMessage
-                    return@launch
+                // 单一路径：豆包云 / 多云渠道 / 离线语音包的取舍全部在
+                // SpeechInputSession.recognize 内部完成，这里不再自己分流。
+                if (cloudNotReady) {
+                    runCatching {
+                        io.github.mangi.eta.core.AndroidAgentLogger.info(
+                            "dictation: doubao cloud not ready, session decides via multi-provider",
+                        )
+                    }
                 }
-                if (!useMulti && !settings.cloudAsr &&
+                if (!settings.cloudAsr &&
                     !SpeechInputSession.awaitReady(VoiceEntryMode.UNIVERSAL, settings, context)
                 ) {
                     if (session == id) notice = NotConfiguredMessage
                     return@launch
                 }
-                val heard = if (useMulti) {
-                    MultiProviderSpeech.recognize(
-                        context = context,
+                val heard = try {
+                    SpeechInputSession.recognize(
+                        context = context.applicationContext,
                         onListening = { listening = true },
                         onText = { next -> transcript = next },
+                        mode = VoiceEntryMode.UNIVERSAL,
+                        settings = SpeechInputSession.configFor(VoiceEntryMode.UNIVERSAL),
                         onLevel = { level -> micLevel.value = level },
+                        stop = stop,
                     )
-                } else SpeechInputSession.recognize(
-                    context = context.applicationContext,
-                    onListening = { listening = true },
-                    onText = { next -> transcript = next },
-                    mode = VoiceEntryMode.UNIVERSAL,
-                    settings = SpeechInputSession.configFor(VoiceEntryMode.UNIVERSAL),
-                    onLevel = { level -> micLevel.value = level },
-                    stop = stop,
-                )
+                } catch (error: IllegalStateException) {
+                    // 豆包与多云都不可用（recognize 内部 check 抛出）：给同一句原位提示。
+                    if (session == id) notice = NotConfiguredMessage
+                    return@launch
+                }
                 if (session == id) {
                     if (!heard) {
                         // 一句话结束但一个字都没识别出来：给出提示并退出听写条。

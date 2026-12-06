@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.voice
 import android.content.Context
 import io.github.mangi.eta.agent.voice.doubao.DoubaoAsrSession
 import io.github.mangi.eta.agent.voice.doubao.DoubaoVoiceConfig
+import io.github.mangi.eta.agent.voice.asr.MultiProviderSpeech
 import io.github.mangi.eta.agent.voice.offline.OfflineSpeechPack
 import io.github.mangi.eta.agent.voice.offline.OfflineSpeechSession
 import kotlinx.coroutines.sync.Mutex
@@ -88,8 +89,12 @@ internal object SpeechInputSession {
             // 一次会把 AndroidKeyStore 解密重付一遍，唤醒路径上这段落在首帧组合的主线程里。
             if (settings == null) DoubaoVoiceConfig.load(context)
             val selectedConfig = settings ?: configFor(mode)
-            check(ready(mode, selectedConfig)) { "请启用对应语音功能，并配置所选识别引擎" }
             val selected = selectedConfig.cloudAsr
+            // 统一入口：豆包声明了云识别但凭据为空时，允许「语音识别」页配置的多云渠道接管。
+            // 判定放在这里而不是调用方，听写与浮窗就只有一条识别路径；豆包仍优先。
+            val multiReady = selected && selectedConfig.asrKey.isBlank() &&
+                MultiProviderSpeech.available(context)
+            check(multiReady || ready(mode, selectedConfig)) { "请启用对应语音功能，并配置所选识别引擎" }
             return coroutineScope {
                 val owner = currentCoroutineContext().job
                 val watcher = launch {
@@ -97,8 +102,17 @@ internal object SpeechInputSession {
                     owner.cancel(CancellationException("对应语音功能已关闭或识别引擎已切换"))
                 }
                 try {
-                    if (selected) DoubaoAsrSession.recognize(onListening, onText, selectedConfig, onLevel, stop)
-                    else OfflineSpeechSession.recognize(context, onListening, onText, mode, diagnostic, onLevel, stop)
+                    when {
+                        multiReady -> MultiProviderSpeech.recognize(
+                            context = context,
+                            onListening = onListening,
+                            onText = onText,
+                            onLevel = onLevel ?: {},
+                            holdToTalk = stop != null,
+                        )
+                        selected -> DoubaoAsrSession.recognize(onListening, onText, selectedConfig, onLevel, stop)
+                        else -> OfflineSpeechSession.recognize(context, onListening, onText, mode, diagnostic, onLevel, stop)
+                    }
                 } finally { watcher.cancel() }
             }
         } finally { microphone.unlock() }
