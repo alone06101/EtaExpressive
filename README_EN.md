@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.166**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.167**.
 
+- etaexp.167: provider list multi-select now includes built-in providers (previously no checkbox appeared), plus a "Restore built-in providers" action as an undo path.
 - etaexp.166: failure messages now name the model and endpoint; fixes github_actions returning empty for object-wrapped run lists.
 - etaexp.165: dedicated icons for the four GitHub read-only tools (164 was blocked by the tool icon contract).
 - etaexp.164: GitHub hardening — token now encrypted with AndroidKeyStore + AES-GCM (legacy plaintext migrates automatically), online token validation in github_account, and four read-only tools (github_repo / github_pr / github_issue / github_actions).

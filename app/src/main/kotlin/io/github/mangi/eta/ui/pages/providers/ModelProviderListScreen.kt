@@ -199,6 +199,12 @@ internal fun ModelProviderListScreen(
                         },
                     )
                 },
+                onRestoreBuiltIns = {
+                    TouchHaptics.click(view)
+                    scope.launch {
+                        runCatching { io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged() }
+                    }
+                },
                 onInstallGeminiPreset = {
                     TouchHaptics.click(view)
                     scope.launch {
@@ -334,6 +340,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
     onAddProvider: (NewProviderType) -> Unit,
     /** 一键添加 Google Gemini（对话 + 生图两条 provider）。 */
     onInstallGeminiPreset: (() -> Unit)? = null,
+    /** 恢复被删除的内置提供商（删错时的兜底）。 */
+    onRestoreBuiltIns: (() -> Unit)? = null,
     onOpenCapabilityAssist: () -> Unit = {},
 ) {
     if (filteredProviders.isNotEmpty()) {
@@ -381,6 +389,16 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
                     leading = { ProviderBrandIcon(ProviderSourceTypes.DOUBAO_SPEECH) },
                     onClick = { onAddProvider(NewProviderType.DoubaoSpeech) },
                 )
+            }
+            if (onRestoreBuiltIns != null) {
+                item {
+                    ProviderClickableRow(
+                        title = "恢复内置提供商",
+                        summary = "误删内置项后，用它一键补回默认的提供商与模型",
+                        leading = { ProviderBrandIcon(ProviderSourceTypes.CUSTOM) },
+                        onClick = { onRestoreBuiltIns.invoke() },
+                    )
+                }
             }
             if (onInstallGeminiPreset != null) {
                 item {
@@ -480,7 +498,9 @@ private fun ProviderListItem(
     onToggleChecked: () -> Unit,
     onEnterSelection: () -> Unit,
 ) {
-    val selectable = !provider.isBuiltIn
+    // 内置提供商也允许被多选删除：删错可以用「恢复内置提供商」一键补回，
+    // 之前这里返回 false，导致多选模式下内置行连勾选框都不出现（表现为「选不中任何对象」）。
+    val selectable = true
     val opacity = if (provider.isEnabled) 1f else 0.6f
     val metaText = listOfNotNull(
         provider.typeLabel,

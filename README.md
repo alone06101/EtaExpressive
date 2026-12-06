@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.166**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.167**。
 
+- 本版（etaexp.167）：修复模型提供商列表「多选删除」选不中任何对象——内置提供商此前被排除在多选之外，连勾选框都不出现；现放开多选，并在添加区新增「恢复内置提供商」作为删错兜底。
 - 本版（etaexp.166）：失败提示带上具体模型与接口地址（不再只说「请检查接口地址与模型名称」）；修掉 github_actions 对「对象包数组」响应（total_count + workflow_runs）解析为空的问题。
 - 本版（etaexp.165）：为四个 GitHub 只读工具补专属图标（上一个版本因图标契约检查未通过而没发出去）。
 - 本版（etaexp.164）：GitHub 对接加强——token 改为 AndroidKeyStore + AES-GCM 加密存储（旧明文自动迁移）；github_account 增加在线失效校验（HTTP 401 直接提示重新登录）；新增四个只读工具 github_repo / github_pr / github_issue / github_actions（只发 GET，结果裁剪成摘要）。
