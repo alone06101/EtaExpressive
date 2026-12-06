@@ -1053,6 +1053,9 @@ internal class AgentLocalTools(
             }
             if (toolCall.name in virtualLifecycle) return@runCatching textResult(errorResult("BACKGROUND_MODE_REQUIRED", "当前任务不是后台模式"))
             groupToolPermissionError(toolCall.name)?.let { return@runCatching it }
+            if (toolCall.name == io.github.mangi.eta.agent.github.GitHubAccountTool.NAME) {
+                return@runCatching textResult(io.github.mangi.eta.agent.github.GitHubAccountTool.run(context))
+            }
             screenToolPermissionError(toolCall.name)?.let { return@runCatching it }
             memoryToolPermissionError(toolCall.name)?.let { return@runCatching it }
             confirmDangerousOperation(toolCall.name, toolCall.argumentsJson).let { decision ->

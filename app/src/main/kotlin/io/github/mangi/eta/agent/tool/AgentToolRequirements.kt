@@ -37,6 +37,7 @@ internal object AgentToolRequirements {
             // 对话内翻译：只发一次辅助模型请求，不触达设备，无 Root/无障碍需求。
             AgentTranslateToolCatalog.NAME,
             "generate_image",
+            io.github.mangi.eta.agent.github.GitHubAccountTool.NAME,
             io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME,
             io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME,
             "web_search", "fetch_url",
