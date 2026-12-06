@@ -72,12 +72,34 @@ internal fun SpeechAsrSettingsScreen(
         credentials = loadedCredentials
     }
 
+    // 任何一处改动都立刻落盘（250ms 防抖）：开关\/渠道\/字段不是「草稿」，
+    // 只改本地快照会让用户退出页面后回弹成默认值，表现就是「开关锁死」。
+    // 底部的「保存」按钮保留：它额外做一次可用性校验并给出明确反馈。
+    var autoSaveJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+
+    fun persist(next: SpeechSettings, nextSecrets: SpeechCredentials) {
+        autoSaveJob?.cancel()
+        autoSaveJob = scope.launch {
+            kotlinx.coroutines.delay(250)
+            runCatching {
+                SpeechSettingsRepository.save(next)
+                SpeechSettingsRepository.saveCredentials(context, nextSecrets)
+            }.onFailure { error ->
+                message = "自动保存失败：" + (error.message ?: "未知错误")
+            }
+        }
+    }
+
     fun updateSettings(block: (SpeechSettings) -> SpeechSettings) {
-        settings = settings?.let(block)
+        val next = settings?.let(block) ?: return
+        settings = next
+        persist(next, credentials ?: SpeechCredentials())
     }
 
     fun updateCredentials(block: (SpeechCredentials) -> SpeechCredentials) {
-        credentials = credentials?.let(block)
+        val next = credentials?.let(block) ?: return
+        credentials = next
+        persist(settings ?: SpeechSettings(), next)
     }
 
     val current = settings
