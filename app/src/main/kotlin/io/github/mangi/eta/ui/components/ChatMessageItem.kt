@@ -3482,6 +3482,13 @@ private fun ThinkingRow(
         seamAboveCard = seamAboveCard,
         seamBelowCard = seamBelowCard,
     )
+    // 缩略图放在卡片外：折叠状态也能一眼看到生成的图，不必先点开。
+    if (message.mediaPreviews.isNotEmpty()) {
+        ToolMediaStrip(
+            sources = message.mediaPreviews,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
 }
 
 // ── 工作组摘要（激进折叠档） ─────────────────────────────────────────
@@ -4033,9 +4040,6 @@ private fun ToolActivityInline(
                                 itemKey = message.id,
                                 imageCountLabel = imageCountLabel,
                             )
-                        }
-                        if (message.mediaPreviews.isNotEmpty()) {
-                            ToolMediaStrip(sources = message.mediaPreviews)
                         }
                         if (showBrowserShortcut) {
                             browserSnapshot?.takeIf { it.available }?.let { snapshot ->
