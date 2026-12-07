@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.192**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.193**。
 
+- 本版（etaexp.193）：被危险策略拦下的终端命令现在会落进「待确认」队列（同命令去重、最多 30 条），并写一条 pending_terminal enqueue 日志；模型侧照常失败返回，不获得任何预授权。
 - 本版（etaexp.192）：新增「待确认终端动作」队列的存储层（PendingTerminalActionStore）——被拦下的命令可落成条目，由用户在设置页逐条执行，模型不获得任何预授权；UI 与执行接通在下一版。
 - 本版（etaexp.191）：远端目录开关上线——设置 → 模型提供商里新增「从远端目录更新内置提供商」一行（默认关闭），打开后启动时拉取新增提供商/模型，失败自动回落内置列表。
 - 本版（etaexp.190）：修 189 的编译错误——目录覆盖层返回类型应为 ProviderSetting 接口，context 改用仓库自身的 applicationContext（不再从 EtaApp.serviceInstance 取，那是 Service 不是 Context）。

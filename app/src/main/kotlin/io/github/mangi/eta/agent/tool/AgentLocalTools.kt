@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.tool
 
+import io.github.mangi.eta.core.AndroidAgentLogger
 import android.content.Context
 import android.app.ActivityOptions
 import android.graphics.Rect
@@ -1063,12 +1064,14 @@ internal class AgentLocalTools(
             }
             screenToolPermissionError(toolCall.name)?.let { return@runCatching it }
             memoryToolPermissionError(toolCall.name)?.let { return@runCatching it }
-            confirmDangerousOperation(toolCall.name, toolCall.argumentsJson).let { decision ->
-                when (decision) {
-                    null, ToolExecutionDecision.Allow -> Unit
-                    is ToolExecutionDecision.Reject ->
-                        return@runCatching textResult(errorResult(code = decision.code, message = decision.message))
-                }
+            val dangerDecision = confirmDangerousOperation(toolCall.name, toolCall.argumentsJson)
+            if (dangerDecision is ToolExecutionDecision.Reject) {
+                // 被拦下的终端命令落进「待确认」队列：用户可以在设置页逐条执行，
+                // 模型这边仍然照常失败返回，不获得任何预授权。
+                recordPendingTerminalAction(toolCall, dangerDecision)
+                return@runCatching textResult(
+                    errorResult(code = dangerDecision.code, message = dangerDecision.message),
+                )
             }
             when (val decision = beforeToolExecution(toolCall.name)) {
                 ToolExecutionDecision.Allow -> Unit
@@ -3153,6 +3156,28 @@ internal class AgentLocalTools(
         /** 允许 `display=main` 显式请求主屏的工具；其余 GUI 工具在后台模式一律副屏。 */
         val EXPLICIT_MAIN_TOOLS = setOf("launch_app", "press_key")
     }
+    /** 把「因危险策略被拦下」的终端命令写进待确认队列（只存命令，不执行、不授权）。 */
+    private fun recordPendingTerminalAction(
+        toolCall: AgentModelClient.ToolCall,
+        decision: ToolExecutionDecision.Reject,
+    ) {
+        if (decision.code != AgentDangerousOperationPolicy.CONFIRM_CODE) return
+        if (toolCall.name != "terminal" && toolCall.name != "run_command") return
+        val args = runCatching { JSONObject(toolCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: return
+        val command = args.optString("command").trim()
+        if (command.isEmpty()) return
+        val environment = args.optString("environment").trim().ifEmpty { "android" }
+        val identity = args.optString("identity").trim().ifEmpty { "root" }
+        val added = PendingTerminalActionStore.enqueue(
+            context = context,
+            command = command,
+            environment = environment,
+            identity = identity,
+            reason = decision.message,
+        )
+        AndroidAgentLogger.warn("pending_terminal enqueue added=" + added + " chars=" + command.length)
+    }
+
 }
 
 private val AFTER_ACTION_OPTIONS = AgentScreenObservationContract.Options(
