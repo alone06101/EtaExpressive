@@ -21,6 +21,15 @@ internal object GeminiProviderPreset {
 
     suspend fun install(): Installed {
         val now = System.currentTimeMillis()
+        // 去重：同一地址已经存在时直接复用，避免反复点「一键预设」造出一堆重复条目。
+        val existing = runCatching { ProviderRepository.allProviders() }.getOrDefault(emptyList())
+        fun matches(base: String): io.github.mangi.eta.data.model.ProviderSetting? =
+            existing.firstOrNull { it.baseUrl.trim().trimEnd('/') == base.trimEnd('/') }
+        val chatExisting = matches(CHAT_BASE)
+        val imageExisting = matches(IMAGE_BASE)
+        if (chatExisting != null && imageExisting != null) {
+            return Installed(chatExisting.name, imageExisting.name)
+        }
         val chatModels = listOf(
             Model(
                 id = UUID.randomUUID().toString(),
@@ -50,7 +59,7 @@ internal object GeminiProviderPreset {
                 outputModalities = listOf("image"),
             ),
         )
-        val chat = ProviderRepository.addProvider(
+        val chat = chatExisting ?: ProviderRepository.addProvider(
             OpenAiCompatibleProviderSetting(
                 id = UUID.randomUUID().toString(),
                 name = "Google Gemini（对话）",
@@ -61,7 +70,7 @@ internal object GeminiProviderPreset {
                 createdAt = now,
             ),
         )
-        val image = ProviderRepository.addProvider(
+        val image = imageExisting ?: ProviderRepository.addProvider(
             OpenAiCompatibleProviderSetting(
                 id = UUID.randomUUID().toString(),
                 name = "Google Gemini（生图）",
