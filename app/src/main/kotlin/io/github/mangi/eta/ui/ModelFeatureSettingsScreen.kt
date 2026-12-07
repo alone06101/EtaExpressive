@@ -55,11 +55,10 @@ internal fun ModelFeatureSettingsScreen(feature: ModelFeature, onBack: () -> Uni
             selection.providerId,
             selection.modelId,
             includeKeylessSources = feature == ModelFeature.TRANSLATE,
+            requireVision = vision,
+            excludeMediaOutput = true,
         )
         all.copy(
-            providerGroups = all.providerGroups.map { group ->
-                group.copy(models = group.models.filter { !it.supportsImageGeneration && !it.supportsVideoGeneration && (!vision || it.supportsVision) })
-            }.filter { it.models.isNotEmpty() },
             selectedModel = all.selectedModel?.takeIf { !it.supportsImageGeneration && !it.supportsVideoGeneration && (!vision || it.supportsVision) },
         )
     }
@@ -69,11 +68,10 @@ internal fun ModelFeatureSettingsScreen(feature: ModelFeature, onBack: () -> Uni
             visionSelection.providerId,
             visionSelection.modelId,
             includeKeylessSources = feature == ModelFeature.TRANSLATE,
+            requireVision = true,
+            excludeMediaOutput = true,
         )
         all.copy(
-            providerGroups = all.providerGroups.map { group ->
-                group.copy(models = group.models.filter { !it.supportsImageGeneration && !it.supportsVideoGeneration && it.supportsVision })
-            }.filter { it.models.isNotEmpty() },
             selectedModel = all.selectedModel?.takeIf { !it.supportsImageGeneration && !it.supportsVideoGeneration && it.supportsVision },
         )
     }

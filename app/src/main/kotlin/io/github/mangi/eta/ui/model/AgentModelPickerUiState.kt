@@ -72,6 +72,9 @@ internal object AgentModelPickerProjector {
         includeSpeechModels: Boolean = false,
         speechOnly: Boolean = false,
         includeKeylessSources: Boolean = false,
+        // 能力要求收口到这里：以前散落在各设置页的 takeIf 里，加一条新条件要改 6 处。
+        requireVision: Boolean = false,
+        excludeMediaOutput: Boolean = false,
     ): AgentModelPickerUiState {
         val enabledProviders = providers
             .asSequence()
@@ -94,6 +97,11 @@ internal object AgentModelPickerProjector {
                 val models = listedModels(provider, includeSpeechModels || speechOnly, speechOnly)
                     .asSequence()
                     .filter { it.isEnabled }
+                    .filter { model -> !requireVision || model.supportsVision }
+                    .filter { model ->
+                        !excludeMediaOutput ||
+                            (!model.supportsImageGeneration && !model.supportsVideoGeneration)
+                    }
                     .map { model -> provider.toOption(model) }
                     .toList()
                 models.takeIf(List<*>::isNotEmpty)?.let {
