@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -238,11 +239,24 @@ internal fun ModelPickerMenuContentM3(
                 selected = row.selected,
                 onClick = { onModelSelected(row.model.providerId, row.model.id) },
                 text = {
-                    M3Text(
-                        text = row.model.displayName,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column {
+                        M3Text(
+                            text = row.model.displayName,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        // 能力标签：模型多的时候，光看名字判断不出能不能看图 / 是不是生图模型。
+                        val tags = capabilityTagsOf(row.model)
+                        if (tags.isNotEmpty()) {
+                            M3Text(
+                                text = tags,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                 },
                 // 形状段以「服务商标题」为界，首/末项各自拿到官方 leading/trailing 形状；
                 // 段内只有一项时取 medium 圆角，与单条目气泡同档。
@@ -371,4 +385,16 @@ internal fun ContextTargetSelectorMenu(
             }
         }
     }
+}
+
+/** 选择器行尾的能力标签：只列一眼能改变选择的几项。 */
+private fun capabilityTagsOf(model: AgentModelOptionUi): String {
+    val parts = buildList {
+        if (model.supportsVision) add("看图")
+        if (model.supportsImageGeneration) add("生图")
+        if (model.supportsVideoGeneration) add("生视频")
+        if (model.supportsVideo) add("看视频")
+        model.contextWindow?.takeIf { it >= 200_000 }?.let { add("长上下文") }
+    }
+    return parts.joinToString(" · ")
 }
