@@ -174,7 +174,9 @@ internal fun ModelProviderListScreen(
                 selectedProviderIds = selectedProviderIds,
                 selectedProviderId = selectedProviderId,
                 onToggleChecked = { id ->
-                    if (id in selectedProviderIds) {
+                    // 必须把新集合写回：之前这里只算了表达式、没有赋值，
+                    // 所以点行永远不会改变勾选（只能靠长按的 onEnterSelection 选中一个）。
+                    selectedProviderIds = if (id in selectedProviderIds) {
                         selectedProviderIds - id
                     } else {
                         selectedProviderIds + id

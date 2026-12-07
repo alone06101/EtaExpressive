@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.176**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.177**。
 
+- 本版（etaexp.177）：真正修好提供商多选——点行时只算了新集合却没写回状态，导致勾选永远不变化；现在补上赋值，长按后可以逐个加选、全选后也能单独取消。
 - 本版（etaexp.176）：修「多选只能全选、点单行没反应」——勾选框此前与整行各自触发一次切换，点一下等于切换两次；现在勾选框改为只读展示，点击统一由整行处理（提供商列表与模型列表两处）。
 - 本版（etaexp.175）：Gemini 一键预设去重——同一地址已存在时直接复用，反复点击不再生成一串重复提供商。
 - 本版（etaexp.174）：修延迟组工具被「arguments 类型应为 string」拦下的问题——模型按直觉传对象时，校验器现在对 arguments 放宽（对象与 JSON 字符串都接受，执行侧两种都能解析）。
