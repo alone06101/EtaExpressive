@@ -412,6 +412,24 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
                     )
                 }
             }
+            // 常用第三方提供商：点一下建好（含建议模型），之后只需填 Key。
+            // 同 baseUrl 已存在时复用，不会重复堆条目。
+            io.github.mangi.eta.data.repository.ProviderPresets.ALL.forEach { preset ->
+                item(key = "preset-" + preset.id) {
+                    ProviderClickableRow(
+                        title = preset.name + "（一键预设）",
+                        summary = preset.hint,
+                        leading = { ProviderBrandIcon(ProviderSourceTypes.CUSTOM) },
+                        onClick = {
+                            scope.launch {
+                                runCatching {
+                                    io.github.mangi.eta.data.repository.ProviderPresets.install(preset)
+                                }
+                            }
+                        },
+                    )
+                }
+            }
         }
     }
 

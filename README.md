@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.183**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.184**。
 
+- 本版（etaexp.184）：新增 5 个一键预设提供商——OpenRouter / Groq / xAI(Grok) / Mistral / Together AI；点一下即建好提供商与建议模型，只需再填 Key，同地址已存在时复用不重复建。
 - 本版（etaexp.183）：github_account 也挪进「终端」组——模型第一步就能确认登录状态，不必先绕 search_apps / browser_use。
 - 本版（etaexp.182）：设置里那一行的摘要改为「实时任务清单进度条、执行位置与副屏」，并补充 progress/进度条 关键词——此前它只叫「任务执行位置」，进度条开关藏在里面很难找到。
 - 本版（etaexp.181）：修 180 的编译错误（摘要卡的缩略图代码被误插进思考卡片）；摘要卡现在正确聚合组内图片，收起时也能看到缩略图。

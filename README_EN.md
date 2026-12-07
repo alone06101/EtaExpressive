@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.183**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.184**.
 
+- etaexp.184: five new one-tap provider presets (OpenRouter, Groq, xAI, Mistral, Together AI); each creates the provider plus suggested models and reuses an existing entry with the same base URL.
 - etaexp.183: github_account now lives in the terminal group too, so the model can confirm login state first instead of detouring through search_apps / browser_use.
 - etaexp.182: the settings row summary now mentions the task-progress bar and matches progress keywords; the bar toggles were hidden under an "execution surface" title.
 - etaexp.181: fixes the 180 compile error (summary-card strip was misplaced into the thinking card); the summary card now aggregates tool images so they show while collapsed.
