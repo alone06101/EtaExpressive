@@ -516,7 +516,9 @@ private fun ProviderListItem(
     val trailing: (@Composable () -> Unit)? = when {
         showCheckbox -> {
             {
-                Checkbox(checked = checked, onCheckedChange = { onToggleChecked() })
+                // 只读展示：点勾选框会同时触发自身 onCheckedChange 与整行 onClick，
+                // 等于 toggle 两次（表现就是「点一下没反应」）。统一交给整行的 onClick。
+                Checkbox(checked = checked, onCheckedChange = null)
             }
         }
         selectionMode -> null

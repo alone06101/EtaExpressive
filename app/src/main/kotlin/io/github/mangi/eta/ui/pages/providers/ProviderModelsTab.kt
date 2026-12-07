@@ -662,7 +662,7 @@ private fun ModelListItem(
     // 尾部：多选时为官方 Checkbox，否则为「当前模型」勾 + 官方图标按钮。
     val trailing: @Composable () -> Unit = {
         if (selectionMode) {
-            Checkbox(checked = checked, onCheckedChange = { onClick() }, enabled = enabled)
+            Checkbox(checked = checked, onCheckedChange = null, enabled = enabled)
         } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
