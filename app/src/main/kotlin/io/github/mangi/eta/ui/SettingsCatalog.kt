@@ -764,8 +764,9 @@ internal fun settingsCatalog(): List<SettingsEntry> {
             SettingsEntry(
                 key = SettingsKeys.AGENT_TASK_PREFERENCE,
                 title = stringResource(R.string.agent_task_surface_title),
-                summary = null,
-                keywords = "task execution surface 执行位置 前台 后台 虚拟屏 副屏 实时画面 任务",
+                // 这一行里其实还有「实时任务清单进度条」的六个开关，标题只写执行位置会让人找不到。
+                summary = "实时任务清单进度条、执行位置与副屏",
+                keywords = "task execution surface 执行位置 前台 后台 虚拟屏 副屏 实时画面 任务 进度条 任务清单 progress",
                 icon = SettingsIcons.of(SettingsKeys.AGENT_TASK_PREFERENCE),
                 group = groupRuntimeEnvironment,
                 destination = SettingsDestination.Route(AppRoute.AgentTaskPreference),
