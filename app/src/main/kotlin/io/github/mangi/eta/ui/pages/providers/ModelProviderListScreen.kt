@@ -213,6 +213,19 @@ internal fun ModelProviderListScreen(
                         runCatching { io.github.mangi.eta.data.repository.GeminiProviderPreset.install() }
                     }
                 },
+                remoteCatalogEnabled = io.github.mangi.eta.config.Prefs.isEnabled(
+                    io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+                ),
+                onToggleRemoteCatalog = {
+                    val next = !io.github.mangi.eta.config.Prefs.isEnabled(
+                        io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+                    )
+                    io.github.mangi.eta.config.Prefs.putBoolean(
+                        io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+                        next,
+                    )
+                    TouchHaptics.click(view)
+                },
                 onInstallPreset = { presetId ->
                     val preset = io.github.mangi.eta.data.repository.ProviderPresets.byId(presetId)
                     if (preset != null) {
@@ -354,6 +367,8 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
     /** 一键添加 Google Gemini（对话 + 生图两条 provider）。 */
     onInstallGeminiPreset: (() -> Unit)? = null,
     onInstallPreset: ((String) -> Unit)? = null,
+    remoteCatalogEnabled: Boolean = false,
+    onToggleRemoteCatalog: (() -> Unit)? = null,
     /** 恢复被删除的内置提供商（删错时的兜底）。 */
     onRestoreBuiltIns: (() -> Unit)? = null,
     onOpenCapabilityAssist: () -> Unit = {},
@@ -411,6 +426,20 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
                         summary = "误删内置项后，用它一键补回默认的提供商与模型",
                         leading = { ProviderBrandIcon(ProviderSourceTypes.CUSTOM) },
                         onClick = { onRestoreBuiltIns.invoke() },
+                    )
+                }
+            }
+            if (onToggleRemoteCatalog != null) {
+                item(key = "remote-catalog") {
+                    ProviderClickableRow(
+                        title = "从远端目录更新内置提供商",
+                        summary = if (remoteCatalogEnabled) {
+                            "已开启：启动时拉取新增的提供商/模型（失败自动回落内置列表）"
+                        } else {
+                            "已关闭：只使用随 App 发布的内置列表，不联网"
+                        },
+                        leading = { ProviderBrandIcon(ProviderSourceTypes.CUSTOM) },
+                        onClick = { onToggleRemoteCatalog.invoke() },
                     )
                 }
             }

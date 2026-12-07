@@ -313,6 +313,9 @@ internal object Prefs {
         /** 进度条展开时最多显示几条明细（0 = 全部）。 */
         const val AGENT_TASK_PROGRESS_DETAIL_LIMIT = "agent_task_progress_detail_limit"
         const val AGENT_TASK_PROGRESS_BAR = "agent_task_progress_bar"
+
+        /** 从远端目录获取新增的内置提供商/模型（默认关闭：关闭时完全不联网）。 */
+        const val BUILTIN_CATALOG_REMOTE = "builtin_catalog_remote"
         /** 进度条默认展开：直接列出逐条任务，而不是只显示一行摘要。 */
         const val AGENT_TASK_PROGRESS_DETAIL = "agent_task_progress_detail"
         /** 任务全部完成后仍保留进度条（直到下一次清单被写入）。 */
@@ -441,6 +444,7 @@ internal object Prefs {
             AGENT_TASK_PROGRESS_ELAPSED to true,
             AGENT_TASK_PROGRESS_PERCENT to true,
             AGENT_TASK_PROGRESS_BAR to true,
+            BUILTIN_CATALOG_REMOTE to false,
             AGENT_TASK_PROGRESS_DETAIL to true,
             AGENT_TASK_PROGRESS_KEEP_AFTER_DONE to false,
             HIDE_THINKING_BLOCKS to true,
