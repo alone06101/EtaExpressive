@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.189**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.190**.
 
+- etaexp.190: fixes the 189 compile errors (overlay returns ProviderSetting; use the repository applicationContext instead of EtaApp.serviceInstance).
 - etaexp.189: the remote catalog is wired into the startup merge (refresh then use the overlay, falling back to compiled constants); the switch is still off, so startup behaviour is unchanged.
 - etaexp.188: skeleton for a remote built-in provider catalog (HTTPS fetch, JSON validation, 7-day cache, fallback to compiled constants); the switch is off by default so nothing touches the network yet.
 - etaexp.187: fixes the 184 build (provider field is sourceType, and the preset rows live in a LazyListScope extension so they take a callback); includes presets, centralized filters and picker capability tags.

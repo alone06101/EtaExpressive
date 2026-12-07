@@ -213,7 +213,9 @@ internal object ProviderRepository {
         removeRetiredProviders()
         reencryptLegacyApiKeys()
         // 远端目录（默认关闭）：开启后先刷新缓存，再取覆盖后的列表；任何失败都会回落编译期常量。
-        val catalogContext = io.github.mangi.eta.EtaApp.serviceInstance
+        // 本类自己的 applicationContext（init 时注入），比从 EtaApp.serviceInstance 绕更可靠。
+        val catalogContext: android.content.Context? =
+            if (::applicationContext.isInitialized) applicationContext else null
         if (io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.enabled && catalogContext != null) {
             runCatching { io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.refresh(catalogContext) }
         }

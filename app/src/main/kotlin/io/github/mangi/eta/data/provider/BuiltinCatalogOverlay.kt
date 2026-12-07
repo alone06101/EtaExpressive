@@ -3,6 +3,7 @@ package io.github.mangi.eta.data.provider
 import android.content.Context
 import io.github.mangi.eta.data.model.Model
 import io.github.mangi.eta.data.model.OpenAiCompatibleProviderSetting
+import io.github.mangi.eta.data.model.ProviderSetting
 import io.github.mangi.eta.data.model.ProviderSourceTypes
 import org.json.JSONArray
 import org.json.JSONObject
@@ -44,7 +45,7 @@ internal object BuiltinCatalogOverlay {
      * 返回远端覆盖后的内置提供商定义；任何异常都回落 [BuiltinProviders.PROVIDERS]。
      * 调用方拿到的是「本次可用」的列表，不保证与磁盘缓存一致。
      */
-    fun providers(context: Context): List<OpenAiCompatibleProviderSetting> {
+    fun providers(context: Context): List<ProviderSetting> {
         if (!enabled) return BuiltinProviders.PROVIDERS
         val cached = readCache(context) ?: return BuiltinProviders.PROVIDERS
         return cached.ifEmpty { BuiltinProviders.PROVIDERS }
@@ -67,7 +68,7 @@ internal object BuiltinCatalogOverlay {
         }.getOrDefault(false)
     }
 
-    private fun readCache(context: Context): List<OpenAiCompatibleProviderSetting>? {
+    private fun readCache(context: Context): List<ProviderSetting>? {
         val file = cacheFile(context)
         if (!file.exists()) return null
         val raw = runCatching { file.readText() }.getOrNull() ?: return null
@@ -89,10 +90,10 @@ internal object BuiltinCatalogOverlay {
     }
 
     /** 解析远端 JSON；字段缺失或非法时整条丢弃，绝不让坏数据进库。 */
-    private fun parse(raw: String): List<OpenAiCompatibleProviderSetting> {
+    private fun parse(raw: String): List<ProviderSetting> {
         val root = JSONObject(raw)
         val array: JSONArray = root.optJSONArray("providers") ?: return emptyList()
-        val out = ArrayList<OpenAiCompatibleProviderSetting>(array.length())
+        val out = ArrayList<ProviderSetting>(array.length())
         for (index in 0 until array.length()) {
             val item = array.optJSONObject(index) ?: continue
             val name = item.optString("name").trim()
