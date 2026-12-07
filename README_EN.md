@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.178**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.179**.
 
+- etaexp.179: fixes the 178 compile error (the media strip was mistakenly placed in the thinking card, whose message type has no mediaPreviews field).
 - etaexp.178: tool-card thumbnails moved outside the expanded panel, so generated images are visible while the card is collapsed; includes the 177 multi-select fix.
 - etaexp.177: fixes provider multi-select for real — the row toggle computed a new set but never assigned it, so taps never changed the selection.
 - etaexp.176: fixes multi-select where tapping a row did nothing — the checkbox and the row each fired a toggle, cancelling each other; the checkbox is now display-only and the row owns the click.
