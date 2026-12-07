@@ -4575,8 +4575,15 @@ private fun ToolMediaStrip(
                 .horizontalScroll(mediaStripScrollState),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            sources.forEach { source ->
-                ToolMediaThumbnail(source = source)
+            // 尺寸按张数自适应：一张就铺满气泡宽度（生成图通常是壁纸，96dp 缩略图看不出来），
+            // 两三张才退化成横排小图；点击仍然走 ChatClickableImage 的全屏预览。
+            sources.forEachIndexed { index, source ->
+                val size = when (sources.size) {
+                    1 -> Modifier.fillMaxWidth().height(220.dp)
+                    2 -> Modifier.size(150.dp)
+                    else -> Modifier.size(112.dp)
+                }
+                ToolMediaThumbnail(source = source, modifier = size)
             }
         }
     }
@@ -4586,7 +4593,7 @@ private fun ToolMediaStrip(
 @Composable
 private fun ToolMediaThumbnail(
     source: String,
-    modifier: Modifier = Modifier,
+    modifier: Modifier = Modifier.size(96.dp),
 ) {
     val context = LocalContext.current
     var bitmap by remember(source) { mutableStateOf<ImageBitmap?>(null) }
@@ -4597,7 +4604,6 @@ private fun ToolMediaThumbnail(
     }
     Box(
         modifier = modifier
-            .size(96.dp)
             .clip(MaterialTheme.shapes.medium)
             .background(MaterialTheme.colorScheme.surfaceContainer),
         contentAlignment = Alignment.Center,
