@@ -3482,14 +3482,7 @@ private fun ThinkingRow(
         seamAboveCard = seamAboveCard,
         seamBelowCard = seamBelowCard,
     )
-    // 组内工具产出的图片聚合到摘要卡：图片本来只在子步骤卡里，收起时看不到。
-    val summaryMedia = messages.filterIsInstance<ToolActivityMessageUi>()
-        .flatMap { it.mediaPreviews }
-        .distinct()
-        .take(3)
-    if (summaryMedia.isNotEmpty()) {
-        ToolMediaStrip(sources = summaryMedia, modifier = Modifier.padding(top = 6.dp))
-    }
+
 }
 
 // ── 工作组摘要（激进折叠档） ─────────────────────────────────────────
@@ -3511,6 +3504,14 @@ internal fun AgentWorkProcessSummary(
     onToggle: () -> Unit,
 ) {
     val messages = group.messages
+    // 摘要卡收起时也要能看到工具产出的图：图片本来只在子步骤卡里。
+    val summaryMedia = messages.filterIsInstance<ToolActivityMessageUi>()
+        .flatMap { it.mediaPreviews }
+        .distinct()
+        .take(3)
+    if (summaryMedia.isNotEmpty()) {
+        ToolMediaStrip(sources = summaryMedia, modifier = Modifier.padding(top = 6.dp))
+    }
     val running = messages.any { message ->
         (message is ThinkingMessageUi && message.isStreaming) ||
             (message is ToolActivityMessageUi && message.status == ToolActivityStatusUi.Running)

@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.180**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.181**.
 
+- etaexp.181: fixes the 180 compile error (summary-card strip was misplaced into the thinking card); the summary card now aggregates tool images so they show while collapsed.
 - etaexp.180: root-level arguments are lenient again (GitHub tools were still rejected), the work-group summary aggregates tool images so they show while collapsed, and the task-list bar shows in every conversation once enabled.
 - etaexp.179: fixes the 178 compile error (the media strip was mistakenly placed in the thinking card, whose message type has no mediaPreviews field).
 - etaexp.178: tool-card thumbnails moved outside the expanded panel, so generated images are visible while the card is collapsed; includes the 177 multi-select fix.
