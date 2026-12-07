@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.182**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.183**。
 
+- 本版（etaexp.183）：github_account 也挪进「终端」组——模型第一步就能确认登录状态，不必先绕 search_apps / browser_use。
 - 本版（etaexp.182）：设置里那一行的摘要改为「实时任务清单进度条、执行位置与副屏」，并补充 progress/进度条 关键词——此前它只叫「任务执行位置」，进度条开关藏在里面很难找到。
 - 本版（etaexp.181）：修 180 的编译错误（摘要卡的缩略图代码被误插进思考卡片）；摘要卡现在正确聚合组内图片，收起时也能看到缩略图。
 - 本版（etaexp.180）：三处收尾——① 校验器对根级 arguments 也放宽（GitHub 工具此前仍被「类型应为 string」拦下）；② 工作组摘要卡聚合组内工具图片，收起时也能看到缩略图；③ 任务清单进度条在开关开启后对所有会话显示，不再只在流式时出现。

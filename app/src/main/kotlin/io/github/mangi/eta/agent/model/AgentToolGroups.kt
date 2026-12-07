@@ -79,6 +79,8 @@ internal object AgentToolGroups {
             io.github.mangi.eta.agent.github.GitHubApiTools.PR,
             io.github.mangi.eta.agent.github.GitHubApiTools.ISSUE,
             io.github.mangi.eta.agent.github.GitHubApiTools.ACTIONS,
+            // 账号状态与查询同组：模型第一步就能确认是否已登录，避免先绕一圈才发现。
+            io.github.mangi.eta.agent.github.GitHubAccountTool.NAME,
         ),
     )
 
@@ -174,7 +176,6 @@ internal object AgentToolGroups {
             "memory_write",
             AgentTaskListToolCatalog.NAME,
             AgentAdbToolCatalog.NAME,
-            io.github.mangi.eta.agent.github.GitHubAccountTool.NAME,
         ) + io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog.manageNames,
     )
 
