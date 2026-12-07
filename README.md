@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.188**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.189**。
 
+- 本版（etaexp.189）：把远端目录接进启动合并流程（ensureBuiltInsMerged）——开启时先刷新缓存再取覆盖后的列表，任何失败回落编译期常量；开关仍未打开，启动行为与上一版一致。
 - 本版（etaexp.188）：内置提供商远端目录的骨架（BuiltinCatalogOverlay + catalog/builtin-providers.json）：HTTPS 拉取、JSON 校验、7 天缓存、失败回落编译期常量；开关默认关闭，暂不联网。
 - 本版（etaexp.187）：修 184 的编译问题（ProviderSetting 的字段是 sourceType 而非 source；预设行落在 LazyListScope 扩展里，改用回调参数而不是直接拿 scope），本版一并包含 5 个一键预设、能力过滤收口与选择器能力标签。
 - 本版（etaexp.186）：模型选择器每行加能力标签（看图 / 生图 / 生视频 / 看视频 / 长上下文），模型多时不必靠名字猜。

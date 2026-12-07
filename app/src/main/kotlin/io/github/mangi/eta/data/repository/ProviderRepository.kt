@@ -212,8 +212,16 @@ internal object ProviderRepository {
     suspend fun ensureBuiltInsMerged() {
         removeRetiredProviders()
         reencryptLegacyApiKeys()
+        // 远端目录（默认关闭）：开启后先刷新缓存，再取覆盖后的列表；任何失败都会回落编译期常量。
+        val catalogContext = io.github.mangi.eta.EtaApp.serviceInstance
+        if (io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.enabled && catalogContext != null) {
+            runCatching { io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.refresh(catalogContext) }
+        }
+        val builtinCatalog = catalogContext
+            ?.let { io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.providers(it) }
+            ?: BuiltinProviders.PROVIDERS
         val current = allProviders()
-        val catalogIds = BuiltinProviders.PROVIDERS.mapTo(mutableSetOf()) { it.id }
+        val catalogIds = builtinCatalog.mapTo(mutableSetOf()) { it.id }
         val stale = current.filter { it.isBuiltIn && it.id !in catalogIds }
         stale.forEach { provider ->
             dao().deleteProvider(provider.id)
@@ -221,15 +229,15 @@ internal object ProviderRepository {
         }
         val remaining = if (stale.isEmpty()) current else allProviders()
         if (remaining.isEmpty()) {
-            if (BuiltinProviders.PROVIDERS.isNotEmpty()) {
-                insertProviders(BuiltinProviders.PROVIDERS.map(::seedOfficialModelsIfEmpty))
+            if (builtinCatalog.isNotEmpty()) {
+                insertProviders(builtinCatalog.map(::seedOfficialModelsIfEmpty))
             }
             repairSelection()
             return
         }
 
         val existingIds = remaining.mapTo(mutableSetOf()) { it.id }
-        val missing = BuiltinProviders.PROVIDERS.filterNot { it.id in existingIds }
+        val missing = builtinCatalog.filterNot { it.id in existingIds }
         if (missing.isNotEmpty()) {
             insertProviders(missing.map(::seedOfficialModelsIfEmpty))
         }
