@@ -1,0 +1,71 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-07",
+  "note": "内置提供商远端目录：App 拉取后校验并缓存，失败回落编译期常量。只做新增/更新，不负责删除。",
+  "providers": [
+    {
+      "id": "remote-openrouter",
+      "name": "OpenRouter",
+      "baseUrl": "https://openrouter.ai/api/v1/",
+      "sortOrder": 210,
+      "models": [
+        {
+          "modelId": "anthropic/claude-sonnet-4.5",
+          "displayName": "Claude Sonnet 4.5"
+        },
+        {
+          "modelId": "google/gemini-2.5-flash",
+          "displayName": "Gemini 2.5 Flash"
+        }
+      ]
+    },
+    {
+      "id": "remote-groq",
+      "name": "Groq",
+      "baseUrl": "https://api.groq.com/openai/v1/",
+      "sortOrder": 211,
+      "models": [
+        {
+          "modelId": "llama-3.3-70b-versatile",
+          "displayName": "Llama 3.3 70B"
+        }
+      ]
+    },
+    {
+      "id": "remote-xai",
+      "name": "xAI (Grok)",
+      "baseUrl": "https://api.x.ai/v1/",
+      "sortOrder": 212,
+      "models": [
+        {
+          "modelId": "grok-4",
+          "displayName": "Grok 4"
+        }
+      ]
+    },
+    {
+      "id": "remote-mistral",
+      "name": "Mistral",
+      "baseUrl": "https://api.mistral.ai/v1/",
+      "sortOrder": 213,
+      "models": [
+        {
+          "modelId": "mistral-large-latest",
+          "displayName": "Mistral Large"
+        }
+      ]
+    },
+    {
+      "id": "remote-together",
+      "name": "Together AI",
+      "baseUrl": "https://api.together.xyz/v1/",
+      "sortOrder": 214,
+      "models": [
+        {
+          "modelId": "meta-llama/Llama-3.3-70B-Instruct-Turbo",
+          "displayName": "Llama 3.3 70B Turbo"
+        }
+      ]
+    }
+  ]
+}
