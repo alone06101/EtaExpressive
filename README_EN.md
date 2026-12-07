@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.169**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.170**.
 
+- etaexp.170: fixes the last link in the thumbnail chain — the decoder only accepted inline data URLs and dropped the local paths added in 169; encode and decode now both accept absolute paths, file:// and content://.
 - etaexp.169: tool previews now carry local paths instead of base64 data URLs, which blew the 1MB Binder transaction limit and silently dropped the preview field.
 - etaexp.168: model capability chips are inferred from the model name when catalog metadata only says text, and now include text/audio input plus tool-calling (display only).
 - etaexp.167: provider list multi-select now includes built-in providers (previously no checkbox appeared), plus a "Restore built-in providers" action as an undo path.

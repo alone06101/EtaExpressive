@@ -81,7 +81,14 @@ internal object AgentToolMediaPreviews {
         return buildList {
             for (index in 0 until array.length()) {
                 val source = array.optString(index).trim()
-                if (source.startsWith("data:image/", ignoreCase = true)) add(source)
+                // 与 encode 对齐：既接受内联 data URL，也接受本地引用（绝对路径 / file:// / content://）。
+                // 只认 data:image/ 的话，encode 改成下发路径后这里会把它们全部丢掉，
+                // 表现就是「文件生成了、路径也写进会话了，但缩略图永远是空的」。
+                val accepted = source.startsWith("data:image/", ignoreCase = true) ||
+                    source.startsWith("/") ||
+                    source.startsWith("file://", ignoreCase = true) ||
+                    source.startsWith("content://", ignoreCase = true)
+                if (accepted) add(source)
                 if (size >= MAX_PREVIEWS) break
             }
         }
