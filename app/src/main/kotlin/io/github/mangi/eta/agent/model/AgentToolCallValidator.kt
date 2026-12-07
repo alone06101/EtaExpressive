@@ -156,7 +156,8 @@ internal class AgentToolCallValidator(
         // arguments 宽容：延迟组转发工具时，模型可能给对象也可能给 JSON 字符串，
         // 执行侧两种都能解析（optJSONObject 优先、否则按字符串读）。这里不做类型拒绝，
         // 否则模型按直觉传对象就会被一句「类型应为 string」挡回去。
-        val lenientArguments = path.endsWith(".arguments") &&
+        // 根级 path 就是 "arguments"（嵌套时才是 "x.arguments"），两种都要覆盖。
+        val lenientArguments = (path == "arguments" || path.endsWith(".arguments")) &&
             (value is JSONObject || value is String)
         if (!lenientArguments && type != null && type != JSONObject.NULL && !matchesType(value, type)) {
             return "$path 类型应为 ${describeType(type)}（实际是 ${describeValue(value)}）"

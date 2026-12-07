@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.179**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.180**。
 
+- 本版（etaexp.180）：三处收尾——① 校验器对根级 arguments 也放宽（GitHub 工具此前仍被「类型应为 string」拦下）；② 工作组摘要卡聚合组内工具图片，收起时也能看到缩略图；③ 任务清单进度条在开关开启后对所有会话显示，不再只在流式时出现。
 - 本版（etaexp.179）：修掉 178 的编译错误（缩略图那段被误放进思考卡片，思考消息没有 mediaPreviews 字段）；工具卡片的折叠态缩略图保留正确位置。
 - 本版（etaexp.178）：工具卡缩略图移到卡片外层——折叠状态就能看到生成的图，不必先点开；含 177 的多选修复（点行真正改变勾选）。
 - 本版（etaexp.177）：真正修好提供商多选——点行时只算了新集合却没写回状态，导致勾选永远不变化；现在补上赋值，长按后可以逐个加选、全选后也能单独取消。
