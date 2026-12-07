@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Checkbox
@@ -74,8 +75,7 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
             val stale = action.createdAt > 0L &&
                 System.currentTimeMillis() - action.createdAt > 24L * 60L * 60L * 1000L
             val dangerous = isHighRiskCommand(action.command)
-            item(key = action.id) {
-                SectionCard(title = if (stale) "陈旧命令（超过 24 小时）" else "待执行") {
+            SectionCard(title = if (stale) "陈旧命令（超过 24 小时）" else "待执行") {
                     Text(
                         text = action.command,
                         style = MaterialTheme.typography.bodyMedium,
@@ -121,7 +121,6 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
                             },
                         ) { Text("忽略") }
                     }
-                }
             }
         }
         if (items.isNotEmpty()) {

@@ -25,6 +25,7 @@ internal fun AppRoute.frameDiagnosticPage(): FrameDiagnosticPage = when (this) {
     AppRoute.Settings -> FrameDiagnosticPage.Settings
     AppRoute.SettingsDetailEmpty -> FrameDiagnosticPage.Settings
     AppRoute.GitHubAccount -> FrameDiagnosticPage.Settings
+    AppRoute.PendingTerminalActions -> FrameDiagnosticPage.Settings
     AppRoute.SettingsSearch -> FrameDiagnosticPage.Settings
     AppRoute.SystemTakeover -> FrameDiagnosticPage.Settings
     AppRoute.About -> FrameDiagnosticPage.Settings
