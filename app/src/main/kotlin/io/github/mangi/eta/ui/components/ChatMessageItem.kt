@@ -4102,6 +4102,15 @@ private fun ToolActivityInline(
         seamAboveCard = seamAboveCard,
         seamBelowCard = seamBelowCard,
     )
+
+    // 缩略图放在卡片外：折叠状态也能一眼看到工具产出的图，不必先点开。
+    // （这段曾一度丢失，导致「生成了图、卡片却没有任何图片痕迹」。）
+    if (message.mediaPreviews.isNotEmpty()) {
+        ToolMediaStrip(
+            sources = message.mediaPreviews,
+            modifier = Modifier.padding(top = 6.dp),
+        )
+    }
 }
 
 /**
