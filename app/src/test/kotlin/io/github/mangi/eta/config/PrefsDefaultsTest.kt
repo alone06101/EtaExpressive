@@ -38,6 +38,7 @@ class PrefsDefaultsTest {
                 Prefs.Keys.AGENT_TASK_PROGRESS_ELAPSED to true,
                 Prefs.Keys.AGENT_TASK_PROGRESS_PERCENT to true,
                 Prefs.Keys.AGENT_TASK_PROGRESS_BAR to true,
+                Prefs.Keys.BUILTIN_CATALOG_REMOTE to false,
                 Prefs.Keys.AGENT_TASK_PROGRESS_DETAIL to true,
                 Prefs.Keys.AGENT_TASK_PROGRESS_KEEP_AFTER_DONE to false,
                 Prefs.Keys.AGENT_OPTION_DIALOG to false,
