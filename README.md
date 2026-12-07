@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.195**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.196**。
 
+- 本版（etaexp.196）：修 195 的编译错误——EtaDimens 在 ui.adaptive 包下、SectionCard 不是共享组件（改为本页私有实现），并补回 items 里的一层 item。
 - 本版（etaexp.195）：上线「待确认的终端动作」页面（设置 → 运行环境）——列出被拦下的命令，可由你勾选确认后以 root 执行；高危命令（rm -rf /、dd、mkfs、pm uninstall 等）只展示不给执行按钮；执行结果回写该条目。
 - 本版（etaexp.194）：修 191 引入的默认值快照不一致——新增的 builtin_catalog_remote 需要同步进 PrefsDefaultsTest 的期望表，否则 defaultsMatchRecommendedInitialSettings 会红。
 - 本版（etaexp.193）：被危险策略拦下的终端命令现在会落进「待确认」队列（同命令去重、最多 30 条），并写一条 pending_terminal enqueue 日志；模型侧照常失败返回，不获得任何预授权。

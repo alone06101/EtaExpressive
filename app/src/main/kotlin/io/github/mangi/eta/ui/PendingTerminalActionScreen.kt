@@ -23,8 +23,7 @@ import androidx.compose.ui.text.font.FontFamily
 import io.github.mangi.eta.agent.tool.PendingTerminalActionStore
 import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
-import io.github.mangi.eta.ui.components.EtaDimens
-import io.github.mangi.eta.ui.components.SectionCard
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -208,3 +207,17 @@ private fun runAsRoot(command: String): String = runCatching {
     val text = output.trim()
     if (text.isEmpty() && process.exitValue() == 0) "（无输出，退出码 0）" else text.take(4_000)
 }.getOrElse { error -> "（执行失败：" + error.javaClass.simpleName + "）" }
+
+/** 本页自带的卡片容器：SettingsScreen 侧没有共享的 SectionCard。 */
+@Composable
+private fun SectionCard(title: String, content: @Composable () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = EtaDimens.SpaceSm),
+        verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceXs),
+    ) {
+        Text(text = title, style = MaterialTheme.typography.titleSmall)
+        content()
+    }
+}
