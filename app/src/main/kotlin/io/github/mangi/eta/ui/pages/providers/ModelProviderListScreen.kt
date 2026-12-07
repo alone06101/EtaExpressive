@@ -213,6 +213,17 @@ internal fun ModelProviderListScreen(
                         runCatching { io.github.mangi.eta.data.repository.GeminiProviderPreset.install() }
                     }
                 },
+                onInstallPreset = { presetId ->
+                    val preset = io.github.mangi.eta.data.repository.ProviderPresets.byId(presetId)
+                    if (preset != null) {
+                        TouchHaptics.click(view)
+                        scope.launch {
+                            runCatching {
+                                io.github.mangi.eta.data.repository.ProviderPresets.install(preset)
+                            }
+                        }
+                    }
+                },
                 onOpenCapabilityAssist = {
                     TouchHaptics.click(view)
                     showCapabilityAssist = true
@@ -342,6 +353,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
     onAddProvider: (NewProviderType) -> Unit,
     /** 一键添加 Google Gemini（对话 + 生图两条 provider）。 */
     onInstallGeminiPreset: (() -> Unit)? = null,
+    onInstallPreset: ((String) -> Unit)? = null,
     /** 恢复被删除的内置提供商（删错时的兜底）。 */
     onRestoreBuiltIns: (() -> Unit)? = null,
     onOpenCapabilityAssist: () -> Unit = {},
@@ -420,13 +432,7 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.materialProviderList
                         title = preset.name + "（一键预设）",
                         summary = preset.hint,
                         leading = { ProviderBrandIcon(ProviderSourceTypes.CUSTOM) },
-                        onClick = {
-                            scope.launch {
-                                runCatching {
-                                    io.github.mangi.eta.data.repository.ProviderPresets.install(preset)
-                                }
-                            }
-                        },
+                        onClick = { onInstallPreset?.invoke(preset.id) },
                     )
                 }
             }

@@ -105,7 +105,7 @@ internal object ProviderPresets {
             isEnabled = true,
             isBuiltIn = false,
             sortOrder = 200,
-            source = ProviderSourceTypes.MANUAL,
+            sourceType = ProviderSourceTypes.CUSTOM,
             models = preset.models.mapIndexed { index, pair ->
                 Model(
                     id = UUID.randomUUID().toString(),
