@@ -73,6 +73,12 @@ internal object AgentToolGroups {
             "read_file", "write_file", "list_directory", "stat_file", "edit_file",
             "glob_files", "grep_files",
             "read_image",
+            // GitHub 查询与命令行天然同一场景（实测模型第一反应就是打开本组），
+            // 所以这里也登记一份；extensions 组里的登记保留，组之间允许重叠。
+            io.github.mangi.eta.agent.github.GitHubApiTools.REPO,
+            io.github.mangi.eta.agent.github.GitHubApiTools.PR,
+            io.github.mangi.eta.agent.github.GitHubApiTools.ISSUE,
+            io.github.mangi.eta.agent.github.GitHubApiTools.ACTIONS,
         ),
     )
 
