@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.172**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.173**。
 
+- 本版（etaexp.173）：修正工具组归属——四个 GitHub 只读工具只属于「终端」组（此前同时登记到扩展组，违反「每个工具最多属于一个组」的契约导致发版被拦）；含 172 的缩略图自适应尺寸。
 - 本版（etaexp.172）：工具卡片缩略图按张数自适应——单张铺满气泡宽度（220dp 高），两张 150dp、三张 112dp，壁纸类生成图不再是 96dp 的小方块；点击仍可全屏预览。
 - 本版（etaexp.171）：四个 GitHub 只读工具同时登记进「终端」组——实测模型遇到仓库类问题会先打开终端组，原先只在扩展组登记导致它绕道用 curl 查询。
 - 本版（etaexp.170）：修缩略图仍不显示的最后一环——解码侧此前只接受内联 data URL，把 169 下发的本地路径全部丢弃；现在 encode/decode 都认绝对路径、file:// 与 content://。
