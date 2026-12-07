@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.194**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.195**.
 
+- etaexp.195: adds the Pending Terminal Actions screen — blocked commands can be reviewed and run as root after an explicit checkbox confirmation; high-risk commands are display-only.
 - etaexp.194: sync the new builtin_catalog_remote default into PrefsDefaultsTest expectations (191 broke defaultsMatchRecommendedInitialSettings).
 - etaexp.193: commands blocked by the danger policy now land in the pending queue (deduped, max 30) with a pending_terminal enqueue log line; the model still gets a failure and no pre-authorization.
 - etaexp.192: storage layer for a pending-terminal-action queue (blocked commands become items the user can run from settings); no pre-authorization is granted to the model. UI wiring comes next.

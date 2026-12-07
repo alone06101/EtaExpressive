@@ -32,6 +32,9 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object AgentTaskPreference : AppRoute
 
+    /** 待确认的终端动作：模型被拦下的命令，由用户逐条执行。 */
+    data object PendingTerminalActions : AppRoute
+
     @Serializable
     // 虚拟屏实时视窗：入口在 AgentTaskPreference，不在设置主页单独出现。
     data object VirtualDisplay : AppRoute

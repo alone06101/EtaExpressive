@@ -1401,6 +1401,11 @@ fun AgentAppRoot(
             entry<AppRoute.Haptics>(swipeDismiss = navSwipeDismiss) {
                 HapticsSettingsScreen(onBack = ::popRoute)
             }
+            entry<AppRoute.PendingTerminalActions>(swipeDismiss = navSwipeDismiss) {
+                io.github.mangi.eta.ui.PendingTerminalActionScreen(
+                    onBack = { navController.popBackStack() },
+                )
+            }
             entry<AppRoute.AgentTaskPreference>(swipeDismiss = navSwipeDismiss) {
                 AgentTaskPreferenceScreen(
                     onBack = ::popRoute,
