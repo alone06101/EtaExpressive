@@ -763,7 +763,6 @@ internal fun settingsCatalog(): List<SettingsEntry> {
 
         // ── 运行环境 ────────────────────────────────────────────
         add(
-        add(
             SettingsEntry(
                 key = SettingsKeys.PENDING_TERMINAL_ACTIONS,
                 title = "待确认的终端动作",
@@ -785,6 +784,7 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 destination = SettingsDestination.Route(AppRoute.InstructionWorkspace),
             ),
         )
+        add(
             SettingsEntry(
                 key = SettingsKeys.AGENT_TASK_PREFERENCE,
                 title = stringResource(R.string.agent_task_surface_title),
