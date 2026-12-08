@@ -60,7 +60,7 @@ internal object AgentToolGroups {
         id = "web",
         summary = "Offscreen multi-tab browser (JS, login, screenshots), static fetch_url, " +
             "local web_search.",
-        toolNames = setOf("browser_use", "fetch_url", "web_search", AgentImageSearchToolCatalog.IMAGE_SEARCH),
+        toolNames = setOf("browser_use", "fetch_url", "web_search"),
     )
 
     /** 终端与文件：Android/Linux 命令、文件读写与图片/视频帧读取。shell 是组内子开关。 */
