@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.246**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.247**。
 
+- 本版（etaexp.247）：补 image_search 的权限需求登记——每个注册工具必须恰好有一条需求记录，缺了会让工具目录投影直接抛异常。
 - 本版（etaexp.246）：修 image_search 接线带来的测试断言——浏览器组测试集合补上该工具，组说明不写工具名以守住提示与声明的一致性。
 - 本版（etaexp.245）：修编译错误——补 image_search catalog 的 import，恢复缩略图条的参数名，缩略图条改用可收缩列表。
 - 本版（etaexp.244）：重新启用网络图片检索 image_search——补上执行器、工具组登记、权限门禁（浏览器工具关掉即拒绝）与图标映射；描述压到一句以守住常驻前缀预算。

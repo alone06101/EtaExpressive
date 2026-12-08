@@ -45,6 +45,8 @@ internal object AgentToolRequirements {
             io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME,
             io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME,
             "web_search", "fetch_url",
+            // 网络图片检索只读公开检索页，不触达设备、不需要 Root。
+            io.github.mangi.eta.agent.model.AgentImageSearchToolCatalog.IMAGE_SEARCH,
             "observe_screen", "view_entry_screenshot", "tap", "tap_area", "tap_element", "long_press",
             "long_press_element", "swipe", "scroll", "scroll_element", "type_text", "input_text",
             "replace_text", "clear_text", "set_clipboard", "get_clipboard", "paste_text",
