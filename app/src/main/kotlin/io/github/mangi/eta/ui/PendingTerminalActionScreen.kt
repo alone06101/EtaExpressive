@@ -1,6 +1,7 @@
 package io.github.mangi.eta.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -230,6 +231,12 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
             .padding(vertical = EtaDimens.SpaceXs)
             .clip(MaterialTheme.shapes.large)
             .background(MaterialTheme.colorScheme.surfaceContainer)
+            // 单靠底色区分不出来（该主题下与页面背景接近），补一条发丝边框划出卡片边界。
+            .border(
+                width = EtaDimens.SmallRingStroke,
+                color = MaterialTheme.colorScheme.outlineVariant,
+                shape = MaterialTheme.shapes.large,
+            )
             .padding(EtaDimens.SpaceMd),
         verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceXs),
     ) {
