@@ -45,6 +45,8 @@ internal data class AgentModelOptionUi(
     val displayName: String,
     val contextWindow: Int?,
     val preferredReasoningEffort: ReasoningEffort? = null,
+    /** supportsVision 是保守推定；这里记录是否真有依据（显式开关／附件／声明的输入模态）。 */
+    val visionDeclared: Boolean = false,
     val supportsVision: Boolean = true,
     val supportsImageGeneration: Boolean = false,
     val supportsVideo: Boolean = false,
@@ -151,6 +153,7 @@ internal object AgentModelPickerProjector {
             contextWindow = model.effectiveContextWindow,
             preferredReasoningEffort = model.preferredReasoningEffort,
             gptSpeedSupported = io.github.mangi.eta.data.model.supportsGptSpeedBinding(this, model),
+            visionDeclared = model.declaresVision,
             supportsVision = model.supportsVision,
             supportsImageGeneration = model.supportsImageGeneration,
             supportsVideo = model.supportsVideo,

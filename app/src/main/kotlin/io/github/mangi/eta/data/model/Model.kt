@@ -47,6 +47,17 @@ data class Model(
     val supportsVision: Boolean
         get() = visionOverride ?: attachment ?: VisionChatModels.matches(this)
 
+    /**
+     * 是否「有依据地」支持看图。
+     *
+     * supportsVision 是保守推定（不在黑名单就当能看图，避免漏判导致用户传图被拒），
+     * 但 UI 标签不能拿推定当事实——只有显式开关、附件标记或声明的输入模态含图才算。
+     */
+    val declaresVision: Boolean
+        get() = visionOverride == true ||
+            attachment == true ||
+            inputModalities.any { it.equals("image", ignoreCase = true) }
+
     val supportsVideo: Boolean
         get() = inputModalities.any { it.equals(VIDEO_MODALITY, ignoreCase = true) }
 

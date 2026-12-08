@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.228**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.229**。
 
+- 本版（etaexp.229）：修模型标签把「推定」当「事实」——支持看图原本是黑名单推定的默认值，导致所有模型都标「看图」；现在只有显式开关／附件标记／声明含图输入模态才标「看图」，其余标「可试看图」。
 - 本版（etaexp.228）：修 226/227 的编译错误（ProviderRepository 用了未导入的 Prefs，并且 getStringSet 的类型推断失败）；含内置提供商可删+墓碑、能力标签补全。
 - 本版（etaexp.227）：模型能力标签补全——除看图/生图/生视频/看视频外，新增「推理」「极速」「Responses / Messages」端点标记，并把上下文档位细分为长（≥200k）/中（≥100k）。
 - 本版（etaexp.226）：内置提供商真正可删——放开 deleteProvider 的内置拦截，并记录删除墓碑，避免下次启动被「补齐缺失内置」加回来；「恢复内置提供商」改为先清墓碑再补齐。

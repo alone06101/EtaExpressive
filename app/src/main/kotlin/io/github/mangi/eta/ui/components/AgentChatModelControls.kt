@@ -391,7 +391,9 @@ internal fun ContextTargetSelectorMenu(
 internal fun capabilityTagsOf(model: AgentModelOptionUi): String {
     val parts = buildList {
         // 输入模态
-        if (model.supportsVision) add("看图")
+        // 只用有依据的能力：supportsVision 默认按「不在黑名单就算能看图」推定，
+        // 直接展示会把所有模型都标成看图。
+        if (model.visionDeclared) add("看图") else if (model.supportsVision) add("可试看图")
         if (model.supportsVideo) add("看视频")
         // 输出模态
         if (model.supportsImageGeneration) add("生图")
