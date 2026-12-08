@@ -71,7 +71,28 @@ internal object ChatImageBytes {
                 ChatImagePayload(bytes, chatImageMimeType(source))
             }
             source.startsWith("http://", ignoreCase = true) ||
-                source.startsWith("https://", ignoreCase = true) -> download(source)
+                source.startsWith("https://", ignoreCase = true) -> {
+                val cached = cacheFileFor(context, source)
+                val hit = runCatching {
+                    if (cached.isFile && cached.length() in 1L..MAX_AGENT_IMAGE_BYTES.toLong()) {
+                        val bytes = cached.readBytes()
+                        if (bytes.isNotEmpty()) {
+                            cached.setLastModified(System.currentTimeMillis())
+                            ChatImagePayload(bytes, sniffMimeType(bytes))
+                        } else {
+                            null
+                        }
+                    } else {
+                        null
+                    }
+                }.getOrNull()
+                hit ?: download(source)?.also { payload ->
+                    runCatching {
+                        cacheFileFor(context, source).writeBytes(payload.bytes)
+                        trimDiskCache(cacheDir(context))
+                    }
+                }
+            }
             source.startsWith("content://", ignoreCase = true) -> {
                 readUri(context, Uri.parse(source))
             }
@@ -105,6 +126,35 @@ internal object ChatImageBytes {
      * 这里按「站点推断 Referer → 源站 Referer → 不带 Referer」依次重试，
      * 只有 401/403/406 这类鉴权失败才值得换 Referer 再试。
      */
+    /**
+     * 磁盘缓存目录。同一张图在多次进入聊天时不必重复下载：
+     * 图床通常按 Referer/Cookie 放行，重复请求既慢也容易触发限流。
+     */
+    private fun cacheDir(context: Context): File =
+        File(context.cacheDir, CACHE_DIR_NAME).apply { mkdirs() }
+
+    private fun cacheFileFor(context: Context, url: String): File =
+        File(cacheDir(context), sha256Hex(url))
+
+    private fun sha256Hex(value: String): String = runCatching {
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        digest.digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
+    }.getOrElse { value.hashCode().toString() }
+
+    /** 按最后访问时间裁掉超额缓存；失败不影响本次读取。 */
+    private fun trimDiskCache(directory: File) {
+        runCatching {
+            val files = directory.listFiles()?.filter { it.isFile } ?: return@runCatching
+            var total = files.sumOf { it.length() }
+            if (total <= MAX_DISK_CACHE_BYTES) return@runCatching
+            files.sortedBy { it.lastModified() }.forEach { file ->
+                if (total <= MAX_DISK_CACHE_BYTES) return@forEach
+                val size = file.length()
+                if (file.delete()) total -= size
+            }
+        }
+    }
+
     private fun download(url: String): ChatImagePayload? {
         val inferred = runCatching {
             io.github.mangi.eta.agent.web.PublicImageSearch.inferReferer(url, null)

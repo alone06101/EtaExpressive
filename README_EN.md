@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.237**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.238**.
 
+- etaexp.238: on-disk cache for chat network images (sha256 names, 64MiB cap, LRU trim).
 - etaexp.237: image gallery block — an imagegrid code block renders a single hero card or a swipeable gallery with page dots.
 - etaexp.236: a live "this run" card on the usage stats page (rounds, tool calls/time, model time, TTFT, tokens, TPS).
 - etaexp.235: session run stats data layer aggregated from existing events (model time, tool calls/time, TTFT, tokens); replay excluded.
