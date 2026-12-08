@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.249**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.250**.
 
+- etaexp.250: the web tool group summary now advertises existing-image lookup, giving deferred mode a zero-schema pointer to image search.
 - etaexp.249: web reads use a client that also trusts user-installed CAs (proxy MITM certificates), fixing image_search/fetch_url failures behind a intercepting proxy.
 - etaexp.248: steer "find pictures" to image_search instead of generate_image (tool descriptions + prompt hint).
 - etaexp.247: register the root/permission requirement for image_search.

@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.249**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.250**。
 
+- 本版（etaexp.250）：网页工具组的组说明补上「可检索现成网页图片」——延迟加载模式下模型在组清单里就能看到搜图能力，不必先猜哪个组里有它；不占工具 schema，也不提工具名。
 - 本版（etaexp.249）：网页读取改用信任用户 CA 的独立 HTTP client——挂着抓包代理时，代理的 MITM 证书装在用户 CA 里，系统 CA 校验会直接握手失败，image_search / fetch_url / web_search 全受影响；模型 API 链路不受影响。
 - 本版（etaexp.248）：让「找图」走搜图而不是生图——image_search 描述明确「检索现成图片、不是生成」，generate_image 描述补「只在要新图时用」，系统提示在 image_search 下发时加一句区分指引。
 - 本版（etaexp.247）：补 image_search 的权限需求登记——每个注册工具必须恰好有一条需求记录，缺了会让工具目录投影直接抛异常。
