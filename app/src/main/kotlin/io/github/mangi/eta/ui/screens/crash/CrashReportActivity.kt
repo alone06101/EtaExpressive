@@ -56,6 +56,13 @@ class CrashReportActivity : Activity() {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(bgColor)
             setPadding(dp(20), dp(48), dp(20), dp(28))
+            // 顶部内边距按系统状态栏实际高度补足：写死 48dp 在挖孔/高状态栏机型上会把副标题压住。
+            setOnApplyWindowInsetsListener { view, insets ->
+                val bars = insets.getInsets(android.view.WindowInsets.Type.systemBars())
+                val top = maxOf(dp(48), bars.top + dp(16))
+                view.setPadding(dp(20), top, dp(20), maxOf(dp(28), bars.bottom + dp(16)))
+                insets
+            }
             layoutParams = ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT,
