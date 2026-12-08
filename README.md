@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.218**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.219**。
 
+- 本版（etaexp.219）：能力标签补到「模型与助手」弹窗——186 当时只改了旧下拉菜单（AgentChatModelControls），而聊天输入区实际用的是 ModelPickerCheckRow，本版给共享行组件加副标题并传入标签。
 - 本版（etaexp.218）：审批收件箱每条加「复制」按钮——终端条目复制命令原文，其它条目复制参数摘要，方便手动处理。
 - 本版（etaexp.217）：会话级指令模板生效——注入时用会话标识（与记忆 pin、工具加载模式同一来源）匹配，不再只认全局模板。
 - 本版（etaexp.216）：把指令注入工作台的模板真正接进提示词——启用的模板作为一条独立 system 消息追加在工具规则之后、历史之前；没有启用模板时完全不注入，空配置下行为与上一版一致。

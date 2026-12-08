@@ -581,6 +581,7 @@ private fun M3ModelPickerTab(
                                 model.providerId == selected.providerId
                             ModelPickerCheckRow(
                                 title = model.displayName,
+                                subtitle = capabilityTagsOf(model).ifBlank { null },
                                 selected = isCurrent,
                                 badge = when {
                                     pendingTarget != null && model.id == pendingTarget.id &&

@@ -147,6 +147,8 @@ internal fun ModelPickerCheckRow(
     onClick: () -> Unit,
     // 行尾短标签：输入区弹窗用它标出「本轮」与「下一轮」生效的目标。
     badge: String? = null,
+    // 标题下方一行说明：模型选择器用它显示能力标签（看图 / 生图 / 长上下文）。
+    subtitle: String? = null,
 ) {
     // 显式类型：if 分支里的可组合 lambda 需要标注，避免推断落到 Nothing?。
     val trailing: (@Composable () -> Unit)? = if (selected) {
@@ -164,7 +166,16 @@ internal fun ModelPickerCheckRow(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(text = title)
+                Column {
+                    Text(text = title)
+                    if (!subtitle.isNullOrBlank()) {
+                        Text(
+                            text = subtitle,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
                 if (badge != null) {
                     Text(
                         text = badge,

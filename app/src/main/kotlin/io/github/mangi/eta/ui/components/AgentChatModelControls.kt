@@ -388,7 +388,7 @@ internal fun ContextTargetSelectorMenu(
 }
 
 /** 选择器行尾的能力标签：只列一眼能改变选择的几项。 */
-private fun capabilityTagsOf(model: AgentModelOptionUi): String {
+internal fun capabilityTagsOf(model: AgentModelOptionUi): String {
     val parts = buildList {
         if (model.supportsVision) add("看图")
         if (model.supportsImageGeneration) add("生图")
