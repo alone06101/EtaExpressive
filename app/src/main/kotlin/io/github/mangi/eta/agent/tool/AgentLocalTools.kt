@@ -321,6 +321,8 @@ internal class AgentLocalTools(
     private val selfHistoryTools = AgentSelfHistoryTools(context, agentConversationId)
     private val selfMcpTools = AgentSelfMcpTools(context)
     private val mediaSearchTools = AgentMediaSearchTools(context)
+    /** 网络图片检索：只回地址不下载；展示交给富块，下载交给聊天图片链路。 */
+    private val imageSearchTools = AgentImageSearchTools(WebHttpTransport(AgentHttpClient.client))
     private val pickupCodeTools = AgentPickupCodeTools(context)
     /** 自进化底座：模型可自行创建声明式配方（工具），配方即时注册为可调用工具。 */
     // 与设置页共用进程级唯一 store：用户停用/删除配方后，agent 侧立即看到，不会继续暴露已收回的工具。
@@ -1182,6 +1184,14 @@ internal class AgentLocalTools(
                 AgentSelfSettingsToolCatalog.CONFIGURE_MCP -> textResult(selfSettingsTool { selfMcpTools.execute(args) })
                 // 是否被禁用由 groupToolPermissionError 的单工具兜底统一裁决，无需专用门禁。
                 AgentMediaSearchToolCatalog.SEARCH_MEDIA -> textResult(mediaSearchTools.execute(args))
+                AgentImageSearchToolCatalog.IMAGE_SEARCH -> {
+                    // 与 web_search 同门禁：浏览器工具关掉时不该还去检索网页图片。
+                    if (!browserToolsEnabled()) {
+                        textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
+                    } else {
+                        textResult(imageSearchTools.execute(args))
+                    }
+                }
                 AgentPickupCodeToolCatalog.PICKUP_CODE -> textResult(pickupCodeTools.execute(args))
                 AgentSelfAuthorTools.AUTHOR_TOOL -> textResult(selfAuthorTool { selfAuthorTools.execute(AgentSelfAuthorTools.AUTHOR_TOOL, args) ?: "" })
                 AgentSelfAuthorTools.LIST_TOOLS -> textResult(selfAuthorTool { selfAuthorTools.execute(AgentSelfAuthorTools.LIST_TOOLS, args) ?: "" })

@@ -55,12 +55,12 @@ internal object AgentToolGroups {
         ),
     )
 
-    /** 网页浏览：离屏浏览器、静态抓取与本地搜索。 */
+    /** 网页浏览：离屏浏览器、静态抓取、本地搜索与网络图片检索。 */
     val WEB_GROUP: AgentToolGroup = AgentToolGroup(
         id = "web",
         summary = "Offscreen multi-tab browser (JS, login, screenshots), static fetch_url, " +
-            "local web_search.",
-        toolNames = setOf("browser_use", "fetch_url", "web_search"),
+            "local web_search, and image_search for web pictures.",
+        toolNames = setOf("browser_use", "fetch_url", "web_search", "image_search"),
     )
 
     /** 终端与文件：Android/Linux 命令、文件读写与图片/视频帧读取。shell 是组内子开关。 */

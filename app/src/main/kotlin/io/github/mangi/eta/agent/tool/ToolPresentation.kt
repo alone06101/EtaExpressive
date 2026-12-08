@@ -296,7 +296,8 @@ internal object ToolPresentation {
         "browser_use" -> Icons.Rounded.Language
         "网页浏览" -> Icons.Rounded.Language
         "web_search", "web_search_call", "网页搜索" -> Icons.Rounded.TravelExplore
-        // image_search 暂不下发，图标映射等重新接线时再加（届时补上 ImageSearch 图标的 import）。
+        // 网络图片检索：用同一个 Image 图标，避免为一次检索再引一套搜索图标。
+        "image_search", "图片搜索" -> Icons.Rounded.Image
         "mijia_control", "米家控制" -> Icons.Rounded.Hub
         "browser_read", "fetch_url" -> Icons.AutoMirrored.Rounded.MenuBook
         "browser_interact" -> Icons.Rounded.AdsClick
