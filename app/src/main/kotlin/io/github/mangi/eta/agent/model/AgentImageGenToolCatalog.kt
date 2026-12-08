@@ -14,7 +14,9 @@ internal object AgentImageGenToolCatalog {
                     "Alibaba Qwen-Image). The image is saved locally and rendered in the chat automatically; " +
                     "do not output Markdown image links or paths afterwards. Text-to-image only. " +
                     "Generate ONE image per call; for several images call this tool multiple times " +
-                    "instead of firing them in parallel (calls are serialized to avoid upstream 429).",
+                    "instead of firing them in parallel (calls are serialized to avoid upstream 429). " +
+                    "Only use this when the user wants a NEW image created; to find existing pictures " +
+                    "on the web use image_search.",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put(

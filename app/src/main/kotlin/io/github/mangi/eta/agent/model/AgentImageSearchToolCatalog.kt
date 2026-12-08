@@ -19,8 +19,9 @@ internal object AgentImageSearchToolCatalog {
             AgentToolSchema.function(
                 name = IMAGE_SEARCH,
                 // 描述刻意压到一句：全工具 schema 共享 6150 token 的常驻前缀预算。
-                description = "Find images on the web; returns URLs with title and source. " +
-                    "Show the URLs, do not download.",
+                description = "Search the web for EXISTING images and return their URLs with title " +
+                    "and source. This is not image generation: when the user asks to find/look up/" +
+                    "search pictures, use this instead of generate_image. Do not download.",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put(
