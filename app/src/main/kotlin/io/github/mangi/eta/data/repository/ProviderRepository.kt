@@ -136,12 +136,16 @@ internal object ProviderRepository {
      * 用户看到的就是「删了又回来了」。墓碑记录用户的删除意图，「恢复内置提供商」时清空。
      */
     private fun deletedBuiltinIds(): MutableSet<String> {
-        val prefs = Prefs.localAgentPreferences() ?: return mutableSetOf()
-        return (prefs.getStringSet(KEY_DELETED_BUILTINS, emptySet()) ?: emptySet()).toMutableSet()
+        val prefs = io.github.mangi.eta.config.Prefs.localAgentPreferences() ?: return mutableSetOf()
+        val stored: Set<String> = prefs.getStringSet(KEY_DELETED_BUILTINS, emptySet()) ?: emptySet()
+        return stored.toMutableSet()
     }
 
     private fun writeDeletedBuiltinIds(ids: Set<String>) {
-        Prefs.localAgentPreferences()?.edit()?.putStringSet(KEY_DELETED_BUILTINS, ids)?.apply()
+        io.github.mangi.eta.config.Prefs.localAgentPreferences()
+            ?.edit()
+            ?.putStringSet(KEY_DELETED_BUILTINS, ids)
+            ?.apply()
     }
 
     private fun tombstoneBuiltin(id: String) {
