@@ -96,6 +96,12 @@ internal fun ModelProviderListScreen(
     var showBatchDeleteDialog by remember { mutableStateOf(false) }
     var isDeleting by remember { mutableStateOf(false) }
     var showCapabilityAssist by remember { mutableStateOf(false) }
+    // 远端目录开关：读一次进 state，点击时写回并更新，否则 Compose 不会重组。
+    var remoteCatalogOn by remember {
+        mutableStateOf(io.github.mangi.eta.config.Prefs.isEnabled(
+            io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+        ))
+    }
     val assistSettings by SettingsDataStore.capabilityAssistFlow()
         .collectAsState(initial = CapabilityAssistSettings())
 
@@ -213,17 +219,14 @@ internal fun ModelProviderListScreen(
                         runCatching { io.github.mangi.eta.data.repository.GeminiProviderPreset.install() }
                     }
                 },
-                remoteCatalogEnabled = io.github.mangi.eta.config.Prefs.isEnabled(
-                    io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
-                ),
+                remoteCatalogEnabled = remoteCatalogOn,
                 onToggleRemoteCatalog = {
-                    val next = !io.github.mangi.eta.config.Prefs.isEnabled(
-                        io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
-                    )
+                    val next = !remoteCatalogOn
                     io.github.mangi.eta.config.Prefs.putBoolean(
                         io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
                         next,
                     )
+                    remoteCatalogOn = next
                     TouchHaptics.click(view)
                 },
                 onInstallPreset = { presetId ->
