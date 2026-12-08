@@ -77,6 +77,8 @@ internal object AgentPromptBuilder {
         entryScreenFallback: Boolean = false,
         /** 「添加日程」快速路径：用一条专用短系统约束替换全部常驻规则。 */
         calendarFastTask: Boolean = false,
+        /** 用户附加指令（指令注入工作台）：作为独立 system 消息追加在工具规则之后、历史之前。 */
+        userInstructions: String = "",
     ): JSONArray {
         val messages = buildSystemMessages(
             config, skillContext, memoryContext, rootAvailable, delegationAvailable, shellTools,
@@ -97,6 +99,10 @@ internal object AgentPromptBuilder {
             calendarFastTask = calendarFastTask,
         )
         onSystemCount(messages.length())
+        if (userInstructions.isNotBlank()) {
+            // 只追加文本：不改写内置规则、不参与工具声明，也不进 prefix 预算的固定部分。
+            messages.put(systemMessage(userInstructions))
+        }
         appendHistoryForModel(history, messages)
         messages.put(AgentConversationCodec.userMessage(prompt, images))
         return messages

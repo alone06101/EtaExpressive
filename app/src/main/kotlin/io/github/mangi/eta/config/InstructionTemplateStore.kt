@@ -40,7 +40,56 @@ internal object InstructionTemplateStore {
         val createdAt: Long,
     )
 
-    private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+    /** 进程级句柄：提示词构建侧拿不到 Context，靠 [initLocal] 在 Application 启动时注入。 */
+    private var prefsHandle: android.content.SharedPreferences? = null
+
+    fun initLocal(context: Context) {
+        if (prefsHandle == null) {
+            synchronized(this) {
+                if (prefsHandle == null) {
+                    prefsHandle = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                }
+            }
+        }
+    }
+
+    private fun prefs(context: Context) =
+        prefsHandle ?: context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+
+    /**
+     * 提示词侧入口：不需要 Context。返回本轮要注入的附加指令文本。
+     * [sessionId] 为空时只注入全局模板。
+     */
+    fun composeForSession(sessionId: String?): String {
+        val handle = prefsHandle ?: return ""
+        val raw = runCatching { handle.getString(KEY, null) }.getOrNull() ?: return ""
+        val array = runCatching { JSONArray(raw) }.getOrNull() ?: return ""
+        val tokens = ArrayList<String>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            if (!item.optBoolean("enabled", true)) continue
+            val content = item.optString("content").trim()
+            if (content.isEmpty()) continue
+            val scope = item.optString("scope")
+            if (scope == "SESSION") {
+                val target = item.optString("sessionId").trim()
+                if (sessionId == null || target.isEmpty() || target != sessionId) continue
+            }
+            val title = item.optString("title").ifBlank { "附加指令" }
+            tokens += "### " + title + "\n" + content
+        }
+        return joinTemplates(tokens)
+    }
+
+    private fun joinTemplates(tokens: List<String>): String {
+        if (tokens.isEmpty()) return ""
+        val builder = StringBuilder("## 用户附加指令\n")
+        for (token in tokens) {
+            if (builder.length + token.length > MAX_TOTAL_CHARS) break
+            builder.append(token).append('\n')
+        }
+        return if (builder.length <= "## 用户附加指令\n".length) "" else builder.toString()
+    }
 
     fun list(context: Context): List<Template> {
         val raw = runCatching { prefs(context).getString(KEY, null) }.getOrNull() ?: return emptyList()

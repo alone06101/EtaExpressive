@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.215**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.216**。
 
+- 本版（etaexp.216）：把指令注入工作台的模板真正接进提示词——启用的模板作为一条独立 system 消息追加在工具规则之后、历史之前；没有启用模板时完全不注入，空配置下行为与上一版一致。
 - 本版（etaexp.215）：新增「指令注入工作台」——把常用的附加指令存成模板，按全局或指定会话启用，启用后会追加到系统提示末尾（不改写内置规则），单条 2000 字、合计 4000 字上限。
 - 本版（etaexp.214）：待确认队列升级为「全工具审批收件箱」——任何被危险策略拦下的调用都会入队；终端类仍可确认后执行，其它工具只记录「工具名 + 参数摘要」（页面对它们不给执行按钮）。
 - 本版（etaexp.213）：崩溃自救页顶部内边距改按系统状态栏 insets 计算（写死 48dp 在高状态栏机型上会压住副标题）。

@@ -459,6 +459,9 @@ internal object AgentModelClient {
             screenObservationRule = screenObservationRule,
             entryScreenFallback = entryScreenFallback && config.screenTools,
             calendarFastTask = fastTaskActive,
+            // 指令注入工作台：启用的模板追加为一条独立 system 消息（空则完全不加）。
+            userInstructions = io.github.mangi.eta.config.InstructionTemplateStore
+                .composeForSession(null),
         )
         var transcriptStartIndex = messages.length()
         val traceFormatter = AgentTraceFormatter(
