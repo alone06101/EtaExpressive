@@ -44,8 +44,8 @@ internal object ChatImageBytes {
     private const val DISPLAY_MAX_EDGE = 4096
     /** 图床常按 UA 拒绝非浏览器请求，这里统一伪装成移动端 Chrome。 */
     private const val BROWSER_USER_AGENT =
-        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) "
-            + "Chrome/131.0.0.0 Mobile Safari/537.36"
+        "Mozilla/5.0 (Linux; Android 15; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) " +
+            "Chrome/131.0.0.0 Mobile Safari/537.36"
     private const val CACHE_DIR_NAME = "chat_net_images"
     /** 磁盘缓存上限：展示用图片，超出按最久未用淘汰。 */
     private const val MAX_DISK_CACHE_BYTES = 64L * 1024L * 1024L
