@@ -26,6 +26,7 @@ import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.device.LocalNetworkPermission
 import io.github.mangi.eta.agent.web.AgentWebTools
 import io.github.mangi.eta.agent.web.WebHttpTransport
+import io.github.mangi.eta.agent.web.WebTrustedHttpClient
 import io.github.mangi.eta.data.repository.WebToolsSettingsRepository
 import kotlinx.coroutines.runBlocking
 import io.github.mangi.eta.agent.model.AgentScreenObservationContract
@@ -312,7 +313,7 @@ internal class AgentLocalTools(
     )
     /** 网页搜索与静态读取使用独立匿名请求，不共享浏览器会话和 Cookie。 */
     private val webTools = AgentWebTools(
-        transport = WebHttpTransport(AgentHttpClient.client),
+        transport = WebHttpTransport(WebTrustedHttpClient.build(context, AgentHttpClient.client)),
         localNetworkAccess = { LocalNetworkPermission.accessState(context).name.lowercase(Locale.ROOT) },
         runtimeConfig = { runBlocking { WebToolsSettingsRepository.resolveRuntimeConfig(context) } },
     )
@@ -323,7 +324,11 @@ internal class AgentLocalTools(
     private val selfMcpTools = AgentSelfMcpTools(context)
     private val mediaSearchTools = AgentMediaSearchTools(context)
     /** 网络图片检索：只回地址不下载；展示交给富块，下载交给聊天图片链路。 */
-    private val imageSearchTools = AgentImageSearchTools(WebHttpTransport(AgentHttpClient.client))
+    private val imageSearchTools = AgentImageSearchTools(
+        // 网页读取单独用信任用户 CA 的 client：抓包代理的 MITM 证书装在用户 CA 里，
+        // 系统 CA 校验会直接握手失败。模型 API 那条链路不受影响。
+        WebHttpTransport(WebTrustedHttpClient.build(context, AgentHttpClient.client)),
+    )
     private val pickupCodeTools = AgentPickupCodeTools(context)
     /** 自进化底座：模型可自行创建声明式配方（工具），配方即时注册为可调用工具。 */
     // 与设置页共用进程级唯一 store：用户停用/删除配方后，agent 侧立即看到，不会继续暴露已收回的工具。
