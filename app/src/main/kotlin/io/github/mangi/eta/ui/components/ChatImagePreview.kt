@@ -620,7 +620,8 @@ private fun ChatImagePreviewBody(
             ) {
                 if (pages.size > 1) {
                     PreviewThumbnailStrip(
-                        sources = sources,
+                        // 用 pages 而不是原始 sources：移除某张后缩略图条要跟着收缩。
+                        sources = pages,
                         pagerState = pagerState,
                         modifier = Modifier.padding(bottom = 12.dp),
                     )
@@ -801,7 +802,7 @@ private fun PreviewThumbnailStrip(
     // 初始停页与主图对齐（预览常从画廊中间某张打开）；rememberSaveable 恢复时 initialItem 不生效，
     // 正是期望行为——恢复的是用户离开时的条位置。Saver 三个字段都是 Int（itemCount 存的是
     // getter 现算值，非 lambda），画廊再大也不进 Bundle。
-    val carouselState = rememberCarouselState(initialItem = pagerState.settledPage) { pages.size }
+    val carouselState = rememberCarouselState(initialItem = pagerState.settledPage) { sources.size }
     // 主图停页 → 条滚到该页；首发射即打开时的停页，与 initialItem 相同，无多余滚动。
     // 注意：用户正拖着条时主图恰好停页，程序滚动（同为 Default 优先级）会接管条的滚动，
     // 这是 MutatePriority 的库层语义，属可接受边缘。
@@ -819,7 +820,7 @@ private fun PreviewThumbnailStrip(
         itemSpacing = 8.dp,
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) { index ->
-        val source = pages.getOrNull(index).orEmpty()
+        val source = sources.getOrNull(index).orEmpty()
         val selected = index == pagerState.currentPage
         val isVideo = AgentVideoCodec.isVideoSource(source)
         var bitmap by remember(source) { mutableStateOf<ImageBitmap?>(null) }
@@ -829,7 +830,7 @@ private fun PreviewThumbnailStrip(
             }
         }
         // 读屏复用页码指示器的完整句式（“第 x 张，共 y 张”），与顶部胶囊念法一致。
-        val spoken = stringResource(R.string.chat_image_page_of, index + 1, pages.size)
+        val spoken = stringResource(R.string.chat_image_page_of, index + 1, sources.size)
         Box(
             modifier = Modifier
                 .fillMaxSize()
