@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.211**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.212**。
 
+- 本版（etaexp.212）：补齐崩溃自救页的 8 个字符串资源（默认 / zh-Hans / zh-Hant 三套），211 的编译错误全部消除。
 - 本版（etaexp.211）：清理 209/210 里残留的 git 冲突标记（build.gradle.kts / README / README_EN / ToolPresentation）——之前 revert 的冲突标记被一起提交了，导致 gradle 解析失败；本版含崩溃自救页与 image_search 暂停下发。
 - 本版（etaexp.210）：移植上游 v4.2.0 的崩溃自救页（CrashReportStore + :crash 独立进程 Activity）——崩溃/被系统杀掉后可查看诊断信息并一键复制或分享诊断包；应用启动时安装捕获钩子并检查上次系统退出原因。
 - 本版（etaexp.209）：暂停 image_search 的下发（工具声明与图标映射暂时关闭，实现保留在仓库里），目的是先把 CI 恢复到干净状态；该功能待本地能跑单测后再重新接线。
