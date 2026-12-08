@@ -43,6 +43,23 @@ internal object SessionRunStats {
 
     fun snapshot(sessionId: String): Snapshot = synchronized(lock) { buckets[sessionId] ?: Snapshot() }
 
+    /** 所有会话的累计值：设置页只看「进程内一共跑了多少」，不需要知道当前会话 id。 */
+    fun totalSnapshot(): Snapshot = synchronized(lock) {
+        buckets.values.fold(Snapshot()) { acc, item ->
+            Snapshot(
+                rounds = acc.rounds + item.rounds,
+                modelMillis = acc.modelMillis + item.modelMillis,
+                toolMillis = acc.toolMillis + item.toolMillis,
+                toolCalls = acc.toolCalls + item.toolCalls,
+                firstTokenMillisSum = acc.firstTokenMillisSum + item.firstTokenMillisSum,
+                firstTokenSamples = acc.firstTokenSamples + item.firstTokenSamples,
+                inputTokens = acc.inputTokens + item.inputTokens,
+                outputTokens = acc.outputTokens + item.outputTokens,
+                outputChars = acc.outputChars + item.outputChars,
+            )
+        }
+    }
+
     fun reset(sessionId: String) {
         synchronized(lock) {
             buckets.remove(sessionId)

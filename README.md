@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.235**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.236**。
 
+- 本版（etaexp.236）：用量统计页顶部新增「本次运行」实时卡片——轮次、工具调用次数、模型用时、工具用时、首 token 平均、输入/输出 token、输出速度，每秒刷新；数据只在内存里，进程重启清零。
 - 本版（etaexp.235）：新增会话运行统计的数据层——从既有事件流聚合模型耗时、工具调用次数与累计耗时、首 token 延迟、输入/输出 token；回放不计入，进程内按会话分桶。
 - 本版（etaexp.234）：聊天网络图片下载不再发裸请求——补浏览器 UA、Accept-Language，按「站点推断 Referer → 源站 Referer → 无 Referer」重试（仅 401/403/406 才换），并复用内置浏览器 Cookie 取登录可见图。
 - 本版（etaexp.233）：为照片选择器回退补单测——覆盖 picker URI 识别、文档/媒体库 URI 不误判、大小写与空白、空输入，以及无订阅者时不吞错误。

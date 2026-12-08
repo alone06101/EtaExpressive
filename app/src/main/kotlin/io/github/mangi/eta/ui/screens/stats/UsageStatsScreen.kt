@@ -111,6 +111,9 @@ internal fun UsageStatsScreen(onBack: () -> Unit) {
         title = stringResource(R.string.stats_page_title),
         onBack = onBack,
     ) {
+        item(key = "live-session") {
+            LiveSessionStatsCard()
+        }
         item(key = "tabs") {
             UsageStatsTabs(
                 selected = selectedTab,
@@ -168,6 +171,83 @@ internal fun UsageStatsScreen(onBack: () -> Unit) {
  * `connectedButtonCheckedShape` = `ShapeTokens.getCornerFull()`。
  */
 @Composable
+/**
+ * 「本次运行」实时统计。
+ *
+ * 数据来自 [io.github.mangi.eta.agent.runtime.SessionRunStats]，只存在内存里：
+ * 进程重启即清零。它回答的是「这次跑得怎么样」，历史账单看下面几个页签。
+ */
+@Composable
+private fun LiveSessionStatsCard() {
+    var refreshTick by remember { mutableStateOf(0) }
+    LaunchedEffect(Unit) {
+        // 页面在屏时每秒刷新一次：统计本身是内存累计，读一次很便宜。
+        while (true) {
+            kotlinx.coroutines.delay(1_000)
+            refreshTick++
+        }
+    }
+    val snapshot = remember(refreshTick) {
+        runCatching { io.github.mangi.eta.agent.runtime.SessionRunStats.totalSnapshot() }
+            .getOrElse { io.github.mangi.eta.agent.runtime.SessionRunStats.Snapshot() }
+    }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = EtaSegmentedGroupSpacing),
+    ) {
+        M3Text(
+            text = "本次运行",
+            style = MaterialTheme.typography.titleSmall,
+        )
+        if (snapshot.rounds == 0 && snapshot.toolCalls == 0) {
+            M3Text(
+                text = "还没有数据：跑一轮对话后再回来看。",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            return@Column
+        }
+        M3Text(
+            text = "轮次 " + snapshot.rounds + " · 工具调用 " + snapshot.toolCalls + " 次",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        M3Text(
+            text = "模型用时 " + formatDuration(snapshot.modelMillis) +
+                " · 工具用时 " + formatDuration(snapshot.toolMillis),
+            style = MaterialTheme.typography.bodySmall,
+        )
+        snapshot.averageFirstTokenMillis?.let { ttft ->
+            M3Text(
+                text = "首 token 平均 " + formatDuration(ttft),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (snapshot.inputTokens > 0 || snapshot.outputTokens > 0) {
+            M3Text(
+                text = "输入 " + snapshot.inputTokens + " · 输出 " + snapshot.outputTokens + " tokens",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        snapshot.outputTokensPerSecond?.let { tps ->
+            M3Text(
+                text = "输出速度 " + String.format(java.util.Locale.US, "%.1f", tps) + " tok/s",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+}
+
+private fun formatDuration(millis: Long): String {
+    if (millis <= 0L) return "0 秒"
+    val totalSeconds = millis / 1000
+    if (totalSeconds < 60) return totalSeconds.toString() + " 秒"
+    val minutes = totalSeconds / 60
+    val seconds = totalSeconds % 60
+    return minutes.toString() + " 分 " + seconds + " 秒"
+}
+
 private fun UsageStatsTabs(
     selected: UsageStatsTab,
     onSelect: (UsageStatsTab) -> Unit,
