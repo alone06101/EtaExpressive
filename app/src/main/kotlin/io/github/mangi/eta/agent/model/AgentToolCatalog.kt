@@ -178,6 +178,7 @@ internal object AgentToolCatalog {
         // 媒体语义搜索是个人数据组成员：个人数据开关放行、未被单独禁用才可见
         // （禁用与否由最后的 withheld 过滤统一裁决，没有独立的组级开关）。
         if (personalTools) AgentMediaSearchToolCatalog.appendTo(emitted)
+        AgentImageSearchToolCatalog.appendTo(emitted)
         // 取餐码同属个人数据组：读写 Eta 自有记录库，无 Root / 系统权限依赖。
         if (personalTools) AgentPickupCodeToolCatalog.appendTo(emitted)
         // 只要存在「开关允许、但尚未打开」的组，就下发一个 tools_use_group。
