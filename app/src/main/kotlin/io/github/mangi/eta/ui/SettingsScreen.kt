@@ -16,8 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Face
 import androidx.compose.material.icons.rounded.Schedule
@@ -1127,7 +1125,7 @@ internal fun SettingsScreen(
                     EtaClickableRow(
                         title = "指令注入工作台",
                         summary = "把常用的附加指令存成模板，按全局或单个会话注入",
-                        leading = { PreferenceIcon(Icons.Rounded.EditNote) },
+                        leading = { PreferenceIcon(SettingsIcons.of(SettingsKeys.INSTRUCTION_WORKSPACE)) },
                         onClick = { onNavigate(AppRoute.InstructionWorkspace) },
                     )
                 }
@@ -1136,7 +1134,7 @@ internal fun SettingsScreen(
                     EtaClickableRow(
                         title = "待确认的终端动作",
                         summary = "模型被拦下的命令，由你确认后执行",
-                        leading = { PreferenceIcon(Icons.Rounded.Terminal) },
+                        leading = { PreferenceIcon(SettingsIcons.of(SettingsKeys.PENDING_TERMINAL_ACTIONS)) },
                         onClick = { onNavigate(AppRoute.PendingTerminalActions) },
                     )
                 }

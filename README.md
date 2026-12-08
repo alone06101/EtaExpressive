@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.223**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.224**。
 
+- 本版（etaexp.224）：修设置行图标契约——两个新入口的图标改用 SettingsIcons.of(key)，此前直接写 Icons.Rounded.* 触发 DesignSystemRulesTest 失败。
 - 本版（etaexp.223）：修远端目录开关「怎么点都显示关闭」——写入走 localAgent 而 isEnabled 读 remote，属写本地读远程；界面与仓储层统一改为读写 localAgent，开关状态与远端目录实际生效同步。
 - 本版（etaexp.222）：修 221 的 SettingsCatalog 括号错误（插入目录条目时多写了一个 add( 并吞掉原条目外层），编译已恢复。
 - 本版（etaexp.221）：修远端目录开关重启后被改回关闭——该键属数据源开关，已排除在增强页开关历史快照之外；同时把「待确认的终端动作」「指令注入工作台」收录进设置搜索目录并补齐宽屏列表映射。
