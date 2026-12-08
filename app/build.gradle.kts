@@ -49,10 +49,10 @@ android {
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
 <<<<<<< HEAD
-        versionCode = 2026120665
+        versionCode = 2026120666
         // fork 标识写进 versionName：发版工作流要求 tag 与 versionName 严格一致
         // （tag == "v" + versionName）。App 内版本比较只取首段数字，后缀不影响更新检查。
-        versionName = "5.7.6-etaexp.209"
+        versionName = "5.7.6-etaexp.210"
 =======
         versionCode = 2026120658
         // fork 标识写进 versionName：发版工作流要求 tag 与 versionName 严格一致

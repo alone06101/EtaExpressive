@@ -97,8 +97,9 @@
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
 <<<<<<< HEAD
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.209**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.210**。
 
+- 本版（etaexp.210）：移植上游 v4.2.0 的崩溃自救页（CrashReportStore + :crash 独立进程 Activity）——崩溃/被系统杀掉后可查看诊断信息并一键复制或分享诊断包；应用启动时安装捕获钩子并检查上次系统退出原因。
 - 本版（etaexp.209）：暂停 image_search 的下发（工具声明与图标映射暂时关闭，实现保留在仓库里），目的是先把 CI 恢复到干净状态；该功能待本地能跑单测后再重新接线。
 - 本版（etaexp.208）：image_search 暂不挂进 web 组 toolNames（避免影响 tools_use_group 的内层工具索引），仍随 browserTools 开关下发并保留图标与执行分支。
 - 本版（etaexp.207）：image_search 描述从 690 字符压到 193——全工具描述共用 47.5k token 的 prefix 预算，原描述把 ContextOverheadBudgetTest 顶破，连带一批 group_call 断言拿到 INVALID_ARGUMENT。

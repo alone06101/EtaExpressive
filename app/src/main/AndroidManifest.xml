@@ -190,6 +190,13 @@
             android:taskAffinity="${applicationId}.task_surface"
             android:theme="@style/Theme.EtaTaskSurfaceDialog" />
 
+        <!-- 崩溃自救页：独立 :crash 进程，主进程崩溃后仍能启动。 -->
+        <activity
+            android:name=".ui.screens.crash.CrashReportActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:process=":crash" />
+
         <activity
             android:name=".agent.voice.EtaVoiceAssistActivity"
             android:excludeFromRecents="true"
