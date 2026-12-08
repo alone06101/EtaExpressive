@@ -214,13 +214,13 @@ private fun LiveSessionStatsCard() {
             style = MaterialTheme.typography.bodySmall,
         )
         M3Text(
-            text = "模型用时 " + formatDuration(snapshot.modelMillis) +
-                " · 工具用时 " + formatDuration(snapshot.toolMillis),
+            text = "模型用时 " + io.github.mangi.eta.ui.components.formatSessionDuration(snapshot.modelMillis) +
+                " · 工具用时 " + io.github.mangi.eta.ui.components.formatSessionDuration(snapshot.toolMillis),
             style = MaterialTheme.typography.bodySmall,
         )
         snapshot.averageFirstTokenMillis?.let { ttft ->
             M3Text(
-                text = "首 token 平均 " + formatDuration(ttft),
+                text = "首 token 平均 " + io.github.mangi.eta.ui.components.formatSessionDuration(ttft),
                 style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -239,14 +239,6 @@ private fun LiveSessionStatsCard() {
     }
 }
 
-private fun formatDuration(millis: Long): String {
-    if (millis <= 0L) return "0 秒"
-    val totalSeconds = millis / 1000
-    if (totalSeconds < 60) return totalSeconds.toString() + " 秒"
-    val minutes = totalSeconds / 60
-    val seconds = totalSeconds % 60
-    return minutes.toString() + " 分 " + seconds + " 秒"
-}
 
 private fun UsageStatsTabs(
     selected: UsageStatsTab,

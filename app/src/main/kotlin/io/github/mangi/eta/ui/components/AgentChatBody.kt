@@ -2470,6 +2470,8 @@ private fun AgentChatBottomBar(
                     bottom = 12.dp,
                 ),
         ) {
+            // 会话统计入口：没有数据时它自己什么都不画。
+            SessionStatsChip()
             AgentChatInputBar(
                 onToolbarHeightPx = { px ->
                     inputToolbarHeightPx[0] = px
