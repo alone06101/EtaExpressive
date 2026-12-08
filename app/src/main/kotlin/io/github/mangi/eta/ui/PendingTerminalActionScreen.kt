@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,8 +88,17 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
                         style = MaterialTheme.typography.labelSmall,
                     )
                     if (action.reason.isNotBlank()) {
-                        Text(text = action.reason, style = MaterialTheme.typography.labelSmall)
+                        // 拦截文案原文很长（含 ** 与后续操作指引），只留第一句作为「为什么被拦」。
+                        Text(
+                            text = summarizeReason(action.reason),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
                     }
+                    Text(
+                        text = relativeTime(action.createdAt),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                     action.resultText?.let { result ->
                         Text(
                             text = "上次执行结果：" + result,
@@ -213,10 +224,35 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = EtaDimens.SpaceSm),
+            .padding(vertical = EtaDimens.SpaceXs)
+            .clip(MaterialTheme.shapes.large)
+            .background(MaterialTheme.colorScheme.surfaceContainer)
+            .padding(EtaDimens.SpaceMd),
         verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceXs),
     ) {
         Text(text = title, style = MaterialTheme.typography.titleSmall)
         content()
+    }
+}
+
+/** 拦截文案只取首句：后面的「请先用 ask_user…」对用户没有信息量。 */
+private fun summarizeReason(reason: String): String {
+    val cleaned = reason.replace("**", "").replace("\n", " ").trim()
+    val cut = cleaned.indexOfAny(charArrayOf('。', '\n', '；')).let { index ->
+        if (index in 1 until cleaned.length) index else cleaned.length
+    }
+    return cleaned.take(cut).trim().ifEmpty { cleaned.take(80) }
+}
+
+/** 相对时间：比时间戳更容易判断「这条命令是刚提的还是昨天提的」。 */
+private fun relativeTime(createdAt: Long): String {
+    if (createdAt <= 0L) return ""
+    val delta = System.currentTimeMillis() - createdAt
+    val minutes = delta / 60_000L
+    return when {
+        minutes < 1L -> "刚刚提出"
+        minutes < 60L -> minutes.toString() + " 分钟前提出"
+        minutes < 1440L -> (minutes / 60L).toString() + " 小时前提出"
+        else -> (minutes / 1440L).toString() + " 天前提出"
     }
 }
