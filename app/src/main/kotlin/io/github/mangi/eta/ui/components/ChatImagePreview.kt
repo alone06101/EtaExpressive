@@ -130,7 +130,7 @@ private fun previewPlaceholderColor(): Color = MaterialTheme.colorScheme.surface
 
 /** 图片占位与失败提示的圆角：走官方 shapes 令牌（medium = 12dp）。 */
 @Composable
-private fun previewMediaShape(): Shape = MaterialTheme.shapes.medium
+internal fun previewMediaShape(): Shape = MaterialTheme.shapes.medium
 
 /** 失败提示文字：走主页统一字阶的 Secondary 档。 */
 @Composable
@@ -265,7 +265,7 @@ internal fun ChatMarkdownImage(
 }
 
 @Composable
-private fun ChatRemoteClickableImage(
+internal fun ChatRemoteClickableImage(
     source: String,
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Fit,

@@ -291,6 +291,26 @@ private fun MarkdownCodeBlock(block: MarkdownCode, scope: MarkdownRenderScope) {
         ChatMermaidBlock(code = block.text.toString(), modifier = Modifier.fillMaxWidth())
         return
     }
+    // imagegrid 代码块渲染成图片画廊：单图高清卡、多图横向滑动。
+    if (block.language?.trim()?.lowercase() in ImageGridCodeLanguages) {
+        val rawGrid = block.text.toString()
+        val spec = remember(rawGrid) {
+            runCatching {
+                kotlinx.serialization.json.Json {
+                    ignoreUnknownKeys = true
+                    isLenient = true
+                    coerceInputValues = true
+                }.decodeFromString<io.github.mangi.eta.ui.markdown.rich.ImageGridSpec>(rawGrid)
+            }.getOrNull()
+        }
+        if (spec != null && spec.items.isNotEmpty()) {
+            io.github.mangi.eta.ui.markdown.rich.EtaImageGridCard(
+                spec = spec,
+                modifier = Modifier.fillMaxWidth(),
+            )
+            return
+        }
+    }
     val style = scope.style
     val codeBody: @Composable () -> Unit = {
         Row(
@@ -796,6 +816,9 @@ private val ChartCodeLanguages = setOf("chart", "charts")
 
 /** 走内置 Mermaid 引擎的代码块语言标记。 */
 private val MermaidCodeLanguages = setOf("mermaid", "mmd")
+
+/** 图片画廊块：内容是 ImageGridSpec 的 JSON。 */
+private val ImageGridCodeLanguages = setOf("imagegrid", "gallery")
 
 /** 交互表单的代码块语言标记。 */
 private val FormCodeLanguages = setOf("form", "formjson")
