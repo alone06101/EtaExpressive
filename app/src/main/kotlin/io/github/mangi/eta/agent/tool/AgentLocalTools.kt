@@ -1110,13 +1110,6 @@ internal class AgentLocalTools(
                     textResult(presentToUser(args))
                 }
                 "open_uri" -> textResult(openUri(args))
-                "image_search" -> {
-                    if (!browserToolsEnabled()) {
-                        textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
-                    } else {
-                        textResult(imageSearch(args))
-                    }
-                }
                 "browser_use" -> browserUse(args, toolCall.id)
                 "web_search", "fetch_url" -> {
                     if (!browserToolsEnabled()) textResult(errorResult("BROWSER_TOOLS_DISABLED", "请先启用网页搜索、读取与浏览器工具"))
@@ -3183,51 +3176,6 @@ internal class AgentLocalTools(
             reason = decision.message,
         )
         AndroidAgentLogger.warn("pending_terminal enqueue added=" + added + " chars=" + command.length)
-    }
-
-    /** 网络图片搜索：只回地址与元数据，不下载（展示交给富块）。 */
-    private fun imageSearch(args: JSONObject): String {
-        val query = args.optString("query").trim()
-        if (query.isEmpty()) {
-            return errorResult("INVALID_ARGUMENT", "query 不能为空")
-        }
-        val count = args.optInt("count", 6).coerceIn(1, 10)
-        val provider = args.optString("provider").trim().lowercase()
-        val source = if (provider == "pixiv") "pixiv" else "web"
-        val page = runCatching {
-            io.github.mangi.eta.agent.web.PublicImageSearch.search(
-                transport = WebHttpTransport(AgentHttpClient.client),
-                query = query,
-                maxResults = count,
-                source = source,
-            )
-        }.getOrElse { error ->
-            return errorResult("IMAGE_SEARCH_FAILED", "图片搜索失败：" + error.javaClass.simpleName)
-        }
-        if (page.results.isEmpty()) {
-            return errorResult("IMAGE_SEARCH_EMPTY", "没有搜到图片，换个关键词再试")
-        }
-        val images = JSONArray()
-        page.results.forEach { item ->
-            images.put(
-                JSONObject()
-                    .put("title", item.title)
-                    .put("url", item.url)
-                    .put("fallbackUrl", item.fallbackUrl ?: "")
-                    .put("sourceSite", item.sourceSite ?: "")
-                    .put("sourceUrl", item.sourceUrl ?: "")
-                    .put("width", item.width ?: 0)
-                    .put("height", item.height ?: 0),
-            )
-        }
-        return JSONObject()
-            .put("ok", true)
-            .put("tool", "image_search")
-            .put("provider", page.provider)
-            .put("query", query)
-            .put("count", images.length())
-            .put("images", images)
-            .toString()
     }
 
 }

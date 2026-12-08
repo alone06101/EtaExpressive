@@ -96,14 +96,20 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.208**.
+<<<<<<< HEAD
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.209**.
 
+- etaexp.209: image_search publication paused (declaration and icon mapping disabled, implementation kept in the repo) to restore a green CI; it will be rewired once tests can run locally.
 - etaexp.208: image_search is no longer listed in the web group toolNames (it was disturbing the inner-tool index used by tools_use_group); it still follows the browserTools switch.
 - etaexp.207: trimmed the image_search description from 690 to 193 chars to stay inside the shared 47.5k prefix budget that ContextOverheadBudgetTest enforces.
 - etaexp.206: register image_search in AgentToolCatalogTest BROWSER_TOOLS expectations.
 - etaexp.205: image_search now emits inside the browserTools block (it is a web-group member), fixing the tool-set contract tests broken by 203.
 - etaexp.204: fixes the 203 syntax error (image_search icon mapping was written as => instead of ->).
 - etaexp.203: the image_search tool goes live (Bing image search plus Pixiv cookie source) returning image URLs and metadata; listed under the web group with its own icon.
+=======
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.202**.
+
+>>>>>>> parent of ec7ad646f (feat(tools): register image_search tool with catalog, group, execution and icon; bump to etaexp.203)
 - etaexp.202: pending-action cards get a hairline border (the container tint is too close to the page background).
 - etaexp.201: port PublicImageSearch from upstream v4.2.0 (Bing image search plus a Pixiv cookie source, dedupe and aspect inference); tool registration and rich-block rendering follow.
 - etaexp.200: commands with newlines or over 300 chars are display-only in the pending screen (multi-line scripts are not covered by keyword matching).

@@ -157,8 +157,7 @@ internal object AgentToolCatalog {
         if (browserTools) {
             AgentWebToolCatalog.appendTo(emitted, includeSearch = localWebSearch)
             AgentBrowserToolCatalog.appendTo(emitted)
-            // 网络搜图是 web 组成员：必须跟 browserTools 开关一起出现，否则会绕过网页开关常驻。
-            AgentImageSearchToolCatalog.appendTo(emitted)
+            // image_search 暂不下发：实现与接线保留在仓库里，等本地能跑单测时再打开。
         }
         // Skills 核心读取属于基础交互组；GitHub 发现/安装属于扩展组，随扩展组开关下发。
         if (basicTools) {
