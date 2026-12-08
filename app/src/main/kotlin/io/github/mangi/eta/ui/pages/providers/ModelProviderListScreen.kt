@@ -215,7 +215,8 @@ internal fun ModelProviderListScreen(
                 onRestoreBuiltIns = {
                     TouchHaptics.click(view)
                     scope.launch {
-                        runCatching { io.github.mangi.eta.data.repository.ProviderRepository.ensureBuiltInsMerged() }
+                        // 必须走 restoreBuiltIns：它会先清墓碑，否则删掉的内置项补不回来。
+                        runCatching { io.github.mangi.eta.data.repository.ProviderRepository.restoreBuiltIns() }
                     }
                 },
                 onInstallGeminiPreset = {

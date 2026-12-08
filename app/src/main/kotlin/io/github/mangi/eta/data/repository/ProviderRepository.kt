@@ -34,6 +34,8 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal object ProviderRepository {
+    private const val KEY_DELETED_BUILTINS = "deleted_builtin_providers"
+
     /** 配置与模型共用修改锁，避免旧连接的目录在认证方式切换后落库。 */
     internal val mutationMutex = Mutex()
 
@@ -116,14 +118,40 @@ internal object ProviderRepository {
     suspend fun deleteProvider(id: String) {
         val deleted = mutationMutex.withLock {
             val provider = providerById(id) ?: return@withLock false
-            if (provider.isBuiltIn) return@withLock false
+            // 内置项也允许删除：删除后写墓碑，避免下次启动被「补齐缺失内置」加回来。
             forgetCredentials(id)
             dao().deleteProvider(id)
             true
         }
         if (!deleted) return
+        if (providerById(id) == null) tombstoneBuiltin(id)
         SettingsDataStore.clearSelectedModelIdForProvider(id)
         repairSelection()
+    }
+
+    /**
+     * 已删除的内置提供商墓碑。
+     *
+     * 内置项删掉后，ensureBuiltInsMerged 会把「缺失的内置」当成新版本补回来，
+     * 用户看到的就是「删了又回来了」。墓碑记录用户的删除意图，「恢复内置提供商」时清空。
+     */
+    private fun deletedBuiltinIds(): MutableSet<String> {
+        val prefs = Prefs.localAgentPreferences() ?: return mutableSetOf()
+        return (prefs.getStringSet(KEY_DELETED_BUILTINS, emptySet()) ?: emptySet()).toMutableSet()
+    }
+
+    private fun writeDeletedBuiltinIds(ids: Set<String>) {
+        Prefs.localAgentPreferences()?.edit()?.putStringSet(KEY_DELETED_BUILTINS, ids)?.apply()
+    }
+
+    private fun tombstoneBuiltin(id: String) {
+        val current = deletedBuiltinIds()
+        if (current.add(id)) writeDeletedBuiltinIds(current)
+    }
+
+    private fun untombstoneBuiltin(id: String) {
+        val current = deletedBuiltinIds()
+        if (current.remove(id)) writeDeletedBuiltinIds(current)
     }
 
     suspend fun deleteProviders(ids: Collection<String>) {
@@ -145,6 +173,7 @@ internal object ProviderRepository {
     }
 
     suspend fun resetBuiltIn(id: String) {
+        untombstoneBuiltin(id)
         val builtIn = BuiltinProviders.providerById(id) ?: return
         val current = providerById(id)
         forgetCredentials(id)
@@ -209,6 +238,12 @@ internal object ProviderRepository {
         }
     }
 
+    /** 恢复内置提供商：先清空删除墓碑，再按目录补齐缺失的内置项。 */
+    suspend fun restoreBuiltIns() {
+        writeDeletedBuiltinIds(emptySet())
+        ensureBuiltInsMerged()
+    }
+
     suspend fun ensureBuiltInsMerged() {
         removeRetiredProviders()
         reencryptLegacyApiKeys()
@@ -246,7 +281,8 @@ internal object ProviderRepository {
         }
 
         val existingIds = remaining.mapTo(mutableSetOf()) { it.id }
-        val missing = builtinCatalog.filterNot { it.id in existingIds }
+        val tombstones = deletedBuiltinIds()
+        val missing = builtinCatalog.filterNot { it.id in existingIds || it.id in tombstones }
         if (missing.isNotEmpty()) {
             insertProviders(missing.map(::seedOfficialModelsIfEmpty))
         }

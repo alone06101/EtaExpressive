@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.225**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.226**。
 
+- 本版（etaexp.226）：内置提供商真正可删——放开 deleteProvider 的内置拦截，并记录删除墓碑，避免下次启动被「补齐缺失内置」加回来；「恢复内置提供商」改为先清墓碑再补齐。
 - 本版（etaexp.225）：①补齐 MediaIndexService 的 watchdog 定时器与常量定义并实现系统前台服务超时回调，索引超时改为自行收尾（此前会抛 ForegroundServiceDidNotStopInTime 直接杀掉进程）；②内置提供商现在也能长按选中删除（误删可用「恢复内置提供商」补回）。
 - 本版（etaexp.224）：修设置行图标契约——两个新入口的图标改用 SettingsIcons.of(key)，此前直接写 Icons.Rounded.* 触发 DesignSystemRulesTest 失败。
 - 本版（etaexp.223）：修远端目录开关「怎么点都显示关闭」——写入走 localAgent 而 isEnabled 读 remote，属写本地读远程；界面与仓储层统一改为读写 localAgent，开关状态与远端目录实际生效同步。
