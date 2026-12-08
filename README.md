@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.230**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.231**。
 
+- 本版（etaexp.231）：推定类能力标签加「?」后缀——看图?、生图?、生视频?、长/中上下文? 表示依据是名称匹配或远端目录的不可靠字段；看图、看视频、推理、极速、Responses/Messages 不带后缀，来自显式配置或协议事实。
 - 本版（etaexp.230）：模型能力标签补到所有模型选择器——语音合成与上下文压缩的选择对话框此前只有模型名，现在与聊天选择器共用同一套标签。
 - 本版（etaexp.229）：修模型标签把「推定」当「事实」——支持看图原本是黑名单推定的默认值，导致所有模型都标「看图」；现在只有显式开关／附件标记／声明含图输入模态才标「看图」，其余标「可试看图」。
 - 本版（etaexp.228）：修 226/227 的编译错误（ProviderRepository 用了未导入的 Prefs，并且 getStringSet 的类型推断失败）；含内置提供商可删+墓碑、能力标签补全。

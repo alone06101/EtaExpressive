@@ -390,24 +390,26 @@ internal fun ContextTargetSelectorMenu(
 /** 选择器行尾的能力标签：只列一眼能改变选择的几项。 */
 internal fun capabilityTagsOf(model: AgentModelOptionUi): String {
     val parts = buildList {
-        // 输入模态
-        // 只用有依据的能力：supportsVision 默认按「不在黑名单就算能看图」推定，
-        // 直接展示会把所有模型都标成看图。
-        if (model.visionDeclared) add("看图") else if (model.supportsVision) add("可试看图")
+        // 带「?」的条目是推定：依据是模型名匹配或远端目录里不可靠的字段。
+        // 没有「?」的条目来自显式配置或协议事实，可以直接当真。
+
+        // 输入模态：visionDeclared 才是真的声明过；否则 supportsVision 只是「不在黑名单」。
+        if (model.visionDeclared) add("看图") else if (model.supportsVision) add("看图?")
         if (model.supportsVideo) add("看视频")
-        // 输出模态
-        if (model.supportsImageGeneration) add("生图")
-        if (model.supportsVideoGeneration) add("生视频")
-        // 上下文档位：只看数量级，具体长度在模型详情里
+
+        // 输出模态：全靠模型名匹配（ImageGenerationModels / VideoGenerationModels）。
+        if (model.supportsImageGeneration) add("生图?")
+        if (model.supportsVideoGeneration) add("生视频?")
+
+        // 上下文档位：contextWindow 多来自远端目录，数值常与真实能力不符。
         when {
-            (model.contextWindow ?: 0) >= 200_000 -> add("长上下文")
-            (model.contextWindow ?: 0) >= 100_000 -> add("中上下文")
+            (model.contextWindow ?: 0) >= 200_000 -> add("长上下文?")
+            (model.contextWindow ?: 0) >= 100_000 -> add("中上下文?")
         }
-        // 推理能力：能设 reasoning effort 就说明支持思考型输出
+
+        // 以下来自模型配置或协议本身，可靠。
         if (model.preferredReasoningEffort != null) add("推理")
-        // 供应商侧极速档（GPT 系列专用参数）
         if (model.gptSpeedSupported) add("极速")
-        // 端点协议：Responses / Anthropic 与普通 chat 的差异会影响工具调用行为
         when (model.requestEndpoint) {
             io.github.mangi.eta.agent.model.EndpointKind.RESPONSES -> add("Responses")
             io.github.mangi.eta.agent.model.EndpointKind.ANTHROPIC_MESSAGES -> add("Messages")
