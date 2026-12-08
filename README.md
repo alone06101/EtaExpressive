@@ -96,9 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-<<<<<<< HEAD
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.210**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.211**。
 
+- 本版（etaexp.211）：清理 209/210 里残留的 git 冲突标记（build.gradle.kts / README / README_EN / ToolPresentation）——之前 revert 的冲突标记被一起提交了，导致 gradle 解析失败；本版含崩溃自救页与 image_search 暂停下发。
 - 本版（etaexp.210）：移植上游 v4.2.0 的崩溃自救页（CrashReportStore + :crash 独立进程 Activity）——崩溃/被系统杀掉后可查看诊断信息并一键复制或分享诊断包；应用启动时安装捕获钩子并检查上次系统退出原因。
 - 本版（etaexp.209）：暂停 image_search 的下发（工具声明与图标映射暂时关闭，实现保留在仓库里），目的是先把 CI 恢复到干净状态；该功能待本地能跑单测后再重新接线。
 - 本版（etaexp.208）：image_search 暂不挂进 web 组 toolNames（避免影响 tools_use_group 的内层工具索引），仍随 browserTools 开关下发并保留图标与执行分支。
@@ -107,10 +107,6 @@ Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.210**。
 - 本版（etaexp.205）：修 203/204 的契约破坏——image_search 属 web 组，必须放在 browserTools 开关块内，此前加在块外导致「开关组合产生精确工具全集」等一批断言失败。
 - 本版（etaexp.204）：修 203 的语法错误（ToolPresentation 里 image_search 的图标映射写成了 => ，应为 ->）。
 - 本版（etaexp.203）：image_search 工具上线——网络搜图（Bing 图搜 / Pixiv Cookie 源）返回图片地址与元数据，归入「网页」组并配专属图标；结果暂以列表返回，叠卡图集渲染在下一版。
-=======
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.202**。
-
->>>>>>> parent of ec7ad646f (feat(tools): register image_search tool with catalog, group, execution and icon; bump to etaexp.203)
 - 本版（etaexp.202）：待确认动作条目补发丝边框——该主题下卡片底色与页面背景接近，单靠底色看不出边界。
 - 本版（etaexp.201）：移植上游 v4.2.0 的搜图实现 PublicImageSearch（Bing 图搜 + Pixiv Cookie 源，含去重与画幅推断）；本版只落实现，工具注册与富块渲染在后续版本接入。
 - 本版（etaexp.200）：含换行或超过 300 字符的命令在待确认页一律不给执行按钮（多行脚本关键字匹配覆盖不到，人工复核更稳）。
