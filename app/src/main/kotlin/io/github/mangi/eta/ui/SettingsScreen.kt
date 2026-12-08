@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Terminal
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material.icons.rounded.Face
@@ -1122,6 +1123,15 @@ internal fun SettingsScreen(
             ) {
                 // 入口始终可见：执行位置与虚拟屏视窗走进程内 VirtualDisplayController，
                 // 只依赖 root/LSPosed，不再要求 Magisk 后端模块；模块仅决定网页预览与副屏恢复是否可用。
+                row(key = "instruction_workspace") {
+                    EtaClickableRow(
+                        title = "指令注入工作台",
+                        summary = "把常用的附加指令存成模板，按全局或单个会话注入",
+                        leading = { PreferenceIcon(Icons.Rounded.EditNote) },
+                        onClick = { onNavigate(AppRoute.InstructionWorkspace) },
+                    )
+                }
+
                 row(key = "pending_terminal_actions") {
                     EtaClickableRow(
                         title = "待确认的终端动作",

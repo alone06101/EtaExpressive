@@ -27,6 +27,7 @@ private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.ScheduledTaskDetail::class,
     AppRoute.AgentTaskPreference::class,
     AppRoute.PendingTerminalActions::class,
+    AppRoute.InstructionWorkspace::class,
     AppRoute.VirtualDisplay::class,
     AppRoute.VirtualDisplayRecovery::class,
     AppRoute.Haptics::class,

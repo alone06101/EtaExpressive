@@ -413,6 +413,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.TerminalDaemonTasks -> stringResource(R.string.terminal_daemon_tasks)
     is AppRoute.GitHubAccount -> "GitHub账号"
     is AppRoute.PendingTerminalActions -> "待确认的终端动作"
+    is AppRoute.InstructionWorkspace -> "指令注入工作台"
     is AppRoute.Tools -> stringResource(R.string.route_tools)
     is AppRoute.ScheduledTasks -> stringResource(R.string.route_scheduled_tasks)
     is AppRoute.CharacterList -> stringResource(R.string.character_list_title)
