@@ -6516,6 +6516,11 @@ internal class AgentAppState(
                     source = "user_attach",
                 )
                 if (image == null) {
+                    // 系统照片选择器给的 URI 读不到时，转为「改用文档选择器」的回退流程，
+                    // 而不是让用户对着「读取图片失败」猜是不是自己选错了图。
+                    if (io.github.mangi.eta.ui.state.PhotoPickerFallback.requestFallback(uri)) {
+                        return@launch
+                    }
                     withContext(Dispatchers.Main) {
                         Toast.makeText(
                             appContext,

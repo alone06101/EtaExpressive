@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.runtime.LaunchedEffect
 import android.content.Intent
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -128,6 +129,25 @@ internal fun rememberAgentAttachmentActions(
             output?.delete()
         }
     }
+    // 系统照片选择器不可用时的退路：文档选择器同样能选到图片，且各 ROM 都稳。
+    val documentImagePicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        uris.forEach { uri ->
+            onAttachImage(uri.toString())
+        }
+    }
+    LaunchedEffect(Unit) {
+        io.github.mangi.eta.ui.state.PhotoPickerFallback.fallbackRequests.collect {
+            Toast.makeText(
+                context,
+                context.getString(R.string.photo_picker_fallback_toast),
+                Toast.LENGTH_LONG,
+            ).show()
+            runCatching { documentImagePicker.launch(arrayOf("image/*")) }
+        }
+    }
+
     val photoPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickMultipleVisualMedia(),
     ) { uris ->
@@ -199,9 +219,20 @@ internal fun rememberAgentAttachmentActions(
     return AgentAttachmentActions(
         pickImage = {
             onPickerLaunch?.invoke()
-            photoPicker.launch(
-                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-            )
+            val launched = runCatching {
+                photoPicker.launch(
+                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                )
+            }.isSuccess
+            // 没有可用的系统选择器（或被 ROM 禁用）时直接走文档选择器。
+            if (!launched) {
+                Toast.makeText(
+                    context,
+                    context.getString(R.string.photo_picker_fallback_toast),
+                    Toast.LENGTH_LONG,
+                ).show()
+                runCatching { documentImagePicker.launch(arrayOf("image/*")) }
+            }
         },
         takePhoto = {
             onPickerLaunch?.invoke()

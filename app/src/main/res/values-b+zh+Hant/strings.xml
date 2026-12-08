@@ -3715,4 +3715,5 @@
     <string name="crash_action_restart">重新開啟</string>
     <string name="crash_copied_toast">已複製到剪貼簿</string>
     <string name="crash_share_failed">分享失敗</string>
+    <string name="photo_picker_fallback_toast">系統相簿無法使用，已改用檔案選擇器重新挑選</string>
 </resources>
