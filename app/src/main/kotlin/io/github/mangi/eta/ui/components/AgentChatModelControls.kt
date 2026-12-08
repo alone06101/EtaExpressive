@@ -390,11 +390,27 @@ internal fun ContextTargetSelectorMenu(
 /** 选择器行尾的能力标签：只列一眼能改变选择的几项。 */
 internal fun capabilityTagsOf(model: AgentModelOptionUi): String {
     val parts = buildList {
+        // 输入模态
         if (model.supportsVision) add("看图")
+        if (model.supportsVideo) add("看视频")
+        // 输出模态
         if (model.supportsImageGeneration) add("生图")
         if (model.supportsVideoGeneration) add("生视频")
-        if (model.supportsVideo) add("看视频")
-        model.contextWindow?.takeIf { it >= 200_000 }?.let { add("长上下文") }
+        // 上下文档位：只看数量级，具体长度在模型详情里
+        when {
+            (model.contextWindow ?: 0) >= 200_000 -> add("长上下文")
+            (model.contextWindow ?: 0) >= 100_000 -> add("中上下文")
+        }
+        // 推理能力：能设 reasoning effort 就说明支持思考型输出
+        if (model.preferredReasoningEffort != null) add("推理")
+        // 供应商侧极速档（GPT 系列专用参数）
+        if (model.gptSpeedSupported) add("极速")
+        // 端点协议：Responses / Anthropic 与普通 chat 的差异会影响工具调用行为
+        when (model.requestEndpoint) {
+            io.github.mangi.eta.agent.model.EndpointKind.RESPONSES -> add("Responses")
+            io.github.mangi.eta.agent.model.EndpointKind.ANTHROPIC_MESSAGES -> add("Messages")
+            else -> Unit
+        }
     }
     return parts.joinToString(" · ")
 }
