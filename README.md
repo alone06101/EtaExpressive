@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.232**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.233**。
 
+- 本版（etaexp.233）：为照片选择器回退补单测——覆盖 picker URI 识别、文档/媒体库 URI 不误判、大小写与空白、空输入，以及无订阅者时不吞错误。
 - 本版（etaexp.232）：移植上游 v4.2.1 的照片选择器回退——系统相册交出的 URI 读不到、或相册启动失败时，自动改用文档选择器重新选图并给出提示，不再只弹「读取图片失败」。
 - 本版（etaexp.231）：推定类能力标签加「?」后缀——看图?、生图?、生视频?、长/中上下文? 表示依据是名称匹配或远端目录的不可靠字段；看图、看视频、推理、极速、Responses/Messages 不带后缀，来自显式配置或协议事实。
 - 本版（etaexp.230）：模型能力标签补到所有模型选择器——语音合成与上下文压缩的选择对话框此前只有模型名，现在与聊天选择器共用同一套标签。
