@@ -97,10 +97,15 @@ internal fun ModelProviderListScreen(
     var isDeleting by remember { mutableStateOf(false) }
     var showCapabilityAssist by remember { mutableStateOf(false) }
     // 远端目录开关：读一次进 state，点击时写回并更新，否则 Compose 不会重组。
+    // 读写必须落在同一个 SharedPreferences：Prefs.putBoolean 写 localAgent，
+    // 而 Prefs.isEnabled 对不在 LOCAL_AGENT_KEYS 的键读 remote —— 写本地读远程就会永远显示关闭。
     var remoteCatalogOn by remember {
-        mutableStateOf(io.github.mangi.eta.config.Prefs.isEnabled(
-            io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
-        ))
+        mutableStateOf(
+            io.github.mangi.eta.config.Prefs.localAgentPreferences()?.getBoolean(
+                io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+                false,
+            ) ?: false,
+        )
     }
     val assistSettings by SettingsDataStore.capabilityAssistFlow()
         .collectAsState(initial = CapabilityAssistSettings())
@@ -222,10 +227,13 @@ internal fun ModelProviderListScreen(
                 remoteCatalogEnabled = remoteCatalogOn,
                 onToggleRemoteCatalog = {
                     val next = !remoteCatalogOn
-                    io.github.mangi.eta.config.Prefs.putBoolean(
-                        io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
-                        next,
-                    )
+                    io.github.mangi.eta.config.Prefs.localAgentPreferences()
+                        ?.edit()
+                        ?.putBoolean(
+                            io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+                            next,
+                        )
+                        ?.apply()
                     remoteCatalogOn = next
                     TouchHaptics.click(view)
                 },

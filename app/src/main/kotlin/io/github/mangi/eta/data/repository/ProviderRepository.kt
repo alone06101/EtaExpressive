@@ -217,8 +217,12 @@ internal object ProviderRepository {
         val catalogContext: android.content.Context? =
             if (::applicationContext.isInitialized) applicationContext else null
         // 开关来自设置：默认 false，此时下面的 refresh/providers 都直接返回常量，不联网。
+        // 与 UI 侧一致：这个键只存在于 localAgent，用 isEnabled 会读到 remote 的默认 false。
         io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.enabled =
-            io.github.mangi.eta.config.Prefs.isEnabled(io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE)
+            io.github.mangi.eta.config.Prefs.localAgentPreferences()?.getBoolean(
+                io.github.mangi.eta.config.Prefs.Keys.BUILTIN_CATALOG_REMOTE,
+                false,
+            ) ?: false
         if (io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.enabled && catalogContext != null) {
             runCatching { io.github.mangi.eta.data.provider.BuiltinCatalogOverlay.refresh(catalogContext) }
         }
