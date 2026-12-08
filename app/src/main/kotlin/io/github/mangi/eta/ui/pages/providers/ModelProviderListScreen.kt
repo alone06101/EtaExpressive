@@ -112,13 +112,13 @@ internal fun ModelProviderListScreen(
 
     // 主页不过滤（query 恒空即全量），搜索交给独立搜索页。
     val filteredProviders = providers
-    val selectableProviders = remember(providers) {
-        providers.filterNot(ProviderSetting::isBuiltIn)
-    }
+    // 内置提供商同样可选中删除：删错了有「恢复内置提供商」兜底，
+    // 否则用户点了「一键预设」后遇到同名内置项会完全无法清理。
+    val selectableProviders = remember(providers) { providers }
 
     LaunchedEffect(selectionMode, selectedProviderIds, providers) {
         if (!selectionMode) return@LaunchedEffect
-        val existingIds = providers.filterNot { it.isBuiltIn }.mapTo(mutableSetOf()) { it.id }
+        val existingIds = providers.mapTo(mutableSetOf()) { it.id }
         val pruned = selectedProviderIds.filter { it in existingIds }.toSet()
         if (pruned != selectedProviderIds) selectedProviderIds = pruned
         if (existingIds.isEmpty()) {

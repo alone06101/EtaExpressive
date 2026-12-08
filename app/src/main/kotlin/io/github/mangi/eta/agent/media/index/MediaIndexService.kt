@@ -39,6 +39,8 @@ internal class MediaIndexService : Service() {
     private var foregroundActive = false
     private var publishedText: String? = null
     private var publishedPercent: Int = -1
+    /** watchdog 定时器：到点强制收尾，避免被系统按前台服务超时杀掉进程。 */
+    private val watchdogHandler = android.os.Handler(android.os.Looper.getMainLooper())
 
     /** 本轮启动时锁定的索引档位；通知摘要展示用，进行中切档不改变本轮行为。 */
     private var mode: IndexMode = IndexMode.DEFAULT
@@ -117,6 +119,7 @@ internal class MediaIndexService : Service() {
         mode = intent?.getStringExtra(EXTRA_MODE)?.let { IndexMode.from(it) }
             ?: EmbeddingModelStore.indexMode(applicationContext)
         acquireWakeLock()
+        scheduleWatchdog()
         publishedText = null
         indexJob = scope.launch {
             // 进度观察随任务起停：只在通知文本变化时刷新，避开系统通知限流。
@@ -150,8 +153,45 @@ internal class MediaIndexService : Service() {
     }
 
     /** 收尾（幂等）：放唤醒锁 → 撤前台通知 → stopSelf；新一轮索引已接手时不动。 */
-    private fun finish() {
-        if (indexJob?.isActive == true) return
+    /**
+     * 前台服务兜底超时。
+     *
+     * dataSync 型前台服务有系统时限，超时后系统会直接用
+     * RemoteServiceException(ForegroundServiceDidNotStopInTime) 终止进程——
+     * 而 finish() 的守卫要求 indexJob 不活跃，一旦索引卡在 IO 上就永远退不出去。
+     * 这里到点强制收尾，把「被系统杀掉」换成「自己收工」。
+     */
+    private val watchdog = Runnable {
+        AndroidAgentLogger.warn("Media index watchdog fired; stopping service")
+        indexJob?.cancel()
+        indexJob = null
+        finish(force = true)
+    }
+
+    private fun scheduleWatchdog() {
+        watchdogHandler.removeCallbacks(watchdog)
+        watchdogHandler.postDelayed(watchdog, WATCHDOG_TIMEOUT_MS)
+    }
+
+    private fun cancelWatchdog() {
+        watchdogHandler.removeCallbacks(watchdog)
+    }
+
+    /**
+     * 系统前台服务超时回调（API 35+）。默认行为是抛
+     * RemoteServiceException(ForegroundServiceDidNotStopInTime) 直接终止进程，
+     * 这里抢先收尾，把「闪退」降级成「索引中断」。
+     */
+    override fun onTimeout(startId: Int, fgsType: Int) {
+        AndroidAgentLogger.warn("Media index foreground service timed out; stopping cleanly")
+        indexJob?.cancel()
+        indexJob = null
+        finish(force = true)
+    }
+
+    private fun finish(force: Boolean = false) {
+        if (!force && indexJob?.isActive == true) return
+        cancelWatchdog()
         releaseWakeLock()
         // 不论 foregroundActive 是否还认为自己在台前，都显式撤一次：
         // startForeground 抛 SecurityException 时该标记根本没置位，通知却已经挂上去了。
@@ -252,6 +292,8 @@ internal class MediaIndexService : Service() {
         private const val EXTRA_MODE = "io.github.mangi.eta.extra.MEDIA_INDEX_MODE"
         private const val WAKE_LOCK_TAG = "eta:media-index"
         private const val WAKE_LOCK_TIMEOUT_MS = 30 * 60 * 1000L
+        /** 10 分钟兜底：dataSync 型前台服务的系统时限通常更宽，但不能赌索引一定跑完。 */
+        private const val WATCHDOG_TIMEOUT_MS = 10 * 60 * 1000L
         @Volatile private var instance: MediaIndexService? = null
 
         /**
