@@ -460,8 +460,9 @@ internal object AgentModelClient {
             entryScreenFallback = entryScreenFallback && config.screenTools,
             calendarFastTask = fastTaskActive,
             // 指令注入工作台：启用的模板追加为一条独立 system 消息（空则完全不加）。
+            // sessionId 即会话级标识（与记忆 pin、工具加载模式同一来源），会话作用域模板按它匹配。
             userInstructions = io.github.mangi.eta.config.InstructionTemplateStore
-                .composeForSession(null),
+                .composeForSession(sessionId),
         )
         var transcriptStartIndex = messages.length()
         val traceFormatter = AgentTraceFormatter(
