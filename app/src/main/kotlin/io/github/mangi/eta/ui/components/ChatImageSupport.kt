@@ -21,6 +21,7 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.Request
 import org.intellij.markdown.IElementType
 import org.intellij.markdown.MarkdownElementTypes
@@ -96,9 +97,49 @@ internal object ChatImageBytes {
     private fun chatHostPath(context: Context, path: String): String =
         LinuxGuestPathResolver.resolveForApp(context, path)
 
-    private fun download(url: String): ChatImagePayload? = runCatching {
-        val request = Request.Builder().url(url).get().build()
+    /**
+     * 网络图片下载。
+     *
+     * 只发一个裸请求是「图片加载失败」的主因：Pixiv、微博、部分图床都要求 Referer，
+     * 也有站点按 UA 拒绝非浏览器请求，登录可见的图还需要 Cookie。
+     * 这里按「站点推断 Referer → 源站 Referer → 不带 Referer」依次重试，
+     * 只有 401/403/406 这类鉴权失败才值得换 Referer 再试。
+     */
+    private fun download(url: String): ChatImagePayload? {
+        val inferred = runCatching {
+            io.github.mangi.eta.agent.web.PublicImageSearch.inferReferer(url, null)
+        }.getOrNull()
+        val origin = runCatching {
+            url.toHttpUrlOrNull()?.let { http -> http.scheme + "://" + http.host + "/" }
+        }.getOrNull()
+        val referers = listOfNotNull(inferred, origin, null).distinct()
+        for (referer in referers) {
+            val payload = tryDownload(url, referer)
+            if (payload != null) return payload
+            // 只有鉴权类失败值得换 Referer 重试；404、超时换也没用。
+            if (lastDownloadStatus !in setOf(401, 403, 406, -1)) return null
+        }
+        return null
+    }
+
+    /** 最近一次下载的 HTTP 状态码；-1 表示网络异常没拿到响应。 */
+    private var lastDownloadStatus: Int = -1
+
+    private fun tryDownload(url: String, referer: String?): ChatImagePayload? = runCatching {
+        lastDownloadStatus = -1
+        val builder = Request.Builder()
+            .url(url)
+            .get()
+            .header("User-Agent", BROWSER_USER_AGENT)
+            .header("Accept", "image/avif,image/webp,image/apng,image/*,*/*;q=0.8")
+            .header("Accept-Language", "zh-CN,zh;q=0.9,en;q=0.8")
+        referer?.let { builder.header("Referer", it) }
+        val cookie = resolveCookie(url, referer)
+        if (!cookie.isNullOrBlank()) builder.header("Cookie", cookie)
+        val request = builder.build()
         httpClient.newCall(request).execute().use { response ->
+            lastDownloadStatus = response.code
+            if (!response.isSuccessful) return@use null
             if (!response.isSuccessful) return@use null
             val declared = response.body.contentLength()
             if (declared > MAX_AGENT_IMAGE_BYTES) return@use null
@@ -110,6 +151,17 @@ internal object ChatImageBytes {
                 ?: sniffMimeType(bytes)
             ChatImagePayload(bytes, mime)
         }
+    }.getOrNull()
+
+    /**
+     * 取该图片请求可用的 Cookie：优先图片 URL 自己的，其次 Referer 域的。
+     * 复用内置浏览器的登录态，登录可见的图才下载得下来。
+     */
+    private fun resolveCookie(url: String, referer: String?): String? = runCatching {
+        val manager = android.webkit.CookieManager.getInstance()
+        val direct = manager.getCookie(url)?.trim().orEmpty()
+        if (direct.isNotEmpty()) return@runCatching direct
+        referer?.let { manager.getCookie(it)?.trim() }.orEmpty().takeIf { it.isNotEmpty() }
     }.getOrNull()
 
     private fun readUri(context: Context, uri: Uri): ChatImagePayload? {
