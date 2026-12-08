@@ -21,9 +21,11 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -46,12 +48,14 @@ import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -393,11 +397,13 @@ private fun ChatImagePreviewBody(
     val context = LocalContext.current
     val view = LocalView.current
     val scope = rememberCoroutineScope()
+    // 移除失败图时要能收缩列表，所以复制一份可变视图（不污染调用方传进来的列表）。
+    var pages by remember(sources) { mutableStateOf(sources) }
     val pagerState = rememberPagerState(
-        initialPage = initialIndex.coerceIn(0, (sources.size - 1).coerceAtLeast(0)),
-        pageCount = { sources.size.coerceAtLeast(1) },
+        initialPage = initialIndex.coerceIn(0, (pages.size - 1).coerceAtLeast(0)),
+        pageCount = { pages.size.coerceAtLeast(1) },
     )
-    val source = sources.getOrNull(pagerState.currentPage).orEmpty()
+    val source = pages.getOrNull(pagerState.currentPage).orEmpty()
     var loaded by remember(source) { mutableStateOf<LoadedChatImage?>(null) }
     var saving by remember { mutableStateOf(false) }
     var scale by remember(pagerState.currentPage) { mutableFloatStateOf(MIN_ZOOM) }
@@ -423,11 +429,18 @@ private fun ChatImagePreviewBody(
             HorizontalPager(
                 state = pagerState,
                 modifier = Modifier.fillMaxSize(),
-                userScrollEnabled = scale <= MIN_ZOOM && sources.size > 1,
+                userScrollEnabled = scale <= MIN_ZOOM && pages.size > 1,
             ) { page ->
                 ChatImagePreviewPage(
-                    source = sources.getOrNull(page).orEmpty(),
+                    source = pages.getOrNull(page).orEmpty(),
                     active = page == pagerState.currentPage,
+                    onRemove = {
+                        val target = pages.getOrNull(page)
+                        if (target != null) {
+                            val next = pages.filterNot { it == target }
+                            if (next.isEmpty()) onDismiss() else pages = next
+                        }
+                    },
                     scale = if (page == pagerState.currentPage) scale else MIN_ZOOM,
                     offset = if (page == pagerState.currentPage) offset else Offset.Zero,
                     onTransform = { nextScale, nextOffset ->
@@ -573,10 +586,10 @@ private fun ChatImagePreviewBody(
                 }
             }
             // 页码指示器：单张图没有“第几张”可指，只在多图画廊里显示。
-            if (sources.size > 1) {
+            if (pages.size > 1) {
                 PreviewPageIndicator(
                     page = pagerState.currentPage + 1,
-                    total = sources.size,
+                    total = pages.size,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .statusBarsPadding()
@@ -605,7 +618,7 @@ private fun ChatImagePreviewBody(
                     .padding(bottom = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                if (sources.size > 1) {
+                if (pages.size > 1) {
                     PreviewThumbnailStrip(
                         sources = sources,
                         pagerState = pagerState,
@@ -788,7 +801,7 @@ private fun PreviewThumbnailStrip(
     // 初始停页与主图对齐（预览常从画廊中间某张打开）；rememberSaveable 恢复时 initialItem 不生效，
     // 正是期望行为——恢复的是用户离开时的条位置。Saver 三个字段都是 Int（itemCount 存的是
     // getter 现算值，非 lambda），画廊再大也不进 Bundle。
-    val carouselState = rememberCarouselState(initialItem = pagerState.settledPage) { sources.size }
+    val carouselState = rememberCarouselState(initialItem = pagerState.settledPage) { pages.size }
     // 主图停页 → 条滚到该页；首发射即打开时的停页，与 initialItem 相同，无多余滚动。
     // 注意：用户正拖着条时主图恰好停页，程序滚动（同为 Default 优先级）会接管条的滚动，
     // 这是 MutatePriority 的库层语义，属可接受边缘。
@@ -806,7 +819,7 @@ private fun PreviewThumbnailStrip(
         itemSpacing = 8.dp,
         contentPadding = PaddingValues(horizontal = 16.dp),
     ) { index ->
-        val source = sources.getOrNull(index).orEmpty()
+        val source = pages.getOrNull(index).orEmpty()
         val selected = index == pagerState.currentPage
         val isVideo = AgentVideoCodec.isVideoSource(source)
         var bitmap by remember(source) { mutableStateOf<ImageBitmap?>(null) }
@@ -816,7 +829,7 @@ private fun PreviewThumbnailStrip(
             }
         }
         // 读屏复用页码指示器的完整句式（“第 x 张，共 y 张”），与顶部胶囊念法一致。
-        val spoken = stringResource(R.string.chat_image_page_of, index + 1, sources.size)
+        val spoken = stringResource(R.string.chat_image_page_of, index + 1, pages.size)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -1039,6 +1052,7 @@ private fun ChatImagePreviewPage(
     scale: Float,
     offset: Offset,
     onTransform: (Float, Offset) -> Unit,
+    onRemove: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val currentScale = rememberUpdatedState(scale)
@@ -1046,8 +1060,10 @@ private fun ChatImagePreviewPage(
     val currentTransform = rememberUpdatedState(onTransform)
     var loaded by remember(source) { mutableStateOf<LoadedChatImage?>(null) }
     var failed by remember(source) { mutableStateOf(false) }
+    // 重试令牌：自增即重跑加载；先清掉该 URL 的磁盘缓存，避免又读到那份坏数据。
+    var reloadToken by remember(source) { mutableIntStateOf(0) }
     val isVideo = AgentVideoCodec.isVideoSource(source)
-    LaunchedEffect(source) {
+    LaunchedEffect(source, reloadToken) {
         if (source.isBlank() || isVideo) {
             loaded = null
             failed = source.isBlank()
@@ -1096,12 +1112,32 @@ private fun ChatImagePreviewPage(
                             translationY = offset.y,
                         ),
                 )
-                failed -> Text(
-                    text = stringResource(R.string.chat_image_load_failed),
-                    color = Color.White,
-                    style = previewBodyStyle(),
+                failed -> Column(
                     modifier = Modifier.align(Alignment.Center),
-                )
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(R.string.chat_image_load_failed),
+                        color = Color.White,
+                        style = previewBodyStyle(),
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TextButton(
+                            onClick = {
+                                failed = false
+                                ChatImageBytes.evictCache(context, source)
+                                reloadToken++
+                            },
+                        ) {
+                            Text(text = "重试", color = Color.White)
+                        }
+                        onRemove?.let { remove ->
+                            TextButton(onClick = remove) {
+                                Text(text = "移除", color = Color.White)
+                            }
+                        }
+                    }
+                }
                 else -> ContainedMorphLoadingIndicator(
                     indicatorSize = 28.dp,
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,

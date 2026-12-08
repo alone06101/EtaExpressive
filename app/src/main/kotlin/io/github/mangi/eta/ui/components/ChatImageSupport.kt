@@ -143,6 +143,14 @@ internal object ChatImageBytes {
     private fun cacheFileFor(context: Context, url: String): File =
         File(cacheDir(context), sha256Hex(url))
 
+    /**
+     * 丢掉某张图的磁盘缓存。预览页的「重试」用它：
+     * 失败可能来自一次坏响应，清掉缓存再拉一次比让用户重启 App 合理。
+     */
+    fun evictCache(context: Context, url: String) {
+        runCatching { cacheFileFor(context, url.trim()).delete() }
+    }
+
     private fun sha256Hex(value: String): String = runCatching {
         val digest = java.security.MessageDigest.getInstance("SHA-256")
         digest.digest(value.toByteArray()).joinToString("") { "%02x".format(it) }
