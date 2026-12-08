@@ -8132,6 +8132,12 @@ internal class AgentAppState(
         persistSupplement: Boolean,
         replaying: Boolean,
     ) {
+        // 会话统计：只聚合真实事件，回放不计入（否则重开对话时指标会翻倍）。
+        if (!replaying) {
+            conversationIdForRun(runId)?.let { session ->
+                io.github.mangi.eta.agent.runtime.SessionRunStats.onEvent(session, event)
+            }
+        }
         when (event) {
             is AgentEvent.QuestionRequested -> {
                 val owner = conversationIdForRun(runId) ?: return

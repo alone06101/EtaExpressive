@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.234**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.235**.
 
+- etaexp.235: session run stats data layer aggregated from existing events (model time, tool calls/time, TTFT, tokens); replay excluded.
 - etaexp.234: chat network images no longer use a bare request — browser UA/Accept-Language, Referer retry chain (only on 401/403/406), and WebView cookies for login-gated images.
 - etaexp.233: unit tests for the photo picker fallback URI detection.
 - etaexp.232: port the upstream v4.2.1 photo picker fallback — when a system picker URI cannot be read or the picker fails to launch, fall back to the document picker instead of only showing an error.
