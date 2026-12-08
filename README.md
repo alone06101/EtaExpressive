@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.200**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.201**。
 
+- 本版（etaexp.201）：移植上游 v4.2.0 的搜图实现 PublicImageSearch（Bing 图搜 + Pixiv Cookie 源，含去重与画幅推断）；本版只落实现，工具注册与富块渲染在后续版本接入。
 - 本版（etaexp.200）：含换行或超过 300 字符的命令在待确认页一律不给执行按钮（多行脚本关键字匹配覆盖不到，人工复核更稳）。
 - 本版（etaexp.199）：待确认动作页可读性——拦截原因只保留首句（不再整段操作指引）、显示“X 分钟前提出”、条目改成带底色与圆角的卡片。
 - 本版（etaexp.198）：把新路由补进 AgentNavigator 的显式路由表（AgentNavigatorRouteTableTest 要求每个 AppRoute 子类都登记），197 的编译问题已全部修完。
