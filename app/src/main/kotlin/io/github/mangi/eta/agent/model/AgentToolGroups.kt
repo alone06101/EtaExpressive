@@ -55,11 +55,17 @@ internal object AgentToolGroups {
         ),
     )
 
-    /** 网页浏览：离屏浏览器、静态抓取、本地搜索与网络图片检索。 */
+    /**
+     * 网页浏览：离屏浏览器、静态抓取与本地搜索。
+     *
+     * summary 里不要写 image_search：这段文案会进系统提示，而 parity 测试要求
+     * 「提示里提到的工具必须同一请求内声明」；浏览器组关闭时 image_search 不下发，
+     * 提它就会让两边对不上。
+     */
     val WEB_GROUP: AgentToolGroup = AgentToolGroup(
         id = "web",
         summary = "Offscreen multi-tab browser (JS, login, screenshots), static fetch_url, " +
-            "local web_search, and image_search for web pictures.",
+            "local web_search.",
         toolNames = setOf("browser_use", "fetch_url", "web_search", "image_search"),
     )
 
