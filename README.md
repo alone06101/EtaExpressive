@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.213**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.214**。
 
+- 本版（etaexp.214）：待确认队列升级为「全工具审批收件箱」——任何被危险策略拦下的调用都会入队；终端类仍可确认后执行，其它工具只记录「工具名 + 参数摘要」（页面对它们不给执行按钮）。
 - 本版（etaexp.213）：崩溃自救页顶部内边距改按系统状态栏 insets 计算（写死 48dp 在高状态栏机型上会压住副标题）。
 - 本版（etaexp.212）：补齐崩溃自救页的 8 个字符串资源（默认 / zh-Hans / zh-Hant 三套），211 的编译错误全部消除。
 - 本版（etaexp.211）：清理 209/210 里残留的 git 冲突标记（build.gradle.kts / README / README_EN / ToolPresentation）——之前 revert 的冲突标记被一起提交了，导致 gradle 解析失败；本版含崩溃自救页与 image_search 暂停下发。

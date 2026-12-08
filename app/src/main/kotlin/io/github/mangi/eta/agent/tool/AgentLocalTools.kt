@@ -3156,26 +3156,59 @@ internal class AgentLocalTools(
         /** 允许 `display=main` 显式请求主屏的工具；其余 GUI 工具在后台模式一律副屏。 */
         val EXPLICIT_MAIN_TOOLS = setOf("launch_app", "press_key")
     }
-    /** 把「因危险策略被拦下」的终端命令写进待确认队列（只存命令，不执行、不授权）。 */
+    /**
+     * 把「因危险策略被拦下」的调用写进待确认队列（只存参数摘要，不执行、不授权）。
+     *
+     * 终端类命令存原文（用户可能真要执行），其它工具存「工具名 + 参数摘要」——
+     * 它们的参数不是可直接执行的命令，收件箱只负责让人看到「模型想做什么、为什么被拦」。
+     */
     private fun recordPendingTerminalAction(
         toolCall: AgentModelClient.ToolCall,
         decision: ToolExecutionDecision.Reject,
     ) {
         if (decision.code != AgentDangerousOperationPolicy.CONFIRM_CODE) return
-        if (toolCall.name != "terminal" && toolCall.name != "run_command") return
-        val args = runCatching { JSONObject(toolCall.argumentsJson.ifBlank { "{}" }) }.getOrNull() ?: return
-        val command = args.optString("command").trim()
+        val args = runCatching { JSONObject(toolCall.argumentsJson.ifBlank { "{}" }) }.getOrNull()
+        val isShell = toolCall.name == "terminal" || toolCall.name == "run_command"
+        val command = if (isShell) {
+            args?.optString("command").orEmpty().trim()
+        } else {
+            summarizeArguments(args)
+        }
         if (command.isEmpty()) return
-        val environment = args.optString("environment").trim().ifEmpty { "android" }
-        val identity = args.optString("identity").trim().ifEmpty { "root" }
+        val environment = args?.optString("environment").orEmpty().trim().ifEmpty {
+            if (isShell) "android" else "app"
+        }
+        val identity = args?.optString("identity").orEmpty().trim().ifEmpty {
+            if (isShell) "root" else "in-app"
+        }
         val added = PendingTerminalActionStore.enqueue(
             context = context,
+            toolName = toolCall.name,
             command = command,
             environment = environment,
             identity = identity,
             reason = decision.message,
         )
-        AndroidAgentLogger.warn("pending_terminal enqueue added=" + added + " chars=" + command.length)
+        AndroidAgentLogger.warn(
+            "pending_action enqueue tool=" + toolCall.name + " added=" + added + " chars=" + command.length,
+        )
+    }
+
+    /** 非终端工具的参数摘要素材：优先 title/path/url，否则取前两个字段的短值。 */
+    private fun summarizeArguments(args: JSONObject?): String {
+        if (args == null) return ""
+        for (key in listOf("title", "path", "url", "query", "name", "text", "command")) {
+            val value = args.optString(key).trim()
+            if (value.isNotEmpty()) return "arg:" + key + "=" + value.take(160)
+        }
+        val keys = args.keys()
+        val parts = ArrayList<String>()
+        while (keys.hasNext() && parts.size < 2) {
+            val key = keys.next()
+            val value = args.optString(key).trim()
+            if (value.isNotEmpty()) parts += key + "=" + value.take(60)
+        }
+        return parts.joinToString(", ").take(200)
     }
 
 }

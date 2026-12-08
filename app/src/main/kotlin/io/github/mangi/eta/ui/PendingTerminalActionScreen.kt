@@ -61,8 +61,9 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
         item {
             SectionCard(title = "说明") {
                 Text(
-                    text = "以下是模型提出、被安全策略拦下的终端命令。这里不会自动执行任何东西——" +
-                        "你勾选确认并点执行后才会运行；高危命令只展示，请自行判断后手动处理。",
+                    text = "以下是模型提出、被安全策略拦下的操作。这里不会自动执行任何东西——终端命令" +
+                        "由你勾选确认后以 root 运行；其它工具只记录参数摘要，供你判断模型想做什么。" +
+                        "高危命令只展示，请自行判断后手动处理。",
                     style = MaterialTheme.typography.bodySmall,
                 )
             }
@@ -77,8 +78,17 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
         items(items = items, key = { it.id }) { action ->
             val stale = action.createdAt > 0L &&
                 System.currentTimeMillis() - action.createdAt > 24L * 60L * 60L * 1000L
-            val dangerous = isHighRiskCommand(action.command)
-            SectionCard(title = if (stale) "陈旧命令（超过 24 小时）" else "待执行") {
+            // 只有终端类条目能执行：其它工具的 command 是参数摘要，跑不了也不该跑。
+            val runnable = action.toolName == "terminal" || action.toolName == "run_command"
+            val dangerous = !runnable || isHighRiskCommand(action.command)
+            SectionCard(title = if (stale) "超过 24 小时" else "待处理") {
+                    if (action.toolName.isNotBlank() && action.toolName != "terminal") {
+                        Text(
+                            text = "工具 " + action.toolName,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
                     Text(
                         text = action.command,
                         style = MaterialTheme.typography.bodyMedium,
@@ -109,7 +119,8 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
                     }
                     if (dangerous) {
                         Text(
-                            text = "高危命令：本页不提供执行按钮，请自行确认后手动处理。",
+                            text = if (runnable) "高危命令：本页不提供执行按钮，请自行确认后手动处理。"
+                                else "此条目只做记录：参数摘要不是可执行命令，如需操作请手动进行。",
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.error,
                         )

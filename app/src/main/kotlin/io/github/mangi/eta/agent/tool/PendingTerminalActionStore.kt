@@ -26,6 +26,7 @@ internal object PendingTerminalActionStore {
 
     data class Action(
         val id: String,
+        val toolName: String,
         val command: String,
         val environment: String,
         val identity: String,
@@ -48,6 +49,7 @@ internal object PendingTerminalActionStore {
                 add(
                     Action(
                         id = item.optString("id").ifBlank { "pending-" + index },
+                        toolName = item.optString("toolName").ifBlank { "terminal" },
                         command = command,
                         environment = item.optString("environment").ifBlank { "android" },
                         identity = item.optString("identity").ifBlank { "root" },
@@ -63,6 +65,7 @@ internal object PendingTerminalActionStore {
     /** 入队；同一条命令已在队列里时不重复添加。返回是否新增。 */
     fun enqueue(
         context: Context,
+        toolName: String,
         command: String,
         environment: String,
         identity: String,
@@ -74,6 +77,7 @@ internal object PendingTerminalActionStore {
         if (current.any { it.command.trim() == trimmed }) return false
         val next = (current + Action(
             id = UUID.randomUUID().toString(),
+            toolName = toolName.trim().ifEmpty { "terminal" },
             command = trimmed,
             environment = environment,
             identity = identity,
@@ -101,6 +105,7 @@ internal object PendingTerminalActionStore {
             array.put(
                 JSONObject()
                     .put("id", action.id)
+                    .put("toolName", action.toolName)
                     .put("command", action.command)
                     .put("environment", action.environment)
                     .put("identity", action.identity)
