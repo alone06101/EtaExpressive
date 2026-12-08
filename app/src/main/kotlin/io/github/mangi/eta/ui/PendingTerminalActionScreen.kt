@@ -139,6 +139,16 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
                         }
                         TextButton(
                             onClick = {
+                                val clipboard = context.getSystemService(
+                                    android.content.Context.CLIPBOARD_SERVICE,
+                                ) as? android.content.ClipboardManager
+                                clipboard?.setPrimaryClip(
+                                    android.content.ClipData.newPlainText("eta-pending-action", action.command),
+                                )
+                            },
+                        ) { Text("复制") }
+                        TextButton(
+                            onClick = {
                                 PendingTerminalActionStore.remove(context, action.id)
                                 reload()
                             },
