@@ -297,7 +297,7 @@ internal object ToolPresentation {
         "browser_use" -> Icons.Rounded.Language
         "网页浏览" -> Icons.Rounded.Language
         "web_search", "web_search_call", "网页搜索" -> Icons.Rounded.TravelExplore
-        "image_search" => Icons.Rounded.ImageSearch
+        "image_search" -> Icons.Rounded.ImageSearch
         "mijia_control", "米家控制" -> Icons.Rounded.Hub
         "browser_read", "fetch_url" -> Icons.AutoMirrored.Rounded.MenuBook
         "browser_interact" -> Icons.Rounded.AdsClick

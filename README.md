@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.203**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.204**。
 
+- 本版（etaexp.204）：修 203 的语法错误（ToolPresentation 里 image_search 的图标映射写成了 => ，应为 ->）。
 - 本版（etaexp.203）：image_search 工具上线——网络搜图（Bing 图搜 / Pixiv Cookie 源）返回图片地址与元数据，归入「网页」组并配专属图标；结果暂以列表返回，叠卡图集渲染在下一版。
 - 本版（etaexp.202）：待确认动作条目补发丝边框——该主题下卡片底色与页面背景接近，单靠底色看不出边界。
 - 本版（etaexp.201）：移植上游 v4.2.0 的搜图实现 PublicImageSearch（Bing 图搜 + Pixiv Cookie 源，含去重与画幅推断）；本版只落实现，工具注册与富块渲染在后续版本接入。
