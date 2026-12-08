@@ -196,6 +196,9 @@ internal fun PendingTerminalActionScreen(onBack: () -> Unit) {
 
 /** 高危命令：不给一键执行。宁可让用户多走一步，也不把这类操作做成按钮。 */
 private fun isHighRiskCommand(command: String): Boolean {
+    // 多行脚本或超长命令一律不给一键执行：这类通常是模型拼出来的复杂操作，
+    // 关键字匹配覆盖不到（例如十几行 python 里做文件操作），人工复核成本远低于误执行。
+    if (command.contains('\n') || command.trim().length > 300) return true
     val normalized = command.lowercase()
     val patterns = listOf(
         "rm -rf /", "mkfs", "dd if=", "dd of=/dev/block",
