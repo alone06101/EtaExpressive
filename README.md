@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.239**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.240**。
 
+- 本版（etaexp.240）：修编译错误——补回图片下载缺失的浏览器 UA 常量，修正统计卡片插入处造成的注解错位。
 - 本版（etaexp.239）：聊天输入区上方新增会话统计小条——显示轮次、工具调用次数与模型用时，点击展开完整明细；没有数据时不占用空间。
 - 本版（etaexp.238）：聊天网络图片加磁盘缓存（SHA-256 命名、64MiB 上限、按最久未用淘汰），重复进入会话不再重复下载同一张图，减少图床限流与流量消耗。
 - 本版（etaexp.237）：新增图片画廊块——回复里放 imagegrid 代码块（JSON）即渲染成单图高清卡或横向滑动画廊，带页码指示与说明文字；加载失败/防盗链由既有图片加载链路处理，点击可看大图。

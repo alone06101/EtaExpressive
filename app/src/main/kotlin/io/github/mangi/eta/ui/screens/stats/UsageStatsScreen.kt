@@ -170,7 +170,6 @@ internal fun UsageStatsScreen(onBack: () -> Unit) {
  * 均存在（三个形状参数可默认省略）、`ConnectedSpaceBetween` = 2dp（clinit `ldc2_w 2.0d`）、
  * `connectedButtonCheckedShape` = `ShapeTokens.getCornerFull()`。
  */
-@Composable
 /**
  * 「本次运行」实时统计。
  *
@@ -240,6 +239,7 @@ private fun LiveSessionStatsCard() {
 }
 
 
+@Composable
 private fun UsageStatsTabs(
     selected: UsageStatsTab,
     onSelect: (UsageStatsTab) -> Unit,
