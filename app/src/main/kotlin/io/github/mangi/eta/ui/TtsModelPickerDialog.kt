@@ -118,6 +118,8 @@ internal fun TtsModelPickerDialog(
                         item(key = "${model.providerId}/${model.id}") {
                             ModelPickerCheckRow(
                                 title = model.displayName,
+                                subtitle = io.github.mangi.eta.ui.components.capabilityTagsOf(model)
+                                    .ifBlank { null },
                                 selected = pendingProviderId == model.providerId &&
                                     pendingModelId == model.id,
                                 onClick = {
