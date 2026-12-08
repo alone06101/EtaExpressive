@@ -119,6 +119,8 @@ internal object SettingsKeys {
     // Agent 工具能力
     const val TOOLS = "tools"
     const val AGENT_TASK_PREFERENCE = "agent_task_preference"
+    const val INSTRUCTION_WORKSPACE = "instruction_workspace"
+    const val PENDING_TERMINAL_ACTIONS = "pending_terminal_actions"
     const val TOOL_SHELL = "tool_shell"
     const val TOOL_CONFIRM_DANGEROUS = "tool_confirm_dangerous"
     const val TOOL_LOADING_MODE = "tool_loading_mode"
@@ -761,6 +763,28 @@ internal fun settingsCatalog(): List<SettingsEntry> {
 
         // ── 运行环境 ────────────────────────────────────────────
         add(
+        add(
+            SettingsEntry(
+                key = SettingsKeys.PENDING_TERMINAL_ACTIONS,
+                title = "待确认的终端动作",
+                summary = "模型被安全策略拦下的操作，由你确认后执行",
+                keywords = "pending terminal approval 审批 收件箱 待确认 终端 命令 危险 拦截 确认",
+                icon = SettingsIcons.of(SettingsKeys.PENDING_TERMINAL_ACTIONS),
+                group = groupRuntimeEnvironment,
+                destination = SettingsDestination.Route(AppRoute.PendingTerminalActions),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.INSTRUCTION_WORKSPACE,
+                title = "指令注入工作台",
+                summary = "把常用的附加指令存成模板，按全局或单个会话注入",
+                keywords = "instruction injection 指令 注入 模板 prompt 提示词 附加 全局 会话",
+                icon = SettingsIcons.of(SettingsKeys.INSTRUCTION_WORKSPACE),
+                group = groupRuntimeEnvironment,
+                destination = SettingsDestination.Route(AppRoute.InstructionWorkspace),
+            ),
+        )
             SettingsEntry(
                 key = SettingsKeys.AGENT_TASK_PREFERENCE,
                 title = stringResource(R.string.agent_task_surface_title),

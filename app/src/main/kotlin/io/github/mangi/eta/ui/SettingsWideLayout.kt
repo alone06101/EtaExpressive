@@ -135,6 +135,8 @@ private val settingsDetailAnchorKeys: Map<KClass<out AppRoute>, String> = mapOf(
     AppRoute.Haptics::class to SettingsKeys.HAPTICS,
     AppRoute.Tools::class to SettingsKeys.TOOLS,
     AppRoute.MediaIndexSettings::class to SettingsKeys.MEDIA_INDEX,
+    AppRoute.PendingTerminalActions::class to SettingsKeys.PENDING_TERMINAL_ACTIONS,
+    AppRoute.InstructionWorkspace::class to SettingsKeys.INSTRUCTION_WORKSPACE,
     AppRoute.AgentTaskPreference::class to SettingsKeys.AGENT_TASK_PREFERENCE,
     AppRoute.LinuxEnvironment::class to SettingsKeys.LINUX_ENVIRONMENT,
     AppRoute.Workspace::class to SettingsKeys.WORKSPACE,

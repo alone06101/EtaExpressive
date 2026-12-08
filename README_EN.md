@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.220**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.221**.
 
+- etaexp.221: the remote catalog switch no longer reverts after restart (excluded from the enhancement history snapshot); both new pages are registered in the settings search catalog and the wide list-detail map.
 - etaexp.220: the remote catalog toggle now updates a Compose state so the row re-renders after tapping.
 - etaexp.219: capability tags now appear in the composer model picker — 186 only touched the legacy dropdown; the shared ModelPickerCheckRow gained a subtitle parameter.
 - etaexp.218: every approval-inbox entry gets a copy button (command text for shell entries, argument summary otherwise).

@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Notes
 import androidx.compose.material.icons.automirrored.rounded.ReceiptLong
+import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Accessibility
 import androidx.compose.material.icons.rounded.AccessibilityNew
 import androidx.compose.material.icons.rounded.AccountTree
@@ -85,6 +86,8 @@ internal object SettingsIcons {
         SettingsKeys.ABOUT -> Icons.Rounded.Info
         SettingsKeys.ACCESSIBILITY_TOOLS -> Icons.Rounded.AccessibilityNew
         SettingsKeys.AGENT_TASK_PREFERENCE -> Icons.Rounded.DesktopWindows
+        SettingsKeys.PENDING_TERMINAL_ACTIONS -> Icons.Rounded.FactCheck
+        SettingsKeys.INSTRUCTION_WORKSPACE -> Icons.Rounded.EditNote
         SettingsKeys.APPEARANCE -> Icons.Rounded.Palette
         SettingsKeys.ASSISTANTS -> Icons.Rounded.SmartToy
         SettingsKeys.AUXILIARY_VISION -> Icons.Rounded.RemoveRedEye

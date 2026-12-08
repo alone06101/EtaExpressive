@@ -1123,7 +1123,7 @@ internal fun SettingsScreen(
             ) {
                 // 入口始终可见：执行位置与虚拟屏视窗走进程内 VirtualDisplayController，
                 // 只依赖 root/LSPosed，不再要求 Magisk 后端模块；模块仅决定网页预览与副屏恢复是否可用。
-                row(key = "instruction_workspace") {
+                row(key = SettingsKeys.INSTRUCTION_WORKSPACE) {
                     EtaClickableRow(
                         title = "指令注入工作台",
                         summary = "把常用的附加指令存成模板，按全局或单个会话注入",
@@ -1132,7 +1132,7 @@ internal fun SettingsScreen(
                     )
                 }
 
-                row(key = "pending_terminal_actions") {
+                row(key = SettingsKeys.PENDING_TERMINAL_ACTIONS) {
                     EtaClickableRow(
                         title = "待确认的终端动作",
                         summary = "模型被拦下的命令，由你确认后执行",
