@@ -205,10 +205,22 @@ internal class PluginManager private constructor(
                 )
                 if (res.ok) {
                     discovered = bridge.registeredTools()
+                } else {
+                    logger.warn(
+                        "plugin entry eval failed id=" + manifest.id + " reason=" +
+                            (res.error ?: "unknown").take(200),
+                    )
                 }
             }
             discovered
-        } catch (_: Throwable) {
+        } catch (failure: Throwable) {
+            // 不要静默吞：插件工具注册失败时这是唯一的线索，
+            // 吞掉的话用户只看到「装好了但模型没有这个工具」。
+            logger.warn(
+                "plugin tool discovery failed id=" + manifest.id +
+                    " reason=" + failure.javaClass.simpleName + ": " +
+                    (failure.message ?: "").take(200),
+            )
             emptyList()
         } finally {
             tempStorage.delete()
