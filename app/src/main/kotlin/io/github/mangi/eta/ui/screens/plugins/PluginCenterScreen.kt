@@ -270,6 +270,15 @@ private fun PendingInstallRow(
                 text = "权限：" + manifest.permissions.joinToString(", ") { it.key },
                 style = MaterialTheme.typography.labelSmall,
             )
+            // 安装前明确告知：这个插件要复用网页登录态，并给出登录页地址。
+            manifest.auth?.let { auth ->
+                Text(
+                    text = "该插件要求复用网页登录态（登录页 " + auth.loginUrl + "）" +
+                        if (auth.cookieDomains.isEmpty()) "" else "，站点 " + auth.cookieDomains.joinToString(", "),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+            }
             if (pending.registeredTools.isNotEmpty()) {
                 Text(
                     text = "将注册工具：" + pending.registeredTools.joinToString(", ") { it.name },
