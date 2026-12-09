@@ -168,6 +168,7 @@ internal class PluginHostBridge(
                         .put("cookie_domains", org.json.JSONArray(manifest.auth?.cookieDomains.orEmpty()))
                 }
                 "http.request" -> handleHttpRequest(args.optJSONObject(0) ?: JSONObject())
+                "http.download" -> handleHttpDownload(args.optJSONObject(0) ?: JSONObject())
                 "tools.register" -> {
                     requirePermission(PluginPermission.TOOLS_REGISTER)
                     handleToolRegister(args.optJSONObject(0) ?: JSONObject())
@@ -347,6 +348,62 @@ internal class PluginHostBridge(
         return dir.exists() && dir.isDirectory || dir.mkdirs()
     }
 
+    /**
+     * 把远程文件落到插件私有目录。
+     *
+     * 与 http.request 共用同一套「网络权限 + useAuth 域名白名单」判定；
+     * 落盘路径由 resolveSafePluginFile 兜住，插件无法写到目录外。
+     */
+    private fun handleHttpDownload(options: JSONObject): JSONObject {
+        val rawUrl = options.optString("url", "").trim()
+        val url = rawUrl.toHttpUrlOrNull()
+            ?: throw IllegalArgumentException("无效的 HTTP(S) URL")
+        if (isLocalOrPrivateHost(url.host)) {
+            requirePermission(PluginPermission.NETWORK_LOCAL)
+        } else {
+            requirePermission(PluginPermission.NETWORK)
+        }
+        val relative = options.optString("path", "").trim()
+        if (relative.isEmpty()) throw IllegalArgumentException("download 需要 path")
+        val target = resolveSafePluginFile(relative)
+        val builder = Request.Builder().url(url)
+        if (options.optBoolean("useAuth", false)) {
+            requirePermission(PluginPermission.AUTH)
+            val declared = manifest.auth?.cookieDomains.orEmpty()
+            if (declared.isNotEmpty() && url.host !in declared) {
+                throw IllegalArgumentException("该插件未声明站点 " + url.host + " 的登录态")
+            }
+            authCookieProvider?.invoke()?.takeIf { it.isNotBlank() }?.let { builder.header("Cookie", it) }
+        }
+        options.optJSONObject("headers")?.let { headers ->
+            val keys = headers.keys()
+            while (keys.hasNext()) {
+                val k = keys.next()
+                val v = headers.optString(k, "")
+                if (!k.contains('\r') && !k.contains('\n') && !v.contains('\r') && !v.contains('\n')) {
+                    builder.header(k, v)
+                }
+            }
+        }
+        httpClient.newCall(builder.get().build()).execute().use { response ->
+            if (!response.isSuccessful) {
+                return JSONObject().put("ok", false).put("status", response.code)
+            }
+            val body = response.body ?: return JSONObject().put("ok", false).put("status", response.code)
+            val bytes = body.bytes()
+            if (bytes.size > MAX_FS_FILE_BYTES) {
+                throw IllegalArgumentException("下载文件超过 " + MAX_FS_FILE_BYTES + " 字节上限")
+            }
+            target.parentFile?.mkdirs()
+            target.writeBytes(bytes)
+            return JSONObject()
+                .put("ok", true)
+                .put("status", response.code)
+                .put("path", relative)
+                .put("bytes", bytes.size)
+        }
+    }
+
     private fun handleHttpRequest(options: JSONObject): JSONObject {
         val rawUrl = options.optString("url", "").trim()
         val url = rawUrl.toHttpUrlOrNull()
@@ -367,6 +424,19 @@ internal class PluginHostBridge(
         }
 
         val timeoutMs = options.optLong("timeoutMs", 10_000L).coerceIn(1_000L, 15_000L)
+        // useAuth：把该插件的网页登录态作为 Cookie 头带上。
+        // 只在该插件声明了 auth 权限、且目标域名在 cookie_domains 里时才注入。
+        val useAuth = options.optBoolean("useAuth", false)
+        val autoCookie: String? = if (useAuth) {
+            requirePermission(PluginPermission.AUTH)
+            val declared = manifest.auth?.cookieDomains.orEmpty()
+            if (declared.isNotEmpty() && url.host !in declared) {
+                throw IllegalArgumentException("该插件未声明站点 " + url.host + " 的登录态")
+            }
+            authCookieProvider?.invoke()?.takeIf { it.isNotBlank() }
+        } else {
+            null
+        }
         val headersObj = options.optJSONObject("headers")
         var contentType = "application/json; charset=utf-8"
         val builder = Request.Builder().url(url)
@@ -382,6 +452,11 @@ internal class PluginHostBridge(
                     builder.header(k, v)
                 }
             }
+        }
+
+        // 自动 Cookie 只在调用方没自己给 Cookie 头时注入，避免覆盖插件的显式设置。
+        if (autoCookie != null && headersObj?.optString("Cookie").isNullOrBlank()) {
+            builder.header("Cookie", autoCookie)
         }
 
         val rawBody = options.opt("body")

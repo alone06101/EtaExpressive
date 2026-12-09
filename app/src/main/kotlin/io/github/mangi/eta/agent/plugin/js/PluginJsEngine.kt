@@ -108,6 +108,11 @@ internal object EtaJsPrelude {
               status: function () {
                 var raw = invoke("auth.status", []);
                 return raw === null || raw === undefined ? null : raw;
+              },
+              // 连接器生成器用的就是这个名字：只要布尔。
+              isConnected: function () {
+                var raw = invoke("auth.status", []);
+                return !!(raw && raw.logged_in);
               }
             },
             fs: {
@@ -138,6 +143,10 @@ internal object EtaJsPrelude {
               },
               get: function (url, headers) {
                 return invoke("http.request", [{ method: "GET", url: String(url), headers: headers || {} }]);
+              },
+              // 把远程文件落到插件私有目录；返回 {ok,status,path,bytes}。
+              download: function (options) {
+                return invoke("http.download", [options || {}]);
               },
               post: function (url, body, headers) {
                 return invoke("http.request", [{ method: "POST", url: String(url), body: body, headers: headers || {} }]);
