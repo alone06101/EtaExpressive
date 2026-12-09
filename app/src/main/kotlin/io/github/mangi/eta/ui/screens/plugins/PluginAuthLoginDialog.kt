@@ -153,10 +153,16 @@ internal fun PluginAuthLoginDialog(
                     TextButton(
                         onClick = {
                             val cookie = collectCookies()
-                            if (cookie.isBlank()) {
-                                pageError = "还没有拿到登录状态，请先在页面上完成登录"
-                            } else {
-                                onLoggedIn(cookie)
+                            val required = spec.checkCookie
+                            when {
+                                cookie.isBlank() -> {
+                                    pageError = "还没有拿到登录状态，请先在页面上完成登录"
+                                }
+                                // 声明了判定键就要它真的出现：只看"有 Cookie"会把游客态当成已登录。
+                                required != null && !cookie.contains(required + "=") -> {
+                                    pageError = "还缺少 " + required + "，可能尚未登录成功，请在页面上重新登录"
+                                }
+                                else -> onLoggedIn(cookie)
                             }
                         },
                     ) { Text("我已完成登录") }

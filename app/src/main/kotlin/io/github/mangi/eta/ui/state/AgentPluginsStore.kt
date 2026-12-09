@@ -185,6 +185,55 @@ internal class AgentPluginsStore(
      * 生成器给的是文件名 → 文本内容的映射，这里打成内存 zip 再走与本地导入完全相同的
      * installFromZip 通道：校验、授权提示、落盘都复用，不另开一条旁路。
      */
+    /**
+     * 一键启用内置连接器（Pixiv / GitHub / 小红书 / B站）。
+     *
+     * 与自定义连接器同一条安装通道：模板里的 manifest 与 main.js 打成内存 zip，
+     * 交给 installFromZip 做校验、授权提示与落盘，不另开旁路。
+     */
+    fun installBuiltinConnector(
+        template: io.github.mangi.eta.agent.plugin.connector.BuiltinConnectorTemplate,
+    ) {
+        if (uiState.isImporting) return
+        uiState = uiState.copy(isImporting = true)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val buffer = java.io.ByteArrayOutputStream()
+                    java.util.zip.ZipOutputStream(buffer).use { zip ->
+                        template.files.forEach { (name, content) ->
+                            zip.putNextEntry(java.util.zip.ZipEntry(name))
+                            zip.write(content.toByteArray(Charsets.UTF_8))
+                            zip.closeEntry()
+                        }
+                    }
+                    manager.installFromZip(buffer.toByteArray().inputStream(), "内置连接器")
+                }
+            }
+            uiState = result.fold(
+                onSuccess = { rec ->
+                    uiState.copy(
+                        isImporting = false,
+                        notice = PluginNoticeUi(
+                            title = "已启用 " + rec.manifest.name,
+                            message = "到插件列表点「去登录」完成一次登录，之后就能在对话里用了。",
+                        ),
+                    )
+                },
+                onFailure = { err ->
+                    uiState.copy(
+                        isImporting = false,
+                        notice = PluginNoticeUi(
+                            title = "启用失败",
+                            message = err.message ?: "连接器校验未通过",
+                            isError = true,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+
     fun installGeneratedConnector(
         spec: io.github.mangi.eta.agent.plugin.connector.GeneratedConnectorSpec,
     ) {

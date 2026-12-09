@@ -125,12 +125,30 @@ internal data class PluginContributes(
  * 当前只支持 type = "web_login"：用户在内置浏览器登录后，插件可用该站点的 Cookie
  * 请求需要登录的接口。其它 type 一律在解析阶段拒绝，而不是装上去之后静默不生效。
  */
+/** 插件鉴权方式。目前只实现网页登录；token 类留作扩展位。 */
+internal enum class PluginAuthType(val key: String) {
+    WEB_LOGIN("web_login"),
+    TOKEN("token");
+
+    companion object {
+        fun fromKey(raw: String): PluginAuthType? =
+            entries.firstOrNull { it.key == raw.trim().lowercase() }
+    }
+}
+
 internal data class PluginAuthSpec(
     val type: String,
     val loginUrl: String,
     val cookieDomains: List<String> = emptyList(),
     val desktopMode: Boolean = false,
     val hint: String = "",
+    /**
+     * 判定「真的登录了」的 Cookie 键名（例如 Pixiv 的 PHPSESSID）。
+     *
+     * 只看「有没有 Cookie」会把游客态误判为已登录：很多站点未登录也会下发
+     * 语言、地区之类的 Cookie。声明了这个键就要求它出现在 Cookie 里。
+     */
+    val checkCookie: String? = null,
 )
 
 internal data class PluginManifest(

@@ -88,6 +88,39 @@ internal fun PluginCenterScreen(
             )
         },
     ) {
+        // 内置连接器：四个模板，点一下就走标准安装通道。
+        items(
+            items = io.github.mangi.eta.agent.plugin.connector.BuiltinConnectors.all,
+            key = { "builtin-" + it.id },
+        ) { template ->
+            val installed = state.plugins.any { it.manifest.id == template.id }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(template.name, style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = template.description,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (installed) {
+                    Text(
+                        text = "已启用",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                } else {
+                    TextButton(onClick = { store.installBuiltinConnector(template) }) {
+                        Text("启用")
+                    }
+                }
+            }
+        }
         item(key = "custom-connector") {
             Row(
                 modifier = Modifier

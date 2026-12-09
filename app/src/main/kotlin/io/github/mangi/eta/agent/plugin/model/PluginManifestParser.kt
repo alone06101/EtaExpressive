@@ -168,6 +168,7 @@ internal object PluginManifestParser {
             cookieDomains = domains,
             desktopMode = obj.optBoolean("desktop_mode", false),
             hint = obj.optString("hint", "").trim().take(200),
+            checkCookie = obj.optString("check_cookie", "").trim().takeIf { it.isNotEmpty() },
         )
     }
 
