@@ -36,6 +36,8 @@ internal class PluginHostBridge(
      * 也让「插件登录态从哪来」这件事只在一个地方决定。
      */
     private val authCookieProvider: (() -> String?)? = null,
+    /** token 类鉴权的字段读取（key → 值）。 */
+    private val authFieldProvider: ((String) -> String?)? = null,
 ) : QuickJsNativeBridge.HostBridge {
 
     companion object {
@@ -160,10 +162,26 @@ internal class PluginHostBridge(
                     }
                     authCookieProvider?.invoke().orEmpty()
                 }
+                "auth.getField" -> {
+                    // token 类鉴权：按字段名取值。只允许取 manifest 声明过的键。
+                    requirePermission(PluginPermission.AUTH)
+                    val name = args.optString(0, "").trim()
+                    val declared = manifest.auth?.fields.orEmpty().map { it.key }
+                    if (name.isEmpty() || declared.isEmpty() || name !in declared) {
+                        throw IllegalArgumentException("该插件未声明鉴权字段 " + name)
+                    }
+                    authFieldProvider?.invoke(name).orEmpty()
+                }
                 "auth.status" -> {
                     requirePermission(PluginPermission.AUTH)
+                    val tokenReady = manifest.auth?.fields.orEmpty().let { fields ->
+                        fields.isEmpty() || fields.filter { it.required }.all { f ->
+                            !authFieldProvider?.invoke(f.key).isNullOrBlank()
+                        }
+                    }
                     JSONObject()
-                        .put("logged_in", !authCookieProvider?.invoke().isNullOrBlank())
+                        .put("logged_in",
+                            !authCookieProvider?.invoke().isNullOrBlank() || tokenReady)
                         .put("login_url", manifest.auth?.loginUrl.orEmpty())
                         .put("cookie_domains", org.json.JSONArray(manifest.auth?.cookieDomains.orEmpty()))
                 }

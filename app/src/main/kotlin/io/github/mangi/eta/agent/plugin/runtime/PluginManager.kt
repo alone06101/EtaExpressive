@@ -192,6 +192,7 @@ internal class PluginManager private constructor(
                     storageFile = tempStorage,
                     logger = logger,
                     authCookieProvider = { PluginAuthStore.cookie(appContext, manifest.id) },
+                    authFieldProvider = { key -> PluginAuthStore.field(appContext, manifest.id, key) },
                     onIncludeEval = { code, filename ->
                         val res = session.eval(code, filename, bridge, PluginJsEngine.DEFAULT_UI_TIMEOUT_MS)
                         if (!res.ok) error(res.error ?: "include 执行失败")
@@ -324,6 +325,7 @@ internal class PluginManager private constructor(
                     storageFile = storageFile(pluginId),
                     logger = logger,
                     authCookieProvider = { PluginAuthStore.cookie(appContext, record.manifest.id) },
+                    authFieldProvider = { key -> PluginAuthStore.field(appContext, record.manifest.id, key) },
                     onUiRender = { tree -> latestUi = tree },
                     onIncludeEval = { code, filename ->
                         val res = session.eval(code, filename, bridge, PluginJsEngine.DEFAULT_UI_TIMEOUT_MS)
@@ -404,6 +406,7 @@ internal class PluginManager private constructor(
                     storageFile = storageFile(pluginId),
                     logger = logger,
                     authCookieProvider = { PluginAuthStore.cookie(appContext, record.manifest.id) },
+                    authFieldProvider = { key -> PluginAuthStore.field(appContext, record.manifest.id, key) },
                     onIncludeEval = { code, filename ->
                         val res = session.eval(code, filename, bridge, PluginJsEngine.DEFAULT_TOOL_TIMEOUT_MS)
                         if (!res.ok) error(res.error ?: "include 执行失败")
@@ -500,6 +503,7 @@ internal class PluginManager private constructor(
                     storageFile = storageFile(pluginId),
                     logger = logger,
                     authCookieProvider = { PluginAuthStore.cookie(appContext, record.manifest.id) },
+                    authFieldProvider = { key -> PluginAuthStore.field(appContext, record.manifest.id, key) },
                     onIncludeEval = { code, filename ->
                         val res = session.eval(code, filename, bridge, PluginJsEngine.DEFAULT_UI_TIMEOUT_MS)
                         if (!res.ok) error(res.error ?: "include 执行失败")

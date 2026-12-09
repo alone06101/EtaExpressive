@@ -109,6 +109,10 @@ internal object EtaJsPrelude {
                 var raw = invoke("auth.status", []);
                 return raw === null || raw === undefined ? null : raw;
               },
+              // token 类鉴权：按字段名取值（manifest 里声明过的键才允许）。
+              getField: function (key) {
+                return String(invoke("auth.getField", [String(key || "")]) || "");
+              },
               // 连接器生成器用的就是这个名字：只要布尔。
               isConnected: function () {
                 var raw = invoke("auth.status", []);

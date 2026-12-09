@@ -139,17 +139,31 @@ internal object PluginManifestParser {
             errors += "auth.type 不能为空（当前仅支持 web_login）"
             return null
         }
-        if (type != "web_login") {
-            errors += "auth.type=" + type + " 暂不支持：Eta Flat 只实现了 web_login（内置浏览器登录后复用 Cookie）"
+        if (type != "web_login" && type != "token") {
+            errors += "auth.type=" + type + " 暂不支持：可用 web_login（网页登录复用 Cookie）或 token（填写访问令牌）"
             return null
+        }
+        if (PluginPermission.AUTH !in permissions) {
+            errors += "声明 auth 时必须在 permissions 里加入 auth（复用登录态/令牌是敏感能力）"
+            return null
+        }
+        // token 类型的必填项：fields 至少一项且 key 非空。
+        if (type == "token") {
+            val fields = parseAuthFields(obj)
+            if (fields.isEmpty()) {
+                errors += "auth.type=token 必须在 auth.fields 里声明至少一个输入项"
+                return null
+            }
+            return PluginAuthSpec(
+                type = type,
+                loginUrl = "",
+                fields = fields,
+                hint = obj.optString("hint", "").trim().take(200),
+            )
         }
         val loginUrl = obj.optString("login_url", "").trim()
         if (!loginUrl.startsWith("http://") && !loginUrl.startsWith("https://")) {
             errors += "auth.login_url 必须是 http:// 或 https:// 开头的完整网址"
-            return null
-        }
-        if (PluginPermission.AUTH !in permissions) {
-            errors += "声明 auth 时必须在 permissions 里加入 auth（复用网页登录态是敏感能力）"
             return null
         }
         val domains = mutableListOf<String>()
@@ -170,6 +184,25 @@ internal object PluginManifestParser {
             hint = obj.optString("hint", "").trim().take(200),
             checkCookie = obj.optString("check_cookie", "").trim().takeIf { it.isNotEmpty() },
         )
+    }
+
+    /** 解析 auth.fields（token 鉴权的输入项）。 */
+    private fun parseAuthFields(obj: JSONObject): List<PluginAuthField> {
+        val array = obj.optJSONArray("fields") ?: return emptyList()
+        val out = mutableListOf<PluginAuthField>()
+        for (index in 0 until array.length()) {
+            val item = array.optJSONObject(index) ?: continue
+            val key = item.optString("key", "").trim()
+            if (key.isEmpty()) continue
+            out += PluginAuthField(
+                key = key,
+                label = item.optString("label", key).trim().take(40),
+                placeholder = item.optString("placeholder", "").trim().take(80),
+                secret = item.optBoolean("secret", false),
+                required = item.optBoolean("required", false),
+            )
+        }
+        return out
     }
 
     private fun parseContributes(

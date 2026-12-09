@@ -191,6 +191,24 @@ internal fun PluginCenterScreen(
 
     authTarget?.let { record ->
         record.manifest.auth?.let { auth ->
+            if (auth.type == "token") {
+                PluginTokenAuthDialog(
+                    pluginName = record.manifest.name,
+                    spec = auth,
+                    initialValues = auth.fields.associate { field ->
+                        field.key to (io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                            .field(context, record.manifest.id, field.key) ?: "")
+                    },
+                    onDismiss = { authTarget = null },
+                    onSave = { values ->
+                        values.forEach { (key, value) ->
+                            io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                                .saveField(context, record.manifest.id, key, value)
+                        }
+                        authTarget = null
+                    },
+                )
+            } else {
             PluginAuthLoginDialog(
                 pluginName = record.manifest.name,
                 spec = auth,
@@ -201,6 +219,7 @@ internal fun PluginCenterScreen(
                     authTarget = null
                 },
             )
+            }
         }
     }
 
@@ -317,16 +336,36 @@ private fun PluginRow(
                 }
                 // 需要网页登录态的插件：给出登录入口与当前状态。
                 manifest.auth?.let { auth ->
-                    val loggedIn = io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
-                        .isLoggedIn(context, manifest.id)
+                    val isToken = auth.type == "token"
+                    val ready = if (isToken) {
+                        // token：必填字段都填了才算就绪。
+                        auth.fields.filter { it.required }.all { field ->
+                            io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                                .field(context, manifest.id, field.key) != null
+                        }
+                    } else {
+                        io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                            .isLoggedIn(context, manifest.id)
+                    }
                     TextButton(onClick = onLogin) {
-                        Text(if (loggedIn) "已登录 · 重新登录" else "去登录")
+                        Text(
+                            when {
+                                isToken && ready -> "已填写 · 修改凭据"
+                                isToken -> "填写凭据"
+                                ready -> "已登录 · 重新登录"
+                                else -> "去登录"
+                            },
+                        )
                     }
                     Text(
-                        text = if (loggedIn) {
-                            "登录态可用于 " + auth.cookieDomains.joinToString(", ").ifBlank { "未声明站点" }
-                        } else {
-                            "需要登录 " + auth.loginUrl
+                        text = when {
+                            isToken -> if (ready) {
+                                "凭据已保存"
+                            } else {
+                                "需要 " + auth.fields.joinToString("、") { it.label }
+                            }
+                            ready -> "登录态可用于 " + auth.cookieDomains.joinToString(", ").ifBlank { "未声明站点" }
+                            else -> "需要登录 " + auth.loginUrl
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

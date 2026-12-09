@@ -33,4 +33,22 @@ internal object PluginAuthStore {
     fun clear(context: Context, pluginId: String) {
         prefs(context).edit().remove(key(pluginId)).apply()
     }
+
+    // ── token 鉴权：按字段名存取值（例如 GitHub 的 token） ──────────────────
+
+    private fun fieldKey(pluginId: String, field: String) = "field:" + pluginId + ":" + field
+
+    fun saveField(context: Context, pluginId: String, field: String, value: String) {
+        prefs(context).edit().putString(fieldKey(pluginId, field), value).apply()
+    }
+
+    fun field(context: Context, pluginId: String, field: String): String? =
+        prefs(context).getString(fieldKey(pluginId, field), null)?.takeIf { it.isNotBlank() }
+
+    fun clearFields(context: Context, pluginId: String) {
+        val prefix = "field:" + pluginId + ":"
+        val editor = prefs(context).edit()
+        prefs(context).all.keys.filter { it.startsWith(prefix) }.forEach { editor.remove(it) }
+        editor.apply()
+    }
 }

@@ -136,6 +136,19 @@ internal enum class PluginAuthType(val key: String) {
     }
 }
 
+/**
+ * token 鉴权的输入项声明（例如 GitHub 的 Personal Access Token）。
+ *
+ * secret=true 时界面用密码框，且不回声到日志。
+ */
+internal data class PluginAuthField(
+    val key: String,
+    val label: String,
+    val placeholder: String = "",
+    val secret: Boolean = false,
+    val required: Boolean = false,
+)
+
 internal data class PluginAuthSpec(
     val type: String,
     val loginUrl: String,
@@ -149,6 +162,8 @@ internal data class PluginAuthSpec(
      * 语言、地区之类的 Cookie。声明了这个键就要求它出现在 Cookie 里。
      */
     val checkCookie: String? = null,
+    /** type=token 时的输入项；web_login 下为空。 */
+    val fields: List<PluginAuthField> = emptyList(),
 )
 
 internal data class PluginManifest(
