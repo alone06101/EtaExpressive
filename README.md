@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.258**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.259**。
 
+- 本版（etaexp.259）：连接器中心第一步——支持插件 manifest 的 auth 块解析与生效校验。只接受 type=web_login，要求 login_url 是完整网址、permissions 里同时申请 auth；不支持的类型在安装阶段就报错，不会装上一个跑不了的连接器。（登录 UI 与 Cookie 注入尚未实现）
 - 本版（etaexp.258）：空 SSE 连接自动重试——上游返回 200 但一个事件都没到时，不再当成「模型无话可说」静默结束，而是转成可重试失败交给既有的重连机制；此前只写一行 events=0 的警告就让这轮空着结束。
 - 本版（etaexp.257）：修崩溃浮窗的编译错误——上下文对象原本是局部变量，改为按参数传入。
 - 本版（etaexp.256）：新增崩溃浮窗服务（独立 :crash 进程）——冷启动秒退被系统后台启动限制挡掉时，自救页起不来，浮窗仍能露出异常摘要、日志路径与「复制日志路径／查看详情」；Activity 起不来才走浮窗，两条都失败才算无提示。

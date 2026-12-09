@@ -89,6 +89,8 @@ internal object PluginManifestParser {
         val contributesObj = root.optJSONObject("contributes")
         val contributes = parseContributes(contributesObj, root, errors, warnings)
 
+        val auth = parseAuth(root, permissions, errors, warnings)
+
         if (entry == null && contributes.panels.all { it.viewPath == null } &&
             contributes.composerActions.all { it.effect == null } &&
             contributes.messageActions.all { it.effect == null }
@@ -111,8 +113,61 @@ internal object PluginManifestParser {
                 entry = entry,
                 permissions = permissions,
                 contributes = contributes,
+                auth = auth,
             ),
             warnings = warnings,
+        )
+    }
+
+    /**
+     * 解析 auth 块。
+     *
+     * 校验三件事，任何一条不满足就报错而不是放行：
+     * 1. type 必须是 web_login——其它鉴权方式我们还没实现，装了也跑不了；
+     * 2. login_url 必须是 http(s) 绝对地址；
+     * 3. 声明 auth 就必须同时申请 auth 权限，否则等于绕过授权弹窗偷偷用登录态。
+     */
+    private fun parseAuth(
+        root: JSONObject,
+        permissions: Set<PluginPermission>,
+        errors: MutableList<String>,
+        warnings: MutableList<String>,
+    ): PluginAuthSpec? {
+        val obj = root.optJSONObject("auth") ?: return null
+        val type = obj.optString("type", "").trim().lowercase()
+        if (type.isEmpty()) {
+            errors += "auth.type 不能为空（当前仅支持 web_login）"
+            return null
+        }
+        if (type != "web_login") {
+            errors += "auth.type=" + type + " 暂不支持：Eta Flat 只实现了 web_login（内置浏览器登录后复用 Cookie）"
+            return null
+        }
+        val loginUrl = obj.optString("login_url", "").trim()
+        if (!loginUrl.startsWith("http://") && !loginUrl.startsWith("https://")) {
+            errors += "auth.login_url 必须是 http:// 或 https:// 开头的完整网址"
+            return null
+        }
+        if (PluginPermission.AUTH !in permissions) {
+            errors += "声明 auth 时必须在 permissions 里加入 auth（复用网页登录态是敏感能力）"
+            return null
+        }
+        val domains = mutableListOf<String>()
+        obj.optJSONArray("cookie_domains")?.let { array ->
+            for (index in 0 until array.length()) {
+                val domain = array.optString(index, "").trim().lowercase()
+                if (domain.isNotEmpty() && domain !in domains) domains += domain
+            }
+        }
+        if (domains.isEmpty()) {
+            warnings += "auth.cookie_domains 为空：插件将拿不到任何站点的登录态"
+        }
+        return PluginAuthSpec(
+            type = type,
+            loginUrl = loginUrl,
+            cookieDomains = domains,
+            desktopMode = obj.optBoolean("desktop_mode", false),
+            hint = obj.optString("hint", "").trim().take(200),
         )
     }
 

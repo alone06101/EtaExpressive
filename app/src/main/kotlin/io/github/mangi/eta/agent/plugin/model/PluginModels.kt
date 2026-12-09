@@ -56,6 +56,12 @@ internal enum class PluginPermission(
         label = "悬浮窗展示",
         description = "在其他应用上层显示桌宠或插件悬浮窗",
         isSensitive = true,
+    ),
+    AUTH(
+        key = "auth",
+        label = "复用网页登录态",
+        description = "在内置浏览器登录后，把该站点的 Cookie 交给插件复用",
+        isSensitive = true,
     );
 
     companion object {
@@ -113,6 +119,20 @@ internal data class PluginContributes(
 )
 
 @Immutable
+/**
+ * 插件声明的网页登录态需求。
+ *
+ * 当前只支持 type = "web_login"：用户在内置浏览器登录后，插件可用该站点的 Cookie
+ * 请求需要登录的接口。其它 type 一律在解析阶段拒绝，而不是装上去之后静默不生效。
+ */
+internal data class PluginAuthSpec(
+    val type: String,
+    val loginUrl: String,
+    val cookieDomains: List<String> = emptyList(),
+    val desktopMode: Boolean = false,
+    val hint: String = "",
+)
+
 internal data class PluginManifest(
     val schemaVersion: Int,
     val id: String,
@@ -123,6 +143,8 @@ internal data class PluginManifest(
     val entry: String? = null,
     val permissions: Set<PluginPermission> = emptySet(),
     val contributes: PluginContributes = PluginContributes(),
+    /** 声明了就要在 permissions 里带 auth；见 PluginManifestParser 的校验。 */
+    val auth: PluginAuthSpec? = null,
 )
 
 @Immutable
