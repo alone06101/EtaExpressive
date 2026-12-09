@@ -151,6 +151,7 @@ internal fun PluginCenterScreen(
                 busy = state.busyPluginId == record.manifest.id,
                 onToggle = { enabled -> store.togglePlugin(record.manifest.id, enabled) },
                 onDelete = { deleteTarget = record },
+                onLogin = { authTarget = record },
             )
         }
     }
@@ -234,8 +235,10 @@ private fun PluginRow(
     busy: Boolean,
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
+    onLogin: () -> Unit,
 ) {
     val manifest = record.manifest
+    val context = androidx.compose.ui.platform.LocalContext.current
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier
@@ -283,7 +286,7 @@ private fun PluginRow(
                 manifest.auth?.let { auth ->
                     val loggedIn = io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
                         .isLoggedIn(context, manifest.id)
-                    TextButton(onClick = { authTarget = record }) {
+                    TextButton(onClick = onLogin) {
                         Text(if (loggedIn) "已登录 · 重新登录" else "去登录")
                     }
                     Text(
