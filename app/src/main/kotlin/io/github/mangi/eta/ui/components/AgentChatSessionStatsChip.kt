@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -58,14 +59,16 @@ internal fun SessionStatsChip(modifier: Modifier = Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            text = snapshot.rounds.toString() + " 轮 · " + snapshot.toolCalls + " 次工具 · " +
+            // 紧凑写法：这一行和输入工具栏、翻页按钮共享横向空间，越短越不容易撞。
+            text = snapshot.rounds.toString() + "轮·" + snapshot.toolCalls + "工具·" +
                 formatSessionDuration(snapshot.modelMillis),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier
                 .clip(RoundedCornerShape(50))
+                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
                 .clickable { showDialog = true }
-                .padding(horizontal = 8.dp, vertical = 3.dp),
+                .padding(horizontal = 8.dp, vertical = 2.dp),
         )
     }
 
