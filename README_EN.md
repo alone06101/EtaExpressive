@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.275**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.276**.
 
+- etaexp.276: HTTP 400 is no longer resent or shown as "reconnecting"; the message now tells the user to start a new conversation or compact the context.
 - etaexp.275: refresh the plugin login state right after saving (it lives in SharedPreferences, not Compose state).
 - etaexp.274: persist the manifest auth block into the plugin registry (login entry was missing after install).
 - etaexp.273: token-based auth support (GitHub connector can be enabled now) - auth.fields parsing, credential dialog, per-field storage and Eta.auth.getField.\n- etaexp.272: built-in connectors (Pixiv/GitHub/Xiaohongshu/Bilibili) with one-tap enable, plus manifest check_cookie support.

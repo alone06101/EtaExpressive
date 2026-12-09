@@ -327,7 +327,15 @@ internal class AgentModelRetry(
                                 permanentReasonKey = reasonKey
                                 permanentResends = 0
                             }
-                            if (permanentResends >= permanentResendLimit(reconnectPolicy)) throw classified
+                            // 400 是「这个请求本身不合法」（多为上下文超长）：重发同一个请求
+                            // 永远不可能变好，给 0 次预算，直接把错误抛给用户看，
+                            // 而不是先装一次「正在重连」再失败。
+                            val resendLimit = if (classified.code == "HTTP_400") {
+                                0
+                            } else {
+                                permanentResendLimit(reconnectPolicy)
+                            }
+                            if (permanentResends >= resendLimit) throw classified
                             permanentResends++
                         }
                         if (!localOnlyRecovery) {

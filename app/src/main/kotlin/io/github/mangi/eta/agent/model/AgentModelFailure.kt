@@ -113,8 +113,11 @@ internal class AgentModelFailure(
                         val detail = safeProviderMessage.takeIf { it.isNotBlank() }
                             ?: body.replace('\n', ' ').replace('\r', ' ').trim().take(400)
                                 .takeIf { it.isNotBlank() }
-                        if (detail != null) "模型请求参数无效（HTTP 400）：$detail"
-                        else "模型请求参数无效（HTTP 400），请检查模型配置"
+                        // 400 在实践中几乎都是上下文过长或历史畸形：先让用户知道该做什么，
+                        // 再把服务端原话附上，避免只看到「参数无效」而不知道去开新会话。
+                        val advice = "请求被模型拒绝（HTTP 400）。本轮会话历史过长时最常触发，" +
+                            "可新开一个会话继续，或先用 /compact 压缩上下文。"
+                        if (detail != null) advice + " 服务端：$detail" else advice
                     }
                     401 -> {
                         val detail = safeProviderMessage.takeIf { it.isNotBlank() }
