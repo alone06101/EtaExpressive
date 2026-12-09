@@ -9,6 +9,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,13 +43,19 @@ internal fun CustomConnectorDialog(
     var error by remember { mutableStateOf<String?>(null) }
 
     Dialog(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(EtaDimens.SpaceLg),
-            verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
+        // 必须有 Surface：Dialog 默认透明，内容直接叠在插件页上会糊成一片。
+        Surface(
+            shape = MaterialTheme.shapes.large,
+            tonalElevation = 6.dp,
+            color = MaterialTheme.colorScheme.surface,
         ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(EtaDimens.SpaceLg),
+                verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
+            ) {
             Text("自定义网站连接器", style = MaterialTheme.typography.titleMedium)
             Text(
                 text = "填站点名与登录页地址，自动生成一个带登录态复用能力的插件。" +
@@ -110,7 +117,8 @@ internal fun CustomConnectorDialog(
                             onFailure = { error = it.message ?: "生成失败，请检查填写内容" },
                         )
                     },
-                ) { Text("创建") }
+                    ) { Text("创建") }
+                }
             }
         }
     }
