@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import androidx.compose.ui.window.Dialog
 import io.github.mangi.eta.agent.plugin.connector.CustomWebConnectorGenerator
 
@@ -45,8 +46,8 @@ internal fun CustomConnectorDialog(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(EtaDimens.SpaceLg),
+            verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
         ) {
             Text("自定义网站连接器", style = MaterialTheme.typography.titleMedium)
             Text(
@@ -82,7 +83,7 @@ internal fun CustomConnectorDialog(
                 Text(
                     text = "用桌面版页面登录",
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(start = 8.dp),
+                    modifier = Modifier.padding(start = EtaDimens.SpaceSm),
                 )
             }
             error?.let { message ->
@@ -92,7 +93,7 @@ internal fun CustomConnectorDialog(
                     color = MaterialTheme.colorScheme.error,
                 )
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 TextButton(onClick = onDismiss) { Text("取消") }
                 TextButton(
                     onClick = {
