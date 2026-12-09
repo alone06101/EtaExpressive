@@ -53,7 +53,8 @@ internal fun SessionStatsChip(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .padding(bottom = 4.dp),
-        horizontalArrangement = Arrangement.End,
+        // 左对齐：右下方是画廊/预览的翻页按钮，右边放东西会互相压字。
+        horizontalArrangement = Arrangement.Start,
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
