@@ -16,6 +16,16 @@ runs:
       with:
         cache-provider: basic
 
+    # Robolectric 的 android-all-instrumented jar 由单测进程在运行期自己下载，
+    # 不落在 Gradle 缓存里；缓存 Maven 本地仓库，重复构建就不必再撞 Maven Central 的限流。
+    - name: 缓存 Robolectric 运行时依赖
+      uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+      with:
+        path: ~/.m2/repository
+        key: robolectric-${{ runner.os }}-${{ hashFiles('gradle/libs.versions.toml', 'app/src/test/resources/robolectric.properties') }}
+        restore-keys: |
+          robolectric-${{ runner.os }}-
+
     - name: 配置 Android SDK 工具
       uses: android-actions/setup-android@40fd30fb8d7440372e1316f5d1809ec01dcd3699 # v4
       with:

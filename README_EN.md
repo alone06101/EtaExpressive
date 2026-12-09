@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.276**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.277**.
 
+- etaexp.277: fixes CI release runs reddened by an external rate limit. Robolectric downloads its android-all jars from Maven Central at test runtime; HTTP 429 made 221 tests fail in classMethod, which looked like broken code. Unit tests now use Google's Maven Central mirror and cache the local Maven repository; the failure diagnosis also classifies 429 as environmental.
 - etaexp.276: HTTP 400 is no longer resent or shown as "reconnecting"; the message now tells the user to start a new conversation or compact the context.
 - etaexp.275: refresh the plugin login state right after saving (it lives in SharedPreferences, not Compose state).
 - etaexp.274: persist the manifest auth block into the plugin registry (login entry was missing after install).

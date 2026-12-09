@@ -48,10 +48,10 @@ android {
         // 停在 36 的下场是系统照样按 app-op 静默丢包、却不给任何开关，用户无从自助。
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026120732
+        versionCode = 2026120733
         // fork 标识写进 versionName：发版工作流要求 tag 与 versionName 严格一致
         // （tag == "v" + versionName）。App 内版本比较只取首段数字，后缀不影响更新检查。
-        versionName = "5.7.6-etaexp.276"
+        versionName = "5.7.6-etaexp.277"
         val diagnosticSha = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[0-9a-fA-F]{40}")) } ?: "unknown"
         buildConfigField("String", "GIT_SHA", "\"$diagnosticSha\"")
 
@@ -175,8 +175,18 @@ ksp {
 // 单测 worker 的堆上限：Robolectric 用例在 SDK 36 下会加载完整 Android 框架，
 // 与真实进程类用例（PTY 终端）共用同一个 worker。Gradle 默认 512MB 在两类
 // 用例连续执行时不足，内存受限会让进程类用例无限期停滞，直到整个 job 超时。
+// Robolectric 的 android-all-instrumented jar 不走 Gradle 仓库：单测进程运行时用
+// HttpURLConnection 自己从 Maven Central 拉。repo1.maven.org 会对 CI 出口 IP 限流，
+// 返回 HTTP 429 后每个用例都在 classMethod 阶段失败——一次能带出两百多个假红，
+// 日志里只剩「classMethod FAILED」，完全看不出是下载被拒。4.16.1 没有内置镜像回退，
+// 这里显式换到 Google 托管的 Maven Central 镜像；换镜像时用 ROBOLECTRIC_REPO_URL 覆盖。
+val robolectricRepoUrl = providers.environmentVariable("ROBOLECTRIC_REPO_URL")
+    .orElse("https://maven-central.storage-download.googleapis.com/maven2")
+
 tasks.withType<org.gradle.api.tasks.testing.Test>().configureEach {
     maxHeapSize = "2g"
+    systemProperty("robolectric.dependency.repo.id", "google-maven-central-mirror")
+    systemProperty("robolectric.dependency.repo.url", robolectricRepoUrl.get())
 }
 
 // CI must identify the last started test even if the worker never finishes a report.
