@@ -20,7 +20,10 @@ internal object AgentImageSearchToolCatalog {
                 name = IMAGE_SEARCH,
                 // 描述刻意压到一句：全工具 schema 共享 6150 token 的常驻前缀预算。
                 // 预算敏感：这句要同时做到「找图不是生图」和「只回地址」，所以不能再短。
-                description = "Find EXISTING web images (not image generation); returns URLs.",
+                // 预算上这条工具跟浏览器组走，不常驻，可以多写两句把展示方式钉死。
+                description = "Find EXISTING web images (not image generation). Returns image URLs and a " +
+                    "ready-made display_block: paste that block into your reply as-is so the images render " +
+                    "as a gallery. Do not download or re-encode them.",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put(

@@ -62,7 +62,39 @@ internal class AgentImageSearchTools(
             .put("items", items)
             .put("count", page.results.size)
             .put("limited", page.limited)
+            // 直接把可渲染的画廊块拼好：模型照抄就能出图，不必自己拼 JSON。
+            // 只列 URL 对用户没用——聊天里能直接看图的形态是 imagegrid 块。
+            .put("display_block", buildDisplayBlock(query, page.results))
             .toString()
+    }
+
+    /**
+     * 生成可直接贴进回复的 imagegrid 块。
+     *
+     * 内容按 ImageGridSpec 的字段走（title / items[url, caption, aspectRatio]），
+     * 模型把这段原样放进回复，渲染层就会出可滑动的画廊。
+     */
+    private fun buildDisplayBlock(query: String, results: List<ImageSearchItem>): String {
+        val items = JSONArray()
+        results.forEach { item ->
+            val ratio: Any = item.aspectRatio?.takeIf { it > 0f }
+                ?: if (item.width != null && item.height != null && item.height > 0) {
+                    item.width.toFloat() / item.height.toFloat()
+                } else {
+                    JSONObject.NULL
+                }
+            items.put(
+                JSONObject()
+                    .put("url", item.url)
+                    .put("caption", item.title.take(60))
+                    .put("aspectRatio", ratio),
+            )
+        }
+        val payload = JSONObject()
+            .put("title", query + " · " + results.size + " 张")
+            .put("items", items)
+            .toString()
+        return FENCE + "imagegrid" + NEWLINE + payload + NEWLINE + FENCE
     }
 
     /**
@@ -89,5 +121,9 @@ internal class AgentImageSearchTools(
     private companion object {
         const val DEFAULT_COUNT = 6
         const val MAX_COUNT = 12
+
+        /** 三反引号围栏：分开写，避免与源文件里的 Kotlin 字符串转义打架。 */
+        const val FENCE = "\u0060\u0060\u0060"
+        const val NEWLINE = "\n"
     }
 }
