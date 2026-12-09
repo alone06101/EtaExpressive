@@ -29,6 +29,13 @@ internal class PluginHostBridge(
     private val httpClient: OkHttpClient = AgentHttpClient.client,
     private val onUiRender: (JSONObject) -> Unit = {},
     private val onIncludeEval: ((code: String, filename: String) -> Unit)? = null,
+    /**
+     * 该插件的网页登录态（Cookie 请求头）。
+     *
+     * 由上层注入而不是在这里读 context：宿主桥不持有 Context 更安全，
+     * 也让「插件登录态从哪来」这件事只在一个地方决定。
+     */
+    private val authCookieProvider: (() -> String?)? = null,
 ) : QuickJsNativeBridge.HostBridge {
 
     companion object {
@@ -142,6 +149,23 @@ internal class PluginHostBridge(
                 "fs.mkdir" -> {
                     requirePermission(PluginPermission.FS)
                     handleFsMkdir(args.optString(0, ""))
+                }
+                "auth.cookie" -> {
+                    // 复用网页登录态：只在插件声明了 auth 权限时才给。
+                    requirePermission(PluginPermission.AUTH)
+                    val declared = manifest.auth?.cookieDomains.orEmpty()
+                    val requested = args.optString(0, "").trim().lowercase()
+                    if (requested.isNotEmpty() && declared.isNotEmpty() && requested !in declared) {
+                        throw IllegalArgumentException("该插件未声明站点 " + requested + " 的登录态")
+                    }
+                    authCookieProvider?.invoke().orEmpty()
+                }
+                "auth.status" -> {
+                    requirePermission(PluginPermission.AUTH)
+                    JSONObject()
+                        .put("logged_in", !authCookieProvider?.invoke().isNullOrBlank())
+                        .put("login_url", manifest.auth?.loginUrl.orEmpty())
+                        .put("cookie_domains", org.json.JSONArray(manifest.auth?.cookieDomains.orEmpty()))
                 }
                 "http.request" -> handleHttpRequest(args.optJSONObject(0) ?: JSONObject())
                 "tools.register" -> {

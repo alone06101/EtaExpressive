@@ -99,6 +99,17 @@ internal object EtaJsPrelude {
                 return true;
               }
             },
+            auth: {
+              // 复用网页登录态：返回可直接放进请求头的 Cookie 串。
+              // 没登录过返回空串；插件未声明 auth 权限时宿主会直接拒绝。
+              cookie: function (domain) {
+                return String(invoke("auth.cookie", [domain ? String(domain) : ""]) || "");
+              },
+              status: function () {
+                var raw = invoke("auth.status", []);
+                return raw === null || raw === undefined ? null : raw;
+              }
+            },
             fs: {
               read: function (path) { return invoke("fs.read", [String(path)]); },
               write: function (path, text) {
