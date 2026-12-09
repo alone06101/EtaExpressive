@@ -20,8 +20,7 @@ internal object AgentImageSearchToolCatalog {
                 name = IMAGE_SEARCH,
                 // 描述刻意压到一句：全工具 schema 共享 6150 token 的常驻前缀预算。
                 // 预算敏感：这句要同时做到「找图不是生图」和「只回地址」，所以不能再短。
-                description = "Find EXISTING web images; returns URLs with title and source. " +
-                    "Not image generation: use this when the user wants to find pictures.",
+                description = "Find EXISTING web images (not image generation); returns URLs.",
                 parameters = JSONObject()
                     .put("type", "object")
                     .put(
@@ -32,7 +31,7 @@ internal object AgentImageSearchToolCatalog {
                                 .put("description", "Search text."))
                             .put("count", JSONObject()
                                 .put("type", "integer")
-                                .put("description", "Max results, 1-12, default 6.")
+                                .put("description", "1-12, default 6.")
                                 .put("minimum", 1)
                                 .put("maximum", 12))
                             .put("provider", JSONObject()
@@ -41,7 +40,7 @@ internal object AgentImageSearchToolCatalog {
                                 .put("enum", JSONArray().put("auto").put("bing").put("pixiv")))
                             .put("safe", JSONObject()
                                 .put("type", "boolean")
-                                .put("description", "Enable safe search.")),
+                                .put("description", "Safe search.")),
                     )
                     .put("required", JSONArray().put("query")),
             ),
