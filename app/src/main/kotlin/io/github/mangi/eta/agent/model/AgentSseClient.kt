@@ -283,6 +283,17 @@ internal object AgentSseClient {
                 (!runController.hasPendingImmediateSteering && !runController.hasPausedInterrupt)) {
                 recordedFailure?.let { throw it }
             }
+            // 200 了但一个事件都没到：当成可重试失败，交给上层重连。
+            // 不这么做的话这一轮会被当成「模型什么都没说」而静默结束，
+            // 用户只看到空白回复，日志里只有一行 events=0 的警告。
+            if (recordedFailure == null &&
+                timings.receivedNothing() &&
+                !runController.hasPendingImmediateSteering &&
+                !runController.hasPausedInterrupt &&
+                !shouldIgnoreFailure()
+            ) {
+                throw AgentModelFailure.emptyStream()
+            }
         } finally {
             completed.set(true)
             binding.close()

@@ -22,6 +22,9 @@ internal class StreamArrivalStats(private val startedNs: Long) {
         maxCallbackNs = maxOf(maxCallbackNs, durationNs.coerceAtLeast(0))
     }
 
+    /** 连接建立后一个事件都没到：上游 200 了但流是空的。 */
+    @Synchronized fun receivedNothing(): Boolean = count == 0L
+
     @Synchronized fun report(nowNs: Long, final: Boolean = false): String? {
         if (!final && nowNs - reportedNs < 5_000_000_000L) return null
         reportedNs = nowNs

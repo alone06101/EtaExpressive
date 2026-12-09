@@ -199,6 +199,19 @@ internal class AgentModelFailure(
             else -> unexpectedMediaType(failure)
         }
 
+        /**
+         * 上游返回 200 但一个事件都没到。
+         *
+         * 这类空连接是可重试的：换一条连接通常就好了（实测 deepseek-flash 偶发）。
+         * 它必须变成失败而不是「成功的空回复」，否则调用方会把它当成本轮结束。
+         */
+        fun emptyStream(cause: Throwable? = null): AgentModelFailure = AgentModelFailure(
+            code = "MODEL_EMPTY_STREAM",
+            retryable = true,
+            message = "模型接口接受了请求但没有任何返回内容，正在重试",
+            cause = cause,
+        )
+
         fun unexpectedResponse(
             status: Int?,
             contentType: String?,
