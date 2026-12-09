@@ -142,7 +142,7 @@ class AgentErrorReconnectTest {
         val events = mutableListOf<AgentEvent>()
         var calls = 0
         val response = run(clock, ErrorReconnectPolicy.CONTINUOUS, provider { _, _, emit ->
-            if (calls++ == 0) throw AgentModelFailure.http(400, "")
+            if (calls++ == 0) throw IOException("transport dropped before any event")
             clock.advance(305_000)
             emit(ProviderEvent.Completed("stop"))
             assertTrue(events.filterIsInstance<AgentEvent.ErrorReconnectChanged>().none { it.status == "succeeded" })

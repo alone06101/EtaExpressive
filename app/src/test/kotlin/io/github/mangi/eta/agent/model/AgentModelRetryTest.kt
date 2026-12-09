@@ -169,7 +169,7 @@ class AgentModelRetryTest {
             ).message.orEmpty().contains("reasoning_content"),
         )
         assertEquals(
-            "模型请求参数无效（HTTP 400），请检查模型配置",
+            "请求被模型拒绝（HTTP 400）。本轮会话历史过长时最常触发，可新开一个会话继续，或先用 /compact 压缩上下文。",
             AgentModelFailure.http(400, "").message,
         )
     }
