@@ -300,7 +300,7 @@ internal object CrashReportStore {
             }
             appContext.startActivity(intent)
             true
-        }.getOrDefault(false) || showOverlayOrFalse(reportFile, throwable)
+        }.getOrDefault(false) || showOverlayOrFalse(appContext, reportFile, throwable)
     }
 
     /**
@@ -309,18 +309,22 @@ internal object CrashReportStore {
      * 冷启动秒退的场景下系统常以「后台启动限制」挡掉 Activity，浮窗走 WindowManager，
      * 只要用户给过悬浮窗权限就能露面。两条都失败才算没提示。
      */
-    private fun showOverlayOrFalse(reportFile: File, throwable: Throwable): Boolean = runCatching {
+    private fun showOverlayOrFalse(
+        context: Context,
+        reportFile: File,
+        throwable: Throwable,
+    ): Boolean = runCatching {
         val headline = throwable.javaClass.simpleName + ": " + throwable.message.orEmpty().take(160)
         val intent = Intent().apply {
             setClassName(
-                appContext.packageName,
+                context.packageName,
                 "io.github.mangi.eta.ui.screens.crash.CrashOverlayService",
             )
             putExtra(EXTRA_REPORT_FILE_NAME, reportFile.name)
             putExtra(EXTRA_ERROR_HEADLINE, headline)
-            putExtra(EXTRA_LOG_PATH, resolveDisplayLogPath(appContext, reportFile.name))
+            putExtra(EXTRA_LOG_PATH, resolveDisplayLogPath(context, reportFile.name))
         }
-        appContext.startService(intent)
+        context.startService(intent)
         true
     }.getOrDefault(false)
 
