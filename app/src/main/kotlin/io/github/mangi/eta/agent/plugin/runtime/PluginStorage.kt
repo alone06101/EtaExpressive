@@ -84,6 +84,45 @@ internal class PluginRegistryStore(
                 .apply {
                     rec.manifest.entry?.let { put("entry", it) }
                     put("permissions", JSONArray(rec.manifest.permissions.map { it.key }))
+                    // auth 必须一起落盘：漏掉它，读回来 manifest.auth 就是 null，
+                    // 插件列表不会显示登录入口，等于连接器永远没法登录。
+                    rec.manifest.auth?.let { auth ->
+                        put(
+                            "auth",
+                            JSONObject()
+                                .put("type", auth.type)
+                                .apply {
+                                    if (auth.loginUrl.isNotBlank()) put("login_url", auth.loginUrl)
+                                    if (auth.cookieDomains.isNotEmpty()) {
+                                        put("cookie_domains", JSONArray(auth.cookieDomains))
+                                    }
+                                    auth.checkCookie?.let { put("check_cookie", it) }
+                                    if (auth.desktopMode) put("desktop_mode", true)
+                                    if (auth.hint.isNotBlank()) put("hint", auth.hint)
+                                    if (auth.fields.isNotEmpty()) {
+                                        put(
+                                            "fields",
+                                            JSONArray().apply {
+                                                auth.fields.forEach { field ->
+                                                    put(
+                                                        JSONObject()
+                                                            .put("key", field.key)
+                                                            .put("label", field.label)
+                                                            .apply {
+                                                                if (field.placeholder.isNotBlank()) {
+                                                                    put("placeholder", field.placeholder)
+                                                                }
+                                                                if (field.secret) put("secret", true)
+                                                                if (field.required) put("required", true)
+                                                            },
+                                                    )
+                                                }
+                                            },
+                                        )
+                                    }
+                                },
+                        )
+                    }
                     val contributes = JSONObject()
                     if (rec.manifest.contributes.composerActions.isNotEmpty()) {
                         contributes.put(
