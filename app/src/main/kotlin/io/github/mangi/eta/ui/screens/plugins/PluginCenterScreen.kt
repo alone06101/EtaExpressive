@@ -3,6 +3,7 @@ package io.github.mangi.eta.ui.screens.plugins
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Icon
@@ -52,6 +54,7 @@ internal fun PluginCenterScreen(
 ) {
     val listState = rememberLazyListState()
     var deleteTarget by remember { mutableStateOf<InstalledPluginRecord?>(null) }
+    var showConnectorDialog by remember { mutableStateOf(false) }
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -83,6 +86,28 @@ internal fun PluginCenterScreen(
             )
         },
     ) {
+        item(key = "custom-connector") {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                    .clickable { showConnectorDialog = true },
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    imageVector = Icons.Rounded.Language,
+                    contentDescription = null,
+                )
+                Column(modifier = Modifier.padding(start = 12.dp)) {
+                    Text("自定义网站连接器", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        text = "填站点名和登录页，自动生成带登录态复用能力的插件",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        }
         if (state.isImporting) {
             item(key = "importing") {
                 Text(
@@ -126,6 +151,16 @@ internal fun PluginCenterScreen(
                 onDelete = { deleteTarget = record },
             )
         }
+    }
+
+    if (showConnectorDialog) {
+        CustomConnectorDialog(
+            onDismiss = { showConnectorDialog = false },
+            onCreate = { spec ->
+                showConnectorDialog = false
+                store.installGeneratedConnector(spec)
+            },
+        )
     }
 
     deleteTarget?.let { target ->

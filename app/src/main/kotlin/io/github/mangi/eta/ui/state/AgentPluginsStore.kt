@@ -179,6 +179,55 @@ internal class AgentPluginsStore(
         }
     }
 
+    /**
+     * 安装「零代码自定义网站连接器」生成的插件。
+     *
+     * 生成器给的是文件名 → 文本内容的映射，这里打成内存 zip 再走与本地导入完全相同的
+     * installFromZip 通道：校验、授权提示、落盘都复用，不另开一条旁路。
+     */
+    fun installGeneratedConnector(
+        spec: io.github.mangi.eta.agent.plugin.connector.GeneratedConnectorSpec,
+    ) {
+        if (uiState.isImporting) return
+        uiState = uiState.copy(isImporting = true)
+        scope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    val buffer = java.io.ByteArrayOutputStream()
+                    java.util.zip.ZipOutputStream(buffer).use { zip ->
+                        spec.files.forEach { (name, content) ->
+                            zip.putNextEntry(java.util.zip.ZipEntry(name))
+                            zip.write(content.toByteArray(Charsets.UTF_8))
+                            zip.closeEntry()
+                        }
+                    }
+                    manager.installFromZip(buffer.toByteArray().inputStream(), "自定义站点")
+                }
+            }
+            uiState = result.fold(
+                onSuccess = { rec ->
+                    uiState.copy(
+                        isImporting = false,
+                        notice = PluginNoticeUi(
+                            title = "已创建连接器",
+                            message = rec.manifest.name + " 已安装。到插件详情里点「去登录」完成一次登录即可使用。",
+                        ),
+                    )
+                },
+                onFailure = { err ->
+                    uiState.copy(
+                        isImporting = false,
+                        notice = PluginNoticeUi(
+                            title = "创建失败",
+                            message = err.message ?: "连接器生成或校验未通过",
+                            isError = true,
+                        ),
+                    )
+                },
+            )
+        }
+    }
+
     fun confirmPendingInstall(stagingId: String) {
         if (uiState.isImporting) return
         uiState = uiState.copy(isImporting = true)
