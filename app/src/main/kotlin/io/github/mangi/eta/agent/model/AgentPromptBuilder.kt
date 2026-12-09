@@ -728,10 +728,7 @@ internal object AgentPromptBuilder {
                     "搜索遇到验证码或限流时明确报告，不能把失败说成没有结果；truncated/source_truncated/has_more 只描述已取得的范围，不代表完整网页或全部搜索结果。" +
                     (if (browserTool) "需要 JavaScript、登录、网页交互或截图时使用 browser_use。" else "") +
                     // 只用 named() 动态判断：这里提到 image_search 就必须同一请求里声明它。
-                    (if (named("image_search")) {
-                        "用户要找现成的图片（找图、搜图、来几张照片）用 image_search，它只返回网页图片地址；" +
-                            "generate_image 是凭空生成新图，用户说“找/搜/看看”时不要用它。"
-                    } else "")
+                    (if (named("image_search")) "找现成图片用 image_search，不要用 generate_image（那是生成新图）。" else "")
             ))
             if (browserTool) {
                 messages.put(

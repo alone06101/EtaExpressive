@@ -66,8 +66,8 @@ internal object AgentToolGroups {
         id = "web",
         // 这里的措辞是延迟组清单里唯一的「搜图」入口：不提工具名（parity 测试要求提示里
         // 提到的工具必须同一请求内声明），只用一句能力描述，让模型知道找现成图片该开这个组。
-        summary = "Offscreen multi-tab browser (JS, login, screenshots), static fetch_url, " +
-            "local web_search, and lookup of existing web images.",
+        summary = "Offscreen browser (JS, login, screenshots), fetch_url, web_search, " +
+            "and finding existing web images.",
         toolNames = setOf("browser_use", "fetch_url", "web_search", "image_search"),
     )
 
