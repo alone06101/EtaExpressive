@@ -113,3 +113,16 @@
 # 混淆改名或裁剪注解会让模型调用不到工具。
 -keep class io.github.mangi.eta.agent.mobileactions.MobileActionsToolSet { *; }
 -keepattributes RuntimeVisibleAnnotations,RuntimeVisibleParameterAnnotations,AnnotationDefault
+
+# ── QuickJS 插件的 JNI 宿主桥 ────────────────────────────────────────────────
+# C 层（eta_quickjs）按方法名反射调用 HostBridge.call(String, String)，
+# 名字被 R8 改写后会在运行时报：
+#   NoSuchMethodError: no non-static method "...;.call(Ljava/lang/String;Ljava/lang/String;)...String;"
+# 接口本身与所有实现都要保留方法名；这是 JNI 契约，不是可选优化。
+-keep interface io.github.mangi.eta.agent.plugin.js.QuickJsNativeBridge$HostBridge {
+    *;
+}
+-keep class * implements io.github.mangi.eta.agent.plugin.js.QuickJsNativeBridge$HostBridge {
+    public java.lang.String call(java.lang.String, java.lang.String);
+}
+-keepattributes *Annotation*
