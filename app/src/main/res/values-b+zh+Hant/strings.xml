@@ -3714,6 +3714,12 @@
     <string name="crash_action_share">分享診斷包</string>
     <string name="crash_action_restart">重新開啟</string>
     <string name="crash_copied_toast">已複製到剪貼簿</string>
+    <string name="crash_overlay_title">Eta 剛剛異常結束</string>
+    <string name="crash_overlay_close">關閉</string>
+    <string name="crash_overlay_copy_log">複製日誌路徑</string>
+    <string name="crash_overlay_open_detail">查看詳情</string>
+    <string name="crash_log_path_label">日誌位置</string>
+    <string name="crash_path_copied_toast">日誌路徑已複製</string>
     <string name="crash_share_failed">分享失敗</string>
     <string name="photo_picker_fallback_toast">系統相簿無法使用，已改用檔案選擇器重新挑選</string>
 </resources>

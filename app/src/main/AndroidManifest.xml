@@ -197,6 +197,12 @@
             android:exported="false"
             android:process=":crash" />
 
+        <!-- 崩溃浮窗：与自救页同进程。冷启动被后台启动限制挡住时，浮窗是唯一还能露面的入口。 -->
+        <service
+            android:name=".ui.screens.crash.CrashOverlayService"
+            android:exported="false"
+            android:process=":crash" />
+
         <activity
             android:name=".agent.voice.EtaVoiceAssistActivity"
             android:excludeFromRecents="true"

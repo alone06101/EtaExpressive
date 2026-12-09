@@ -300,8 +300,29 @@ internal object CrashReportStore {
             }
             appContext.startActivity(intent)
             true
-        }.getOrDefault(false)
+        }.getOrDefault(false) || showOverlayOrFalse(reportFile, throwable)
     }
+
+    /**
+     * Activity 起不来时的兜底：拉浮窗服务。
+     *
+     * 冷启动秒退的场景下系统常以「后台启动限制」挡掉 Activity，浮窗走 WindowManager，
+     * 只要用户给过悬浮窗权限就能露面。两条都失败才算没提示。
+     */
+    private fun showOverlayOrFalse(reportFile: File, throwable: Throwable): Boolean = runCatching {
+        val headline = throwable.javaClass.simpleName + ": " + throwable.message.orEmpty().take(160)
+        val intent = Intent().apply {
+            setClassName(
+                appContext.packageName,
+                "io.github.mangi.eta.ui.screens.crash.CrashOverlayService",
+            )
+            putExtra(EXTRA_REPORT_FILE_NAME, reportFile.name)
+            putExtra(EXTRA_ERROR_HEADLINE, headline)
+            putExtra(EXTRA_LOG_PATH, resolveDisplayLogPath(appContext, reportFile.name))
+        }
+        appContext.startService(intent)
+        true
+    }.getOrDefault(false)
 
     private fun buildEnvironmentHeader(context: Context, processName: String): String = buildString {
         append("App: Eta Flat ").append(BuildConfig.VERSION_NAME)
@@ -365,6 +386,25 @@ internal object CrashReportStore {
 
     internal const val EXTRA_REPORT_FILE_NAME = "extra_report_file_name"
     internal const val EXTRA_ERROR_HEADLINE = "extra_error_headline"
+    internal const val EXTRA_LOG_PATH = "extra_log_path"
+
+    /**
+     * 给用户看的日志路径。
+     *
+     * 崩溃浮窗运行在独立进程里，拿不到 AppContainer：这里只用 Context 拼路径，
+     * 不依赖任何单例，路径不存在时照样返回（用户可以看到该去哪儿找日志）。
+     */
+    fun resolveDisplayLogPath(context: Context, reportFileName: String): String {
+        val logsDir = File(context.filesDir, "logs")
+        val appLog = File(logsDir, "eta-app.log")
+        if (appLog.isFile) return appLog.absolutePath
+        val report = reportFileName.takeIf { it.isNotBlank() }
+        if (report != null) {
+            val candidate = File(logsDir, report)
+            if (candidate.isFile) return candidate.absolutePath
+        }
+        return logsDir.absolutePath
+    }
 
     private val BEARER_REGEX = Regex("""Bearer\s+[A-Za-z0-9._\-+/=]+""", RegexOption.IGNORE_CASE)
     private val KEY_PREFIX_REGEX = Regex("""\b(?:sk-[A-Za-z0-9_-]{8,}|AIza[A-Za-z0-9_-]{12,}|gh[po]_[A-Za-z0-9]{12,})""")

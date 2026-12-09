@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.255**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.256**。
 
+- 本版（etaexp.256）：新增崩溃浮窗服务（独立 :crash 进程）——冷启动秒退被系统后台启动限制挡掉时，自救页起不来，浮窗仍能露出异常摘要、日志路径与「复制日志路径／查看详情」；Activity 起不来才走浮窗，两条都失败才算无提示。
 - 本版（etaexp.255）：会话统计小条改为左对齐，不再和画廊/预览的翻页按钮叠字。
 - 本版（etaexp.254）：image_search 的返回里多一个 display_block 字段（拼好的 imagegrid 块），工具描述要求模型原样贴出——搜图结果直接变成可滑动的画廊，而不是一串链接。
 - 本版（etaexp.253）：回退 generate_image 描述里新增的那句——它是常驻基础工具，加一句就让 screen-off 前缀顶穿预算；「找图不是生图」的区分改由 image_search 自身的描述与系统提示承担。
