@@ -57,6 +57,9 @@ internal fun PluginCenterScreen(
     var deleteTarget by remember { mutableStateOf<InstalledPluginRecord?>(null) }
     var showConnectorDialog by remember { mutableStateOf(false) }
     var authTarget by remember { mutableStateOf<InstalledPluginRecord?>(null) }
+    // 登录态存在 SharedPreferences 里，不是 Compose state；
+    // 保存后自增这个令牌，让下面读登录状态的 remember 重新求值。
+    var authTick by remember { androidx.compose.runtime.mutableIntStateOf(0) }
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -185,6 +188,7 @@ internal fun PluginCenterScreen(
                 onToggle = { enabled -> store.togglePlugin(record.manifest.id, enabled) },
                 onDelete = { deleteTarget = record },
                 onLogin = { authTarget = record },
+                authTick = authTick,
             )
         }
     }
@@ -205,6 +209,7 @@ internal fun PluginCenterScreen(
                             io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
                                 .saveField(context, record.manifest.id, key, value)
                         }
+                        authTick++
                         authTarget = null
                     },
                 )
@@ -216,6 +221,7 @@ internal fun PluginCenterScreen(
                 onLoggedIn = { cookie ->
                     io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
                         .save(context, record.manifest.id, cookie)
+                    authTick++
                     authTarget = null
                 },
             )
@@ -288,6 +294,7 @@ private fun PluginRow(
     onToggle: (Boolean) -> Unit,
     onDelete: () -> Unit,
     onLogin: () -> Unit,
+    authTick: Int = 0,
 ) {
     val manifest = record.manifest
     val context = androidx.compose.ui.platform.LocalContext.current
@@ -337,15 +344,19 @@ private fun PluginRow(
                 // 需要网页登录态的插件：给出登录入口与当前状态。
                 manifest.auth?.let { auth ->
                     val isToken = auth.type == "token"
-                    val ready = if (isToken) {
-                        // token：必填字段都填了才算就绪。
-                        auth.fields.filter { it.required }.all { field ->
+                    // remember(authTick)：登录态不在 Compose 的 state 里，
+                    // 靠这个令牌在保存后重新读一次，否则按钮文案会一直停在旧值。
+                    val ready = androidx.compose.runtime.remember(authTick, manifest.id, isToken) {
+                        if (isToken) {
+                            // token：必填字段都填了才算就绪。
+                            auth.fields.filter { it.required }.all { field ->
+                                io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                                    .field(context, manifest.id, field.key) != null
+                            }
+                        } else {
                             io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
-                                .field(context, manifest.id, field.key) != null
+                                .isLoggedIn(context, manifest.id)
                         }
-                    } else {
-                        io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
-                            .isLoggedIn(context, manifest.id)
                     }
                     TextButton(onClick = onLogin) {
                         Text(
