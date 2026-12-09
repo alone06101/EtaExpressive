@@ -72,7 +72,12 @@
 
 **根因**：Gradle Plugin Portal 瞬时不可用，`settings.gradle.kts` 本身没有变化。
 
-**处理步骤**：确认该文件近期无改动后直接重跑；不要为此改构建脚本。
+**处理步骤**：确认该文件近期无改动后先重跑一次。
+
+**已采取的根本修法**：该插件已从 settings.gradle.kts 移除。它只用于「缺 JDK 时自动下载工具链」，
+而 CI 由 actions/setup-java 预装 JDK 25、本地开发也自带 JDK，属于纯冗余依赖；
+每多一个 Plugin Portal 依赖就多一次配置阶段失败的机会（曾连续两次 24 秒 BUILD FAILED）。
+将来确实需要工具链自动下载时再启用。
 
 ## 7. 发布链路
 
