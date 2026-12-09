@@ -52,9 +52,11 @@ internal fun PluginCenterScreen(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val context = androidx.compose.ui.platform.LocalContext.current
     val listState = rememberLazyListState()
     var deleteTarget by remember { mutableStateOf<InstalledPluginRecord?>(null) }
     var showConnectorDialog by remember { mutableStateOf(false) }
+    var authTarget by remember { mutableStateOf<InstalledPluginRecord?>(null) }
     val picker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument(),
     ) { uri ->
@@ -149,6 +151,21 @@ internal fun PluginCenterScreen(
                 busy = state.busyPluginId == record.manifest.id,
                 onToggle = { enabled -> store.togglePlugin(record.manifest.id, enabled) },
                 onDelete = { deleteTarget = record },
+            )
+        }
+    }
+
+    authTarget?.let { record ->
+        record.manifest.auth?.let { auth ->
+            PluginAuthLoginDialog(
+                pluginName = record.manifest.name,
+                spec = auth,
+                onDismiss = { authTarget = null },
+                onLoggedIn = { cookie ->
+                    io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                        .save(context, record.manifest.id, cookie)
+                    authTarget = null
+                },
             )
         }
     }
@@ -260,6 +277,23 @@ private fun PluginRow(
                         text = "已熔断：" + (record.lastError ?: "连续失败"),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.error,
+                    )
+                }
+                // 需要网页登录态的插件：给出登录入口与当前状态。
+                manifest.auth?.let { auth ->
+                    val loggedIn = io.github.mangi.eta.agent.plugin.runtime.PluginAuthStore
+                        .isLoggedIn(context, manifest.id)
+                    TextButton(onClick = { authTarget = record }) {
+                        Text(if (loggedIn) "已登录 · 重新登录" else "去登录")
+                    }
+                    Text(
+                        text = if (loggedIn) {
+                            "登录态可用于 " + auth.cookieDomains.joinToString(", ").ifBlank { "未声明站点" }
+                        } else {
+                            "需要登录 " + auth.loginUrl
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

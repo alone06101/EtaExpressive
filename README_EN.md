@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.266**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.267**.
 
+- etaexp.267: plugins that need web login now show a login/re-login entry in the plugin list.
 - etaexp.266: give the custom connector dialog a proper Surface background (it was transparent and text overlapped).
 - etaexp.265: use EtaDimens spacing tokens in the new connector screens.
 - etaexp.264: drop the redundant foojay-resolver-convention plugin (CI preinstalls the JDK), removing a fragile Plugin Portal dependency from every build.\n- etaexp.263: plugin center gains a "custom web connector" entry - name a site and its login page to generate and install a connector through the same validation path as local import.\n- etaexp.262: port the zero-code web connector generator and add the host capabilities it relies on (useAuth on http.request, http.download, auth.isConnected).\n- etaexp.261: connector center step 3 - plugins can read their web login cookies via Eta.auth.cookie()/status(), gated by the auth permission and declared domains.\n- etaexp.260: connector center step 2 - in-app web login dialog for plugins, cookie capture by declared domain, auth store, and an install-time notice.\n- etaexp.259: connector center step 1 - parse and validate the manifest auth block (web_login only); unsupported types are rejected at install time.
