@@ -41,7 +41,7 @@
 
 ## 待办
 1. ✅ 276 的 CI 结果已复核：run 48306528966 红，根因是 Robolectric 运行期下载 android-all jar 被 Maven Central HTTP 429 限流（438 处），221 个用例在 classMethod 阶段假红；277 已改走 Google 镜像 + 缓存 ~/.m2 + 429 诊断，发布成功
-2. ✅ SubAgentReplacementTest 的偶发失败判定为时间竞态 flake：get_task_result 的 wait_ms 是硬超时，1s 到点直接返回当前快照，runner 负载高时任务线程还没进终态，断言就见到 running。已改成 10s 有界轮询（terminal() helper），判据仍是任务自己写的 state
+2. ✅ SubAgentReplacementTest 的偶发失败判定为时间竞态 flake：get_task_result 的 wait_ms 是硬超时，1s 到点直接返回当前快照，runner 负载高时任务线程还没进终态，断言就见到 running。已改成 10s 有界轮询（terminal() helper），判据仍是任务自己写的 state；build-debug run 48461990856 全量单测 + Release 构建 + 原签名校验全绿
 3. 大项未启动：五层记忆 / 多智能体会议 / roleplay（都需先定数据模型）
 4. 崩溃覆盖层 Activity 兜底路径未用真实崩溃验证
 5. MijiaOAuthScreen 与新版登录对话框可考虑合并（都基于 createOAuthWebView）
@@ -61,5 +61,5 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - PluginAuthStore 读的是 SharedPreferences，非 Compose state，写完必须用令牌触发重组
 - QuickJS 的 JNI 方法名绝不能进 R8（-keep ... HostBridge）
 - 长会话上下文极易触顶（实测 451 条消息 / 20 万 token 触发 HTTP 400），大改动前先开新会话
-- Robolectric 的 android-all jar 是单测进程运行期自己下载，不进 Gradle 缓存；Maven Central 429 会让几百个用例在 classMethod 阶段假红，日志里只有 classMethod FAILED，得 grep "HTTP response code: 429" 才看得见
+- Robolectric 的 android-all jar 是单测进程运行期自己下载，不进 Gradle 缓存；Maven Central 429 会让几百个用例在 classMethod 阶段假红，日志里只有 classMethod FAILED，得 grep "HTTP response code: 429" 才看得见。Gradle 依赖解析同样会被 429（实测 compose-group-mapping:2.4.20 的 pom 被 repo.maven.apache.org 拒），settings.gradle.kts 已在 mavenCentral() 前插入 Google 镜像
 - 改了失败语义（如 400 不再重发）必须同步测试断言，否则真红会被同类批量假红一起盖住
