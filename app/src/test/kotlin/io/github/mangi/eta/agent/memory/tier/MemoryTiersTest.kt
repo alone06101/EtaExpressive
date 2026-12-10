@@ -34,7 +34,8 @@ class MemoryTiersTest {
 
     @Test
     fun weightDecaysTenPointsPerThirtyDays() {
-        val nowMs = 100L * day
+        // nowMs 必须给得比最大年龄更大：createdAt 落到负数会被 ageDays 当成“无锚点”返回 0
+        val nowMs = 2_000L * day
         assertEquals(50, MemoryTierPolicy.decayedWeight(entry(ageDays = 29, nowMs = nowMs), nowMs))
         assertEquals(40, MemoryTierPolicy.decayedWeight(entry(ageDays = 30, nowMs = nowMs), nowMs))
         assertEquals(30, MemoryTierPolicy.decayedWeight(entry(ageDays = 60, nowMs = nowMs), nowMs))
@@ -87,7 +88,7 @@ class MemoryTiersTest {
 
     @Test
     fun weightBelowTwentyDemotesOneLayerAndL0Stays() {
-        val nowMs = 100L * day
+        val nowMs = 2_000L * day
         // 90 天只衰减到 20（不触发降层），120 天才掉到 10
         val sinking = entry(tier = MemoryTier.L2_PROFILE, weight = 50, hits = 1, ageDays = 120, nowMs = nowMs)
         assertEquals(MemoryTier.L1_SUMMARY, MemoryTierPolicy.settle(sinking, nowMs).tier)

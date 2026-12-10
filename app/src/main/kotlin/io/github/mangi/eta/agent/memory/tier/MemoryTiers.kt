@@ -174,12 +174,14 @@ internal object MemoryTierPolicy {
      * 同时把衰减结果落回 weight，避免每次评估都从同一个陈旧值重算。
      */
     fun settle(entry: MemoryTierEntry, nowMs: Long): MemoryTierEntry {
+        // 衰减值只写一次：晋升/降层判定都基于原始 weight（内部各自做衰减），
+        // 否则「先写回衰减值、再拿它衰减一次」会让每月多扣 10 点，L3→L4 永远差一口气。
         val decayed = decayedWeight(entry, nowMs)
-        val normalized = entry.copy(weight = decayed)
-        val promoted = promoted(normalized, nowMs)
-        if (promoted.changed) return normalized.copy(tier = promoted.tier)
-        val demoted = demoted(normalized, nowMs)
-        return if (demoted.changed) normalized.copy(tier = demoted.tier) else normalized
+        val promoted = promoted(entry, nowMs)
+        if (promoted.changed) return entry.copy(tier = promoted.tier, weight = decayed)
+        val demoted = demoted(entry, nowMs)
+        val tier = if (demoted.changed) demoted.tier else entry.tier
+        return entry.copy(tier = tier, weight = decayed)
     }
 
     /** L0 且权重归零：可淘汰。 */
