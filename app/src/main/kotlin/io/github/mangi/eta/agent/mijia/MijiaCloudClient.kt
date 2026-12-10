@@ -116,7 +116,9 @@ internal object MijiaCloudClient {
             accessToken = accessToken,
             refreshToken = refreshToken,
             expiresAtMillis = expiresAtMillis,
-            uid = currentAuth.uid,
+            // 米家 get_token 的 result 里回带 uid；授权前 currentAuth.uid 是空串，
+            // 只沿用旧值会让库里永远没有 uid（设置页却显示「已绑定」）。
+            uid = tokenObj.optString("uid").ifBlank { currentAuth.uid },
             nickname = nickname,
             cloudServer = cloudServer,
             lastError = "",
@@ -262,7 +264,14 @@ internal object MijiaCloudClient {
                     }
                 }
                 MijiaStore.clearAuth(context, "米家登录状态已失效 (401)，请重新登录")
-                error("米家登录已失效 (401)，请重新授权")
+                // 401 的真实原因只能从服务端原话里看：是 token 类型不对、bizId 不匹配还是
+                // clientSign 缺失，光靠 HTTP 状态码区分不出来。只取 message/error 字段，
+                // 不把可能含凭据的整段 body 抛给界面。
+                val hint = runCatching {
+                    val json = JSONObject(body)
+                    json.optString("message").ifBlank { json.optString("error") }
+                }.getOrDefault("").replace('\n', ' ').take(120)
+                error("米家登录已失效 (401)，请重新授权" + hint.takeIf { it.isNotBlank() }?.let { "。服务端：$it" }.orEmpty())
             }
             check(status == 200 && body.isNotBlank()) {
                 "米家接口请求失败 ($urlPath HTTP $status): ${body.take(160)}"
