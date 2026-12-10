@@ -57,6 +57,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
 import io.github.mangi.eta.agent.memory.tier.MemoryTierPolicy
 import kotlinx.coroutines.Dispatchers
@@ -243,67 +244,69 @@ internal fun AgentMemoryScreen(
                         } else {
                             tierRows.forEach { row ->
                                 item {
-                                    Column(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(vertical = 6.dp),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                        ) {
+                                    EtaSegmentedRow(
+                                        overlineContent = {
                                             M3Text(
-                                                text = "${row.tier.key} · ${row.tier.label}",
-                                                style = MaterialTheme.typography.labelLarge,
+                                                text = "${row.tier.key} · ${row.tier.label} · w=${row.weight} · hits=${row.hits}",
+                                                style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
-                                            Spacer(Modifier.weight(1f))
+                                        },
+                                        content = {
                                             M3Text(
-                                                text = "w=${row.weight} · hits=${row.hits}",
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                text = row.title,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                maxLines = 2,
+                                                overflow = TextOverflow.Ellipsis,
                                             )
-                                            IconButton(
-                                                enabled = !tierBusy && row.tier.next() != null,
-                                                onClick = { applyTierChange(row, raise = true) },
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.ArrowUpward,
-                                                    contentDescription = stringResource(R.string.memory_tier_raise),
+                                        },
+                                        supportingContent = {
+                                            if (row.body.isNotBlank()) {
+                                                M3Text(
+                                                    text = row.body.replace('\n', ' ').trim(),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 2,
+                                                    overflow = TextOverflow.Ellipsis,
                                                 )
                                             }
-                                            IconButton(
-                                                enabled = !tierBusy && row.tier.previous() != null,
-                                                onClick = { applyTierChange(row, raise = false) },
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.ArrowDownward,
-                                                    contentDescription = stringResource(R.string.memory_tier_lower),
-                                                )
+                                        },
+                                        trailingContent = {
+                                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                                IconButton(
+                                                    modifier = Modifier.size(36.dp),
+                                                    enabled = !tierBusy && row.tier.next() != null,
+                                                    onClick = { applyTierChange(row, raise = true) },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.ArrowUpward,
+                                                        contentDescription = stringResource(R.string.memory_tier_raise),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    modifier = Modifier.size(36.dp),
+                                                    enabled = !tierBusy && row.tier.previous() != null,
+                                                    onClick = { applyTierChange(row, raise = false) },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.ArrowDownward,
+                                                        contentDescription = stringResource(R.string.memory_tier_lower),
+                                                    )
+                                                }
+                                                IconButton(
+                                                    modifier = Modifier.size(36.dp),
+                                                    enabled = !tierBusy,
+                                                    onClick = { applyTierChange(row, raise = null, remove = true) },
+                                                ) {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Delete,
+                                                        contentDescription = stringResource(R.string.memory_tier_delete),
+                                                        tint = MaterialTheme.colorScheme.error,
+                                                    )
+                                                }
                                             }
-                                            IconButton(
-                                                enabled = !tierBusy,
-                                                onClick = { applyTierChange(row, raise = null, remove = true) },
-                                            ) {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Delete,
-                                                    contentDescription = stringResource(R.string.memory_tier_delete),
-                                                    tint = MaterialTheme.colorScheme.error,
-                                                )
-                                            }
-                                        }
-                                        M3Text(
-                                            text = row.title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                        )
-                                        if (row.body.isNotBlank()) {
-                                            M3Text(
-                                                text = row.body.take(160),
-                                                style = MaterialTheme.typography.bodySmall,
-                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            )
-                                        }
-                                    }
+                                        },
+                                    )
                                 }
                             }
                         }
