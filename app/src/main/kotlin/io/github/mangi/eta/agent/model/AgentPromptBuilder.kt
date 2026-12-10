@@ -859,6 +859,14 @@ internal object AgentPromptBuilder {
                 }
                 appendLine("</memory_core>")
             }
+            if (context.tierSection.isNotBlank()) {
+                appendLine()
+                appendLine("<memory_tiers>")
+                if (context.tierSummary.isNotBlank()) appendLine(context.tierSummary)
+                appendLine(context.tierSection)
+                appendLine("L0 原文 / L1 摘要 / L2 画像 / L3 规则 / L4 长期：层越高越稳定，冲突时以高层为准。")
+                appendLine("</memory_tiers>")
+            }
             if (context.headingIndex.isNotBlank()) {
                 appendLine()
                 appendLine("<memory_headings>")

@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.memory
 
+import io.github.mangi.eta.agent.memory.tier.MemoryTierContextBuilder
+import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
 import io.github.mangi.eta.data.repository.AgentMemorySnapshot
 
 internal data class AgentMemoryContext(
@@ -20,6 +22,10 @@ internal data class AgentMemoryContext(
     val coreNextLine: Int? = null,
     /** 标题索引上的提醒（同名标题重复、索引被截断等）。 */
     val headingWarning: String = "",
+    /** 五层记忆（L0–L4）的渲染段；空表示本次没有分层条目，注入时整段略过。 */
+    val tierSection: String = "",
+    /** 分层统计（各层条数与预算），与 revision 一起给模型看「分层有没有动」。 */
+    val tierSummary: String = "",
 ) {
     companion object {
         val DISABLED = AgentMemoryContext(
@@ -48,10 +54,14 @@ internal object AgentMemoryContextBuilder {
     fun build(
         snapshot: AgentMemorySnapshot,
         contextWindow: Int?,
+        tiers: List<MemoryTierEntry> = emptyList(),
     ): AgentMemoryContext {
         val coreBudget = coreBudgetChars(contextWindow)
         val core = extractCoreSections(snapshot.content)
         val slice = truncateCore(core, coreBudget)
+        // 分层记忆单独吃一份预算：核心记忆是用户手写的原文，不该被自动沉淀的条目挤掉；
+        // 反过来分层条目也不该因为核心记忆写得多就被整段饿死，所以按比例切而不是共享上限。
+        val tier = MemoryTierContextBuilder.build(tiers, tierBudgetChars(coreBudget))
         val headingLines = snapshot.content.lineSequence()
             .map { it.trimEnd() }
             .filter { line -> HEADING.matches(line) }
@@ -70,6 +80,8 @@ internal object AgentMemoryContextBuilder {
             coreTotalLines = core.totalLines,
             coreNextLine = slice.nextLine,
             headingWarning = headingWarning(headingLines, index.truncated),
+            tierSection = tier.section,
+            tierSummary = tier.summary,
         )
     }
 
@@ -78,6 +90,10 @@ internal object AgentMemoryContextBuilder {
         return (resolvedWindow / CONTEXT_WINDOW_DIVISOR)
             .coerceAtLeast(MIN_CORE_CHARS)
     }
+
+    /** 五层记忆的字符预算；与核心记忆预算解耦，两边互不挤占。 */
+    fun tierBudgetChars(coreBudgetChars: Int): Int =
+        (coreBudgetChars / TIER_BUDGET_DIVISOR).coerceAtLeast(MIN_TIER_BUDGET_CHARS)
 
     private data class CoreExtraction(
         val text: String,
@@ -204,6 +220,10 @@ internal object AgentMemoryContextBuilder {
     private const val DEFAULT_CONTEXT_WINDOW = 128_000
     private const val CONTEXT_WINDOW_DIVISOR = 16
     private const val MIN_CORE_CHARS = 4_000
+
+    /** 分层记忆预算 = 核心记忆预算 / 3；小窗口下也保留 200 字符，避免退化成 0。 */
+    private const val TIER_BUDGET_DIVISOR = 3
+    private const val MIN_TIER_BUDGET_CHARS = 200
     private const val MAX_HEADING_INDEX_CHARS = 4_000
     private const val EMPTY_SHA256 =
         "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"

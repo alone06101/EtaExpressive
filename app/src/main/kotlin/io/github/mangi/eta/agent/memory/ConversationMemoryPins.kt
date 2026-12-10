@@ -1,5 +1,7 @@
 package io.github.mangi.eta.agent.memory
 
+import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
+import io.github.mangi.eta.agent.memory.tier.MemoryTierStore
 import io.github.mangi.eta.data.repository.AgentMemorySnapshot
 
 /**
@@ -17,6 +19,8 @@ internal object ConversationMemoryPins {
         val context: AgentMemoryContext,
         val contextWindow: Int?,
         var knownRevision: String,
+        /** 分层记忆的内容指纹：分层条目变了也要重新注入，否则新晋升的 L4 永远进不了系统提示。 */
+        val tiersRevision: String,
     )
 
     private const val MAX_PINS = 32
@@ -26,15 +30,23 @@ internal object ConversationMemoryPins {
     }
 
     @Synchronized
-    fun contextFor(conversationId: String?, snapshot: AgentMemorySnapshot, contextWindow: Int?): AgentMemoryContext {
+    fun contextFor(
+        conversationId: String?,
+        snapshot: AgentMemorySnapshot,
+        contextWindow: Int?,
+        tiers: List<MemoryTierEntry> = emptyList(),
+    ): AgentMemoryContext {
+        val tiersRevision = MemoryTierStore.revisionOf(tiers)
         if (conversationId != null) {
             val pin = pins[conversationId]
-            if (pin != null && pin.knownRevision == snapshot.revision && pin.contextWindow == contextWindow) {
+            if (pin != null && pin.knownRevision == snapshot.revision &&
+                pin.contextWindow == contextWindow && pin.tiersRevision == tiersRevision
+            ) {
                 return pin.context
             }
         }
-        val context = AgentMemoryContextBuilder.build(snapshot, contextWindow)
-        if (conversationId != null) pins[conversationId] = Pin(context, contextWindow, snapshot.revision)
+        val context = AgentMemoryContextBuilder.build(snapshot, contextWindow, tiers)
+        if (conversationId != null) pins[conversationId] = Pin(context, contextWindow, snapshot.revision, tiersRevision)
         return context
     }
 

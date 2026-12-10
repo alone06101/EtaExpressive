@@ -98,6 +98,7 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 
 Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.277**.
 
+- etaexp.278: five-tier memory lands. L0 raw / L1 summary / L2 profile / L3 rules / L4 long-term, promoted by hit count, age and weight (L2→L3 needs manual approval); 10 weight points decay every 30 idle days, a drop below 20 demotes one tier, and L0 at zero is evicted. Tiers get their own budget in the system prompt (`memory_tiers`), and conversation pins include the tier fingerprint so a freshly promoted L4 reaches the context in the same turn.
 - etaexp.277: fixes CI release runs reddened by an external rate limit. Robolectric downloads its android-all jars from Maven Central at test runtime; HTTP 429 made 221 tests fail in classMethod, which looked like broken code. Unit tests now use Google's Maven Central mirror and cache the local Maven repository; the failure diagnosis also classifies 429 as environmental.
 - etaexp.276: HTTP 400 is no longer resent or shown as "reconnecting"; the message now tells the user to start a new conversation or compact the context.
 - etaexp.275: refresh the plugin login state right after saving (it lives in SharedPreferences, not Compose state).

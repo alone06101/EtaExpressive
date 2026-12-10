@@ -3,6 +3,8 @@ package io.github.mangi.eta.data.repository
 import android.content.Context
 import android.util.AtomicFile
 import androidx.annotation.VisibleForTesting
+import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
+import io.github.mangi.eta.agent.memory.tier.MemoryTierStore
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.AssistantPrompt
 import io.github.mangi.eta.data.model.AssistantStorage
@@ -80,6 +82,14 @@ internal class AgentMemoryStore(
     private val memoryDir: File,
 ) {
     private val atomicFile = AtomicFile(File(memoryDir, FILE_NAME))
+
+    /**
+     * 五层记忆的存储：与 MEMORY.md 同目录、独立文件、独立锁。
+     *
+     * 刻意不塞进 MEMORY.md：Markdown 是用户手写与模型 memory_write 的公共区，
+     * 而分层条目带 weight/hits/tier 这类机器字段，混进正文会污染用户的编辑体验。
+     */
+    fun tierStore(): MemoryTierStore = MemoryTierStore(File(memoryDir, MemoryTierStore.FILE_NAME))
 
     fun snapshot(): AgentMemorySnapshot = withStorageLock {
         snapshotLocked()
@@ -663,6 +673,26 @@ internal object AgentMemoryRepository {
     fun delete(assistantId: String) {
         storeFor(assistantId).delete()
     }
+
+    /** 读取五层记忆条目。读路径不做结算，保证注入内容与上一次写入逐字节一致。 */
+    fun tierEntries(assistantId: String = currentAssistantId()): List<MemoryTierEntry> =
+        runCatching { storeFor(assistantId).tierStore().load() }.getOrElse { emptyList() }
+
+    /** 写入或更新一条分层记忆（同 id 覆盖）。 */
+    fun upsertTierEntry(
+        entry: MemoryTierEntry,
+        assistantId: String = currentAssistantId(),
+    ): List<MemoryTierEntry> = storeFor(assistantId).tierStore().upsert(entry)
+
+    fun removeTierEntry(id: String, assistantId: String = currentAssistantId()): List<MemoryTierEntry> =
+        storeFor(assistantId).tierStore().remove(id)
+
+    /** 结算衰减与晋升/降层并落盘；失败时退回读取结果，不让记忆问题打断整轮对话。 */
+    fun settleTiers(
+        nowMs: Long = System.currentTimeMillis(),
+        assistantId: String = currentAssistantId(),
+    ): List<MemoryTierEntry> = runCatching { storeFor(assistantId).tierStore().settleAll(nowMs) }
+        .getOrElse { tierEntries(assistantId) }
 
     /** 全局总开关的数据源；运行时同步判定用 [isGloballyEnabled]。 */
     fun enabledFlow(): Flow<Boolean> = SettingsDataStore.memoryEnabledFlow()
