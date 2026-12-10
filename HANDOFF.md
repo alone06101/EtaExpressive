@@ -49,10 +49,10 @@
    踩坑二：L0 手动降层别 early-return，否则最低层点按是空操作；改为到底也扣 20 权重（表达成加速淘汰）。
    踩坑三：Repository 里用到的 MemoryTier / MemoryTierPolicy 必须显式 import，漏了就是 23 处 Unresolved reference。
    下一步：运行期定期 settle（当前只在写入时结算，注入路径无副作用）；多智能体会议 / roleplay 仍未启动。
-   真机状态：设备已升到 281（用户自行安装）。281 的正文清洗只对新收录生效——判重按 id（标题+正文哈希），
-   282 改为按小节标题认同一条记忆并刷新 body，装 282 后点一次「从 MEMORY.md 收录」即可把老条目洗干净，层级/权重/命中数不动。
-   下一步：记忆页的层级视图与手动晋升/降层入口；运行期定期 settle（当前只在写入时结算，注入路径无副作用）。
-   多智能体会议 / roleplay 仍未启动（需先定数据模型）
+   真机状态：设备已升到 282，分层卡片、收录与清洗均已在真机验证（2026-12-10 18:58）。
+   实测 memory-tiers.json：body 已无「- 」前缀，id / tier=L0_RAW / weight=40 / hits=0 全部保留，是按标题刷新而非新建。
+   下一步：运行期定期 settle（当前只在写入时结算，注入路径无副作用）。
+   多智能体会议 / roleplay 仍未启动（需先定数据模型）；用户已明确「就这样好了」，记忆页这一轮到此为止。
 4. ✅ 崩溃覆盖层 Activity 兜底路径已用真实崩溃验证（2026-12-10 11:36 / 11:38 / 11:46 三次 shell-induced crash）：
    - 报告落盘：files/crash_reports/crash_1796873799734.txt、crash_1796873931770.txt、crash_1796874390685.txt（1176–1182 字节，含版本/进程/设备/线程/堆栈/面包屑）
    - 拉起时机：eta_crash_guard.xml 的 last_crash_ui_at=1796874390687 与崩溃时间戳 …685 只差 2ms，tryLaunchCrashReportUi 在崩溃当刻执行
