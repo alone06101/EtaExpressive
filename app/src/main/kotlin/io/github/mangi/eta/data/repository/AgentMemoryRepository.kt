@@ -704,22 +704,35 @@ internal object AgentMemoryRepository {
      */
     fun seedTiersFromMemory(assistantId: String = currentAssistantId()): List<MemoryTierEntry> {
         val snapshot = snapshot(assistantId)
-        val existing = tierEntries(assistantId).associateBy { it.id }.toMutableMap()
+        val current = tierEntries(assistantId).toMutableList()
+        // 以「小节标题」作为同一条记忆的身份，而不是 id：
+        // id 是 title+body 的哈希，正文一变 id 就变，按 id 判重会让每次改写小节都多出一条，
+        // 而且 281 之前收录的条目正文带着 Markdown 前缀，永远等不到清洗。
+        val byTitle = current.associateBy { it.title }.toMutableMap()
         val now = System.currentTimeMillis()
         MemoryTierPolicy.sectionsOf(snapshot.content).forEach { (title, body) ->
-            val id = MemoryTierPolicy.sectionId(title, body)
-            if (id !in existing) {
-                existing[id] = MemoryTierEntry(
-                    id = id,
+            val existing = byTitle[title]
+            if (existing != null) {
+                if (existing.body != body) {
+                    val refreshed = existing.copy(body = body)
+                    val index = current.indexOfFirst { it.id == existing.id }
+                    if (index >= 0) current[index] = refreshed
+                    byTitle[title] = refreshed
+                }
+            } else {
+                val created = MemoryTierEntry(
+                    id = MemoryTierPolicy.sectionId(title, body),
                     tier = MemoryTier.L0_RAW,
                     title = title,
                     body = body,
                     weight = SEED_WEIGHT,
                     createdAtMs = now,
                 )
+                current += created
+                byTitle[title] = created
             }
         }
-        return storeFor(assistantId).tierStore().save(existing.values.toList())
+        return storeFor(assistantId).tierStore().save(current)
     }
 
     private const val SEED_WEIGHT = 40

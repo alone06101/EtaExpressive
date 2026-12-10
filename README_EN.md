@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.281**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.282**.
 
+- etaexp.282: re-importing refreshes the body of existing entries. Deduplication used to key on the id, which is a hash of title+body — one edited character created a second entry, and anything imported before 281 kept its Markdown markers forever. Entries are now identified by section title: tier, weight and hit count stay, the body follows the latest sanitized text.
 - etaexp.281: importing MEMORY.md sections now strips leading "- ", "* " and "#" markers plus blank lines, so the two-line summary stops pushing real content past the ellipsis; the memory page also explains that w is weight (drops 10 every 30 idle days) and hits is reuse count.
 - etaexp.280: tier rows were rendered as bare content, so they looked detached from the "Memory tiers" card. Each memory is now a standard segmented row — overline shows tier, weight and hits, title in the middle, body clamped to two lines, promote/demote/delete on the right — sharing the same surface and corners as the import row and the memory toggle.
 - etaexp.279: the memory page now shows the five tiers. Every memory lists its tier, weight and hit count, and can be promoted, demoted or deleted by hand; promoting out of L2 counts as the manual approval that lets auto-settlement reach L3. Also adds "Import MEMORY.md sections", turning each `# ` section into one L0 memory so the tier view has something to work on.
