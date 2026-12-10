@@ -200,6 +200,57 @@ class MemoryTiersTest {
     }
 
     @Test
+    fun manualRaiseMovesOneLayerAndMarksApprovalAtL3() {
+        val nowMs = 10L * day
+        val l0 = entry(tier = MemoryTier.L0_RAW, weight = 50, nowMs = nowMs)
+        val raised = MemoryTierPolicy.manualRaise(l0)
+        assertEquals(MemoryTier.L1_SUMMARY, raised.tier)
+        assertEquals(60, raised.weight)
+
+        val l2 = entry(tier = MemoryTier.L2_PROFILE, weight = 70, nowMs = nowMs)
+        val approvedRaise = MemoryTierPolicy.manualRaise(l2)
+        assertEquals(MemoryTier.L3_RULES, approvedRaise.tier)
+        assertTrue(approvedRaise.manualApproved)
+        assertEquals(80, approvedRaise.weight)
+
+        val top = entry(tier = MemoryTier.L4_LONGTERM, weight = 90, nowMs = nowMs)
+        assertEquals(MemoryTier.L4_LONGTERM, MemoryTierPolicy.manualRaise(top).tier)
+    }
+
+    @Test
+    fun manualLowerDropsOneLayerAndTwentyWeight() {
+        val nowMs = 10L * day
+        val l2 = entry(tier = MemoryTier.L2_PROFILE, weight = 60, nowMs = nowMs)
+        val lowered = MemoryTierPolicy.manualLower(l2)
+        assertEquals(MemoryTier.L1_SUMMARY, lowered.tier)
+        assertEquals(40, lowered.weight)
+
+        val bottom = entry(tier = MemoryTier.L0_RAW, weight = 10, nowMs = nowMs)
+        assertEquals(MemoryTier.L0_RAW, MemoryTierPolicy.manualLower(bottom).tier)
+        assertEquals(0, MemoryTierPolicy.manualLower(bottom).weight)
+    }
+
+    @Test
+    fun sectionsOfSplitsTopLevelHeadingsAndDropsPreamble() {
+        val md = "前言不该单独成条\n# 关系\n家人\n# 项目\nEta\n"
+        val sections = MemoryTierPolicy.sectionsOf(md)
+        assertEquals(listOf("关系" to "家人", "项目" to "Eta"), sections)
+    }
+
+    @Test
+    fun sectionsOfFallsBackToWholeDocument() {
+        val sections = MemoryTierPolicy.sectionsOf("只有一段正文\n第二行")
+        assertEquals(1, sections.size)
+        assertTrue(sections.first().second.contains("第二行"))
+    }
+
+    @Test
+    fun sectionIdChangesWithBody() {
+        assertEquals(MemoryTierPolicy.sectionId("a", "b"), MemoryTierPolicy.sectionId("a", "b"))
+        assertNotEquals(MemoryTierPolicy.sectionId("a", "b"), MemoryTierPolicy.sectionId("a", "c"))
+    }
+
+    @Test
     fun contextSummaryCountsLayersAndSkipsEmptyRenders() {
         assertEquals(MemoryTierContext.EMPTY, MemoryTierContextBuilder.build(emptyList(), 400))
         val nowMs = 10L * day

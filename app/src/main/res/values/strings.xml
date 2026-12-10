@@ -2670,6 +2670,14 @@
   <string name="dv_using_voice">Using voice: %1$s</string>
   <string name="dv_postpaid_fee_note">Postpaid voice service must be enabled separately; previews are billed per the account rules, and the first official synthesis may incur a voice fee</string>
   <string name="memory_editor_title">Memory · %1$s</string>
+  <string name="memory_tiers_title">Memory tiers</string>
+  <string name="memory_tiers_empty_title">No layered memories yet</string>
+  <string name="memory_tiers_empty_summary">Memories graduate from L0 raw to L4 long-term as they keep getting reused.</string>
+  <string name="memory_tiers_seed">Import MEMORY.md sections</string>
+  <string name="memory_tiers_seed_summary">Every \"# \" section becomes one L0 memory you can promote or demote by hand.</string>
+  <string name="memory_tier_raise">Promote one tier</string>
+  <string name="memory_tier_lower">Demote one tier</string>
+  <string name="memory_tier_delete">Delete this memory</string>
   <string name="memory_global_group">Global memory</string>
   <string name="memory_global_switch_title">Enable memory globally</string>
   <string name="memory_global_switch_summary">Turns memory on or off for every assistant</string>

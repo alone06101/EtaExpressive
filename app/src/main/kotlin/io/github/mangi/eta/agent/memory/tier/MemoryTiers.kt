@@ -189,6 +189,78 @@ internal object MemoryTierPolicy {
         entry.tier == MemoryTier.L0_RAW && decayedWeight(entry, nowMs) < EVICT_BELOW_WEIGHT
 
     /**
+     * 人工抬升一层：用户在记忆页点「升层」时走这里。
+     *
+     * 与自动晋升分开：自动晋升看命中与存续时间，人工抬升只看用户的判断，
+     * 所以顺带把权重加 10（人工确认本身就是一次强信号）。抬到 L3 时置 manualApproved，
+     * 否则下一次自动结算会把它当成「没人确认过的画像」，停在 L2→L3 门槛前干等。
+     */
+    fun manualRaise(entry: MemoryTierEntry): MemoryTierEntry {
+        val target = entry.tier.next() ?: return entry
+        return entry.copy(
+            tier = target,
+            weight = (entry.weight + MANUAL_RAISE_WEIGHT_GAIN).coerceAtMost(100),
+            manualApproved = entry.manualApproved || target == MemoryTier.L3_RULES,
+        )
+    }
+
+    /** 人工压低一层：权重一并扣 20，避免刚压下去又被下一次结算抬回来。 */
+    fun manualLower(entry: MemoryTierEntry): MemoryTierEntry {
+        val target = entry.tier.previous() ?: return entry
+        return entry.copy(
+            tier = target,
+            weight = (entry.weight - MANUAL_LOWER_WEIGHT_LOSS).coerceAtLeast(0),
+        )
+    }
+
+    const val MANUAL_RAISE_WEIGHT_GAIN = 10
+    const val MANUAL_LOWER_WEIGHT_LOSS = 20
+
+    /**
+     * 把 MEMORY.md 按一级标题切成 (标题, 正文)。
+     *
+     * 这是「分层记忆的第一桶料」：用户手写的 MEMORY.md 本来就是结构化的，
+     * 直接整篇塞成一条 L0 会让升层粒度粗到毫无意义；按节切开后每条事实都能各自升降。
+     * 没有一级标题时整篇作为一条，标题取首个非空行的前 40 字。
+     */
+    fun sectionsOf(markdown: String): List<Pair<String, String>> {
+        val out = mutableListOf<Pair<String, String>>()
+        var title: String? = null
+        val body = StringBuilder()
+        fun flush() {
+            val current = title ?: return
+            val text = body.toString().trim()
+            if (text.isNotEmpty()) out += current to text
+        }
+        for (line in markdown.split('\n')) {
+            if (line.startsWith("# ")) {
+                flush()
+                title = line.removePrefix("# ").trim()
+                body.setLength(0)
+            } else if (title != null) {
+                body.append(line).append('\n')
+            }
+        }
+        flush()
+        if (out.isEmpty()) {
+            val text = markdown.trim()
+            if (text.isNotEmpty()) {
+                val head = markdown.lineSequence().firstOrNull { it.isNotBlank() }?.trim()?.take(40) ?: "MEMORY"
+                out += head to text
+            }
+        }
+        return out
+    }
+
+    /** 节内容的稳定 id：标题与正文一起哈希，正文改了就是新条目（旧条目留给用户手动删）。 */
+    fun sectionId(title: String, body: String): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        digest.update(title.toByteArray(Charsets.UTF_8))
+        digest.update(body.toByteArray(Charsets.UTF_8))
+        return "mem-" + digest.digest().take(8).joinToString("") { "%02x".format(it) }
+    }
+
+    /**
      * 按层配额渲染注入文本。
      *
      * 预算按 MemoryTier.budgetShare 切给各层；某层用不完的余量不回收给别的层，

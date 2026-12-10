@@ -694,6 +694,34 @@ internal object AgentMemoryRepository {
     ): List<MemoryTierEntry> = runCatching { storeFor(assistantId).tierStore().settleAll(nowMs) }
         .getOrElse { tierEntries(assistantId) }
 
+    /**
+     * 把 MEMORY.md 的各个一级标题节收录成 L0 条目，给分层视图一个起点。
+     *
+     * 同 id 不覆盖：用户可能已经手动抬过某条，重新收录不能把它的层与权重打回去。
+     * 初始权重 40 而不是默认 50——刚收录的事实还没被任何一轮对话引用过。
+     */
+    fun seedTiersFromMemory(assistantId: String = currentAssistantId()): List<MemoryTierEntry> {
+        val snapshot = snapshot(assistantId)
+        val existing = tierEntries(assistantId).associateBy { it.id }.toMutableMap()
+        val now = System.currentTimeMillis()
+        MemoryTierPolicy.sectionsOf(snapshot.content).forEach { (title, body) ->
+            val id = MemoryTierPolicy.sectionId(title, body)
+            if (id !in existing) {
+                existing[id] = MemoryTierEntry(
+                    id = id,
+                    tier = MemoryTier.L0_RAW,
+                    title = title,
+                    body = body,
+                    weight = SEED_WEIGHT,
+                    createdAtMs = now,
+                )
+            }
+        }
+        return storeFor(assistantId).tierStore().save(existing.values.toList())
+    }
+
+    private const val SEED_WEIGHT = 40
+
     /** 全局总开关的数据源；运行时同步判定用 [isGloballyEnabled]。 */
     fun enabledFlow(): Flow<Boolean> = SettingsDataStore.memoryEnabledFlow()
 

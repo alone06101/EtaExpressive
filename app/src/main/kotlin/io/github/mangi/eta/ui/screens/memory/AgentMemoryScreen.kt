@@ -50,6 +50,18 @@ import io.github.mangi.eta.ui.adaptive.EtaSwitchRow
 import io.github.mangi.eta.ui.adaptive.EtaSegmentedColumn
 import io.github.mangi.eta.ui.adaptive.EtaSegmentedGroupSpacing
 import io.github.mangi.eta.ui.components.TopBarIconButton
+import android.widget.Toast
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
+import io.github.mangi.eta.agent.memory.tier.MemoryTierPolicy
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -63,6 +75,72 @@ internal fun AgentMemoryScreen(
     val globalEnabled by enabledFlow.collectAsState(
         initial = AgentMemoryRepository.isGloballyEnabled(),
     )
+
+    // 分层记忆：读库 + 三个手工操作（升层 / 降层 / 删除）。
+    // 刻意不塞进 AgentMemoryUiState：MEMORY.md 的草稿与保存冲突逻辑跟分层条目互不影响，
+    // 混进同一个 state 会让「保存失败」和「分层写入失败」共用一条提示，排查时分不清是谁坏了。
+    val context = LocalContext.current
+    val tierScope = rememberCoroutineScope()
+    var tierRows by remember { mutableStateOf<List<MemoryTierEntry>>(emptyList()) }
+    var tierBusy by remember { mutableStateOf(false) }
+
+    LaunchedEffect(state.assistantId, state.baseRevision) {
+        val owner = state.assistantId
+        tierRows = if (owner.isBlank()) {
+            emptyList()
+        } else {
+            withContext(Dispatchers.IO) {
+                runCatching { AgentMemoryRepository.tierEntries(owner) }.getOrDefault(emptyList())
+            }
+        }
+    }
+
+    fun applyTierChange(entry: MemoryTierEntry, raise: Boolean?, remove: Boolean = false) {
+        val owner = state.assistantId
+        if (owner.isBlank() || tierBusy) return
+        tierBusy = true
+        tierScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching {
+                    when {
+                        remove -> AgentMemoryRepository.removeTierEntry(entry.id, owner)
+                        raise == true -> AgentMemoryRepository.upsertTierEntry(MemoryTierPolicy.manualRaise(entry), owner)
+                        raise == false -> AgentMemoryRepository.upsertTierEntry(MemoryTierPolicy.manualLower(entry), owner)
+                        else -> AgentMemoryRepository.tierEntries(owner)
+                    }
+                }
+            }
+            result.onSuccess { tierRows = it }
+            result.onFailure {
+                Toast.makeText(
+                    context.applicationContext,
+                    context.getString(R.string.settings_write_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            tierBusy = false
+        }
+    }
+
+    fun seedTiers() {
+        val owner = state.assistantId
+        if (owner.isBlank() || tierBusy) return
+        tierBusy = true
+        tierScope.launch {
+            val result = withContext(Dispatchers.IO) {
+                runCatching { AgentMemoryRepository.seedTiersFromMemory(owner) }
+            }
+            result.onSuccess { tierRows = it }
+            result.onFailure {
+                Toast.makeText(
+                    context.applicationContext,
+                    context.getString(R.string.settings_write_failed),
+                    Toast.LENGTH_SHORT,
+                ).show()
+            }
+            tierBusy = false
+        }
+    }
 
     // 预览/编辑双模式：整篇 MEMORY.md 塞进单个 TextField 时，一次排版要处理全部文本，
     // 几十 KiB 就会让进入页面和每次输入都卡住。默认按内容自动选：有内容先预览，空文档直接进编辑。
@@ -122,6 +200,116 @@ internal fun AgentMemoryScreen(
                 ),
                 overscrollEffect = null,
             ) {
+                item(key = "tiers-card") {
+                    EtaSegmentedColumn(
+                        modifier = Modifier.padding(
+                            start = EtaGroupHorizontalPadding,
+                            end = EtaGroupHorizontalPadding,
+                            bottom = EtaSegmentedGroupSpacing,
+                        ),
+                        title = stringResource(R.string.memory_tiers_title),
+                    ) {
+                        item {
+                            EtaSegmentedRow(
+                                supportingContent = {
+                                    M3Text(
+                                        text = stringResource(R.string.memory_tiers_seed_summary),
+                                    )
+                                },
+                                content = {
+                                    M3Text(
+                                        text = stringResource(R.string.memory_tiers_seed),
+                                    )
+                                },
+                                enabled = !tierBusy && state.assistantId.isNotBlank(),
+                                onClick = { seedTiers() },
+                            )
+                        }
+                        if (tierRows.isEmpty()) {
+                            item {
+                                EtaSegmentedRow(
+                                    supportingContent = {
+                                        M3Text(
+                                            text = stringResource(R.string.memory_tiers_empty_summary),
+                                        )
+                                    },
+                                    content = {
+                                        M3Text(
+                                            text = stringResource(R.string.memory_tiers_empty_title),
+                                        )
+                                    },
+                                )
+                            }
+                        } else {
+                            tierRows.forEach { row ->
+                                item {
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 6.dp),
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            M3Text(
+                                                text = "${row.tier.key} · ${row.tier.label}",
+                                                style = MaterialTheme.typography.labelLarge,
+                                                color = MaterialTheme.colorScheme.primary,
+                                            )
+                                            Spacer(Modifier.weight(1f))
+                                            M3Text(
+                                                text = "w=${row.weight} · hits=${row.hits}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            IconButton(
+                                                enabled = !tierBusy && row.tier.next() != null,
+                                                onClick = { applyTierChange(row, raise = true) },
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.ArrowUpward,
+                                                    contentDescription = stringResource(R.string.memory_tier_raise),
+                                                )
+                                            }
+                                            IconButton(
+                                                enabled = !tierBusy && row.tier.previous() != null,
+                                                onClick = { applyTierChange(row, raise = false) },
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.ArrowDownward,
+                                                    contentDescription = stringResource(R.string.memory_tier_lower),
+                                                )
+                                            }
+                                            IconButton(
+                                                enabled = !tierBusy,
+                                                onClick = { applyTierChange(row, raise = null, remove = true) },
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Delete,
+                                                    contentDescription = stringResource(R.string.memory_tier_delete),
+                                                    tint = MaterialTheme.colorScheme.error,
+                                                )
+                                            }
+                                        }
+                                        M3Text(
+                                            text = row.title,
+                                            style = MaterialTheme.typography.bodyMedium,
+                                        )
+                                        if (row.body.isNotBlank()) {
+                                            M3Text(
+                                                text = row.body.take(160),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
                 item(key = "status-card") {
                     EtaSegmentedColumn(
                         modifier = Modifier.padding(
