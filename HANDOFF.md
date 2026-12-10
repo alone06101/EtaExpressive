@@ -1,9 +1,9 @@
-# 会话交接（写于 etaexp.276）
+# 会话交接（写于 etaexp.277）
 
 ## 环境
 - 仓库：/workspace/eta-expr（alone06101/EtaExpressive，分支 main）
 - 构建：CI（GitHub Actions auto-release.yml）；提交前必须通过 python3 tools/preflight.py
-- 版本规则：versionName = 5.7.6-etaexp.NNN；versionCode 逐版 +1（276 = 2026120732）
+- 版本规则：versionName = 5.7.6-etaexp.NNN；versionCode 逐版 +1（277 = 2026120733）
 - 提交身份：git -c user.name="caudi" -c user.email="caudi@local" commit
 - 推送：git push -q origin HEAD:main（失败重试不超过 3 次）
 - 设备：Xiaomi 22081212C / Android 17 / 包名 io.github.mangi.eta
@@ -26,6 +26,7 @@
 | 274 | auth 写入 registry（PluginStorage.writeAll 漏序列化，登录入口不显示） |
 | 275 | 登录后列表立即刷新（SharedPreferences 非 Compose state） |
 | 276 | HTTP 400 不重发、提示改为可操作（上下文超长场景） |
+| 277 | 修 CI 假红：Robolectric 运行期下载 android-all jar 被 Maven Central HTTP 429 限流；单测走 Google 镜像 + 缓存 ~/.m2，失败诊断识别 429；顺带修掉被 429 掩盖的两个 400 语义真失败 |
 
 实测通过：Pixiv 登录 -> plugin_pixiv_search 返回作品 -> plugin_pixiv_download 带 Referer 下原图 -> 画廊渲染。
 
@@ -39,9 +40,8 @@
 - 日志：/data/data/io.github.mangi.eta/files/logs/eta-app.log
 
 ## 待办
-1. 确认 276 的 CI 结果（提交后未复核）
-2. SubAgentReplacementTest.failedProviderIsNotSilentlyReplacedAndSameProviderIsRejected
-   （SubAgentReplacementTest.kt:26）偶发失败，与插件改动无关，需判断是 flake 还是持续性回归
+1. ✅ 276 的 CI 结果已复核：run 48306528966 红，根因是 Robolectric 运行期下载 android-all jar 被 Maven Central HTTP 429 限流（438 处），221 个用例在 classMethod 阶段假红；277 已改走 Google 镜像 + 缓存 ~/.m2 + 429 诊断，发布成功
+2. ✅ SubAgentReplacementTest 的偶发失败判定为时间竞态 flake：get_task_result 的 wait_ms 是硬超时，1s 到点直接返回当前快照，runner 负载高时任务线程还没进终态，断言就见到 running。已改成 10s 有界轮询（terminal() helper），判据仍是任务自己写的 state
 3. 大项未启动：五层记忆 / 多智能体会议 / roleplay（都需先定数据模型）
 4. 崩溃覆盖层 Activity 兜底路径未用真实崩溃验证
 5. MijiaOAuthScreen 与新版登录对话框可考虑合并（都基于 createOAuthWebView）
@@ -61,3 +61,5 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - PluginAuthStore 读的是 SharedPreferences，非 Compose state，写完必须用令牌触发重组
 - QuickJS 的 JNI 方法名绝不能进 R8（-keep ... HostBridge）
 - 长会话上下文极易触顶（实测 451 条消息 / 20 万 token 触发 HTTP 400），大改动前先开新会话
+- Robolectric 的 android-all jar 是单测进程运行期自己下载，不进 Gradle 缓存；Maven Central 429 会让几百个用例在 classMethod 阶段假红，日志里只有 classMethod FAILED，得 grep "HTTP response code: 429" 才看得见
+- 改了失败语义（如 400 不再重发）必须同步测试断言，否则真红会被同类批量假红一起盖住
