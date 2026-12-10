@@ -206,11 +206,11 @@ internal object MemoryTierPolicy {
 
     /** 人工压低一层：权重一并扣 20，避免刚压下去又被下一次结算抬回来。 */
     fun manualLower(entry: MemoryTierEntry): MemoryTierEntry {
-        val target = entry.tier.previous() ?: return entry
-        return entry.copy(
-            tier = target,
-            weight = (entry.weight - MANUAL_LOWER_WEIGHT_LOSS).coerceAtLeast(0),
-        )
+        val target = entry.tier.previous()
+        val weight = (entry.weight - MANUAL_LOWER_WEIGHT_LOSS).coerceAtLeast(0)
+        // L0 已经没有下一层：这时的「降」只能表达成加速淘汰，所以照样扣权重，
+        // 否则用户在 L0 连点几次都会看到数字一动不动。
+        return if (target == null) entry.copy(weight = weight) else entry.copy(tier = target, weight = weight)
     }
 
     const val MANUAL_RAISE_WEIGHT_GAIN = 10
