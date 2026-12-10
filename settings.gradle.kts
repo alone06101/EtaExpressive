@@ -7,6 +7,10 @@ pluginManagement {
                 includeGroupByRegex("androidx.*")
             }
         }
+        // Maven Central 会对 CI 出口 IP 限流（HTTP 429，repo.maven.apache.org 与 repo1 都会），
+        // 高峰期直接拒下载，表现成配置/打包阶段随机 BUILD FAILED。Google 托管了 Central 的完整
+        // 镜像：先镜像、后官方源，别把外部限流当成代码问题。
+        maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
         gradlePluginPortal()
     }
@@ -20,6 +24,8 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        // 同上：compose-group-mapping 这类构建期依赖也会被 Central 的 429 拒掉。
+        maven("https://maven-central.storage-download.googleapis.com/maven2")
         mavenCentral()
     }
 }
