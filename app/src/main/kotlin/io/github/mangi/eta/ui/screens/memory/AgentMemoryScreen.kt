@@ -226,6 +226,14 @@ internal fun AgentMemoryScreen(
                                 onClick = { seedTiers() },
                             )
                         }
+                        item(surface = false) {
+                            M3Text(
+                                text = stringResource(R.string.memory_tiers_legend),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(top = 4.dp, bottom = 8.dp),
+                            )
+                        }
                         if (tierRows.isEmpty()) {
                             item {
                                 EtaSegmentedRow(

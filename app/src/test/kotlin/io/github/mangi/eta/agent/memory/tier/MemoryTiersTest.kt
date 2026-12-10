@@ -231,6 +231,15 @@ class MemoryTiersTest {
     }
 
     @Test
+    fun sanitizeBodyStripsListAndHeadingMarkers() {
+        val raw = "- 目标设备：tv.danmaku.bili 9.13.0\n\n## 子标题\n  * 细节一\n"
+        assertEquals(
+            "目标设备：tv.danmaku.bili 9.13.0\n子标题\n细节一",
+            MemoryTierPolicy.sanitizeBody(raw),
+        )
+    }
+
+    @Test
     fun sectionsOfSplitsTopLevelHeadingsAndDropsPreamble() {
         val md = "前言不该单独成条\n# 关系\n家人\n# 项目\nEta\n"
         val sections = MemoryTierPolicy.sectionsOf(md)

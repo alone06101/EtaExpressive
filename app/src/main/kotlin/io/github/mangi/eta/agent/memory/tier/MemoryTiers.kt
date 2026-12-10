@@ -229,7 +229,7 @@ internal object MemoryTierPolicy {
         val body = StringBuilder()
         fun flush() {
             val current = title ?: return
-            val text = body.toString().trim()
+            val text = sanitizeBody(body.toString())
             if (text.isNotEmpty()) out += current to text
         }
         for (line in markdown.split('\n')) {
@@ -252,9 +252,31 @@ internal object MemoryTierPolicy {
         return out
     }
 
+    /**
+     * 收录时清洗正文：去掉行首列表符号与标题标记、丢掉空行。
+     *
+     * MEMORY.md 是给人看的 Markdown，条目摘要只有两行：`- 目标设备：…` 这种前缀会白白吃掉
+     * 十几个字符，把真正有信息量的型号挤到省略号后面去。这里只做「去标记 + 压缩空行」，
+     * 不改写任何词句，用户原意不丢。
+     */
+    fun sanitizeBody(raw: String): String {
+        val cleaned = raw.split('\n').mapNotNull { line ->
+            var text = line.trim()
+            while (true) {
+                val stripped = when {
+                    text.startsWith("- ") || text.startsWith("* ") || text.startsWith("+ ") -> text.substring(2)
+                    text.startsWith("#") -> text.trimStart('#').trimStart()
+                    else -> null
+                } ?: break
+                text = stripped
+            }
+            text.takeIf { it.isNotEmpty() }
+        }
+        return cleaned.joinToString("\n")
+    }
+
     /** 节内容的稳定 id：标题与正文一起哈希，正文改了就是新条目（旧条目留给用户手动删）。 */
-    fun sectionId(title: String, body: String): String {
-        val digest = MessageDigest.getInstance("SHA-256")
+    fun sectionId(title: String, body: String): String {        val digest = MessageDigest.getInstance("SHA-256")
         digest.update(title.toByteArray(Charsets.UTF_8))
         digest.update(body.toByteArray(Charsets.UTF_8))
         return "mem-" + digest.digest().take(8).joinToString("") { "%02x".format(it) }

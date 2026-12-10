@@ -2596,6 +2596,7 @@
   <string name="memory_tiers_empty_summary">記憶被反覆用到時會從 L0 原文逐層升到 L4 長期。</string>
   <string name="memory_tiers_seed">從 MEMORY.md 收錄</string>
   <string name="memory_tiers_seed_summary">每個「# 」小節收錄為一條 L0 記憶，之後可以手動升層或降層。</string>
+  <string name="memory_tiers_legend">w 是權重（30 天沒被用到會掉 10 點），hits 是被引用次數。點 ↑ 升層、↓ 降層。</string>
   <string name="memory_tier_raise">升一層</string>
   <string name="memory_tier_lower">降一層</string>
   <string name="memory_tier_delete">刪除這條記憶</string>
