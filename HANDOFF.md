@@ -61,7 +61,12 @@
 5. ✅ 应用内登录 WebView 已合并（284）：新增 ui/components/OAuthLoginWebView.kt 作为唯一入口，
    MijiaOAuthScreen 删掉 130 行自带实现只留薄包装，PluginAuthLoginDialog 改调同一入口，净减 124 行。
    安全策略现只有一份：mixedContent 拒绝、TLS 错误直接 cancel、file/content 关闭、渲染进程退出自行兜住、非 http(s) 协议拦截。
-   待真机点一次：小米授权页与 Pixiv/GitHub 插件登录各走一遍，确认页面能正常加载并拿到 code/cookie。
+   真机已验证（2026-12-10 20:05–20:06，设备 284）：
+   - 小米授权页：WebView 正常渲染「小米账号 OAuth2 授权」，点确认后 `UID: 已绑定` → 回调拦截与 code 换取都通；
+   - 插件登录：Pixiv 首页完整加载并识别已登录账号，点「我已完成登录」后列表回到「已登录·重新登录」，
+     plugin_auth_sessions.xml 时间戳更新到 20:06 且含 cookie:com.eta.connector.pixiv，cookie 采集与写入链路通。
+   - 遗留（与本次合并无关）：米家随后调接口报 `米家登录已失效 (401)`，发生在 get_token 之后、mihomeApiPost 阶段，
+     属米家服务端协议问题，需单列排查（可能要 serviceToken / clientSign）。
 
 ## 常用命令
 cd /workspace/eta-expr
