@@ -57,7 +57,7 @@
    - 报告落盘：files/crash_reports/crash_1796873799734.txt、crash_1796873931770.txt、crash_1796874390685.txt（1176–1182 字节，含版本/进程/设备/线程/堆栈/面包屑）
    - 拉起时机：eta_crash_guard.xml 的 last_crash_ui_at=1796874390687 与崩溃时间戳 …685 只差 2ms，tryLaunchCrashReportUi 在崩溃当刻执行
    - 渲染：:crash 独立进程（pid 29045）完整显示 11:46 那份报告的堆栈与环境信息；点「重新打开」回 MainActivity，主进程 pid 29137 全程未重启
-   - 未验证分支：CrashOverlayService 浮窗（仅当 Activity 被后台启动限制挡掉时才走）
+   - 未验证分支：CrashOverlayService 浮窗（仅当 Activity 被后台启动限制挡掉时才走）——**用户已决定取消该项验证（2026-12-10），不再排期**
 5. MijiaOAuthScreen 与新版登录对话框可考虑合并（都基于 createOAuthWebView）
 
 ## 常用命令
