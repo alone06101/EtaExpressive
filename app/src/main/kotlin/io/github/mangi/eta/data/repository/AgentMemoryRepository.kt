@@ -3,7 +3,9 @@ package io.github.mangi.eta.data.repository
 import android.content.Context
 import android.util.AtomicFile
 import androidx.annotation.VisibleForTesting
+import io.github.mangi.eta.agent.memory.tier.MemoryTier
 import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
+import io.github.mangi.eta.agent.memory.tier.MemoryTierPolicy
 import io.github.mangi.eta.agent.memory.tier.MemoryTierStore
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.AssistantPrompt
