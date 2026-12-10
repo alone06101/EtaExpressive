@@ -58,7 +58,10 @@
    - 拉起时机：eta_crash_guard.xml 的 last_crash_ui_at=1796874390687 与崩溃时间戳 …685 只差 2ms，tryLaunchCrashReportUi 在崩溃当刻执行
    - 渲染：:crash 独立进程（pid 29045）完整显示 11:46 那份报告的堆栈与环境信息；点「重新打开」回 MainActivity，主进程 pid 29137 全程未重启
    - 未验证分支：CrashOverlayService 浮窗（仅当 Activity 被后台启动限制挡掉时才走）——**用户已决定取消该项验证（2026-12-10），不再排期**
-5. MijiaOAuthScreen 与新版登录对话框可考虑合并（都基于 createOAuthWebView）
+5. ✅ 应用内登录 WebView 已合并（284）：新增 ui/components/OAuthLoginWebView.kt 作为唯一入口，
+   MijiaOAuthScreen 删掉 130 行自带实现只留薄包装，PluginAuthLoginDialog 改调同一入口，净减 124 行。
+   安全策略现只有一份：mixedContent 拒绝、TLS 错误直接 cancel、file/content 关闭、渲染进程退出自行兜住、非 http(s) 协议拦截。
+   待真机点一次：小米授权页与 Pixiv/GitHub 插件登录各走一遍，确认页面能正常加载并拿到 code/cookie。
 
 ## 常用命令
 cd /workspace/eta-expr
