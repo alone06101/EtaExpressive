@@ -42,8 +42,13 @@
 ## 待办
 1. ✅ 276 的 CI 结果已复核：run 48306528966 红，根因是 Robolectric 运行期下载 android-all jar 被 Maven Central HTTP 429 限流（438 处），221 个用例在 classMethod 阶段假红；277 已改走 Google 镜像 + 缓存 ~/.m2 + 429 诊断，发布成功
 2. ✅ SubAgentReplacementTest 的偶发失败判定为时间竞态 flake：get_task_result 的 wait_ms 是硬超时，1s 到点直接返回当前快照，runner 负载高时任务线程还没进终态，断言就见到 running。已改成 10s 有界轮询（terminal() helper），判据仍是任务自己写的 state；build-debug run 48461990856 全量单测 + Release 构建 + 原签名校验全绿
-3. 五层记忆已开工（278 已发布，run 48470996820 全绿）：领域层 L0-L4、晋升/衰减策略、memory-tiers.json 存储、<memory_tiers> 注入、16 例单测均已落地。
-   踩坑：settle 曾经先把衰减值写回 weight 再拿它评估，等于每月扣两次 10 点，L3→L4（w≥80）永远差一口气；层级判定必须始终基于原始 weight，衰减只在返回时写一次。
+3. 五层记忆已落地（278 领域层 → 279 记忆页 UI，run 48496842272 全绿）：
+   领域层 L0-L4、晋升/衰减策略、memory-tiers.json 存储、<memory_tiers> 注入、18 例单测；
+   记忆页可看每条记忆的层号/权重/命中数，手动 ↑升层 / ↓降层 / 删除，另有「从 MEMORY.md 收录」把每个「# 」小节收成一条 L0。
+   踩坑一：settle 曾经先把衰减值写回 weight 再拿它评估，等于每月扣两次 10 点，L3→L4（w≥80）永远差一口气；层级判定必须基于原始 weight，衰减只在返回时写一次。
+   踩坑二：L0 手动降层别 early-return，否则最低层点按是空操作；改为到底也扣 20 权重（表达成加速淘汰）。
+   踩坑三：Repository 里用到的 MemoryTier / MemoryTierPolicy 必须显式 import，漏了就是 23 处 Unresolved reference。
+   下一步：运行期定期 settle（当前只在写入时结算，注入路径无副作用）；多智能体会议 / roleplay 仍未启动。
    下一步：记忆页的层级视图与手动晋升/降层入口；运行期定期 settle（当前只在写入时结算，注入路径无副作用）。
    多智能体会议 / roleplay 仍未启动（需先定数据模型）
 4. ✅ 崩溃覆盖层 Activity 兜底路径已用真实崩溃验证（2026-12-10 11:36 / 11:38 / 11:46 三次 shell-induced crash）：
