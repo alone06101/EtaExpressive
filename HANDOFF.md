@@ -49,8 +49,8 @@
    踩坑二：L0 手动降层别 early-return，否则最低层点按是空操作；改为到底也扣 20 权重（表达成加速淘汰）。
    踩坑三：Repository 里用到的 MemoryTier / MemoryTierPolicy 必须显式 import，漏了就是 23 处 Unresolved reference。
    下一步：运行期定期 settle（当前只在写入时结算，注入路径无副作用）；多智能体会议 / roleplay 仍未启动。
-   真机状态：设备已升到 279（用户自行安装，记忆页可见分层卡片）；280 的「分段行」视觉修复已发布但未覆盖安装。
-   280 修的正是 279 的真机观感问题：条目原先是裸 Column，没有卡片底色与首末圆角，夹在收录卡片与「记忆」卡片之间像掉出来的一块。
+   真机状态：设备已升到 281（用户自行安装）。281 的正文清洗只对新收录生效——判重按 id（标题+正文哈希），
+   282 改为按小节标题认同一条记忆并刷新 body，装 282 后点一次「从 MEMORY.md 收录」即可把老条目洗干净，层级/权重/命中数不动。
    下一步：记忆页的层级视图与手动晋升/降层入口；运行期定期 settle（当前只在写入时结算，注入路径无副作用）。
    多智能体会议 / roleplay 仍未启动（需先定数据模型）
 4. ✅ 崩溃覆盖层 Activity 兜底路径已用真实崩溃验证（2026-12-10 11:36 / 11:38 / 11:46 三次 shell-induced crash）：
@@ -79,4 +79,8 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 验证崩溃页别再 `am crash`：那会把前台会话整个打断（一次注入 = 用户的一次中断）。直接
   `am start -n io.github.mangi.eta/io.github.mangi.eta.ui.screens.crash.CrashReportActivity --es extra_report_file_name crash_<ts>.txt`
   就能用既有报告渲染同一页面，零进程杀伤；浮窗分支同理用 start-foreground-service 拉 CrashOverlayService
+- buildSrc 是**独立构建**：主 settings 的 Maven 镜像对它无效，asm:9.8 被 Central 回 429 时
+  `:buildSrc:compileJava` 33 秒就红。但 Gradle 9 默认 PREFER_SETTINGS_REPOSITORIES，
+  把 `repositories {}` 写进 buildSrc/build.gradle.kts 会被判违规（"repository was added by build file"），
+  必须写 buildSrc/settings.gradle.kts 的 dependencyResolutionManagement。
 - 改了失败语义（如 400 不再重发）必须同步测试断言，否则真红会被同类批量假红一起盖住
