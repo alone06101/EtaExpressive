@@ -281,8 +281,13 @@ class DispatchSchemaDriftMigrationTest {
         val context = RuntimeEnvironment.getApplication() as Context
         EtaDatabase.closeForTests()
         purgeProductionDatabase(context)
+        // 种子库用独立文件名：目标名 dbName 在本用例里此前从未被任何连接打开过，
+        // Room 打开复制过来的 v5 文件时不会命中同名连接缓存（原先的 flake 源）。
+        val seedName = "$dbName-seed5"
+        context.deleteDatabase(seedName)
+        context.deleteDatabase(dbName)
         val configuration = SupportSQLiteOpenHelper.Configuration.builder(context)
-            .name(dbName)
+            .name(seedName)
             .callback(
                 object : SupportSQLiteOpenHelper.Callback(5) {
                     override fun onCreate(db: SupportSQLiteDatabase) {
@@ -317,6 +322,10 @@ class DispatchSchemaDriftMigrationTest {
             )
             .build()
         FrameworkSQLiteOpenHelperFactory().create(configuration).also { it.writableDatabase }.close()
+        // 关掉种子连接后再搬到目标名：先 close 才能保证数据落到主文件而不是留在 -wal 里。
+        context.getDatabasePath(seedName).takeIf { it.isFile }
+            ?.copyTo(context.getDatabasePath(dbName), overwrite = true)
+        context.deleteDatabase(seedName)
 
         var opened: EtaDatabase? = null
         try {
@@ -344,7 +353,10 @@ class DispatchSchemaDriftMigrationTest {
         // 先走 Context.deleteDatabase 断开同名连接再清文件：只 unlink 主文件时，别的测试类
         // 留下的 SQLite 连接仍持有 fd，WAL checkpoint 会把旧版本写回同一个路径。
         context.deleteDatabase(dbName)
-        listOf(db, File("${'$'}{db.path}-wal"), File("${'$'}{db.path}-shm"), File("${'$'}{db.path}-journal"))
+        // 注意这里必须是 Kotlin 模板 ${db.path}：早先写成 ${'$'}{db.path} 会展开成字面量
+        // `${db.path}-wal`，等于从来没删过 -wal/-shm，残留连接一次 checkpoint 就能把旧
+        // 版本写回同一路径——那正是本组用例随机 expected:<44> but was:<5> 的来源之一。
+        listOf(db, File("${db.path}-wal"), File("${db.path}-shm"), File("${db.path}-journal"))
             .forEach { it.delete() }
     }
 
@@ -456,8 +468,11 @@ class DispatchSchemaDriftMigrationTest {
         version: Int,
         stripDispatchParentColumn: Boolean = false,
     ) {
+        // 种子库与目标库分离，理由同 v5 用例：同名路径的旧 SQLite 连接会把版本写回。
+        val seedName = "$name-seed-v$version"
+        context.deleteDatabase(seedName)
         val configuration = SupportSQLiteOpenHelper.Configuration.builder(context)
-            .name(name)
+            .name(seedName)
             .callback(
                 object : SupportSQLiteOpenHelper.Callback(version) {
                     override fun onCreate(db: SupportSQLiteDatabase) {
@@ -496,6 +511,10 @@ class DispatchSchemaDriftMigrationTest {
                 helper.writableDatabase
                 helper.close()
             }
+        // 关掉种子连接后复制到目标名：目标路径此前没有连接打开过，Room 读到的就是干净种子库。
+        context.getDatabasePath(seedName).takeIf { it.isFile }
+            ?.copyTo(context.getDatabasePath(name), overwrite = true)
+        context.deleteDatabase(seedName)
     }
 
     private companion object {
