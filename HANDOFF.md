@@ -1,0 +1,63 @@
+# 会话交接（写于 etaexp.276）
+
+## 环境
+- 仓库：/workspace/eta-expr（alone06101/EtaExpressive，分支 main）
+- 构建：CI（GitHub Actions auto-release.yml）；提交前必须通过 python3 tools/preflight.py
+- 版本规则：versionName = 5.7.6-etaexp.NNN；versionCode 逐版 +1（276 = 2026120732）
+- 提交身份：git -c user.name="caudi" -c user.email="caudi@local" commit
+- 推送：git push -q origin HEAD:main（失败重试不超过 3 次）
+- 设备：Xiaomi 22081212C / Android 17 / 包名 io.github.mangi.eta
+
+## 已完成：连接器中心（259 到 276，全链路闭环）
+| 版本 | 内容 |
+| --- | --- |
+| 259 | manifest auth 块解析 + 三条硬校验 |
+| 260 | 应用内 WebView 登录对话框 + Cookie 抓取 + PluginAuthStore |
+| 261 | Cookie 注入 JS 运行时：auth.cookie / auth.status / Eta.auth.* |
+| 262 | 移植 CustomWebConnectorGenerator + useAuth / http.download / auth.isConnected |
+| 263 | 插件中心「自定义网站连接器」入口与表单 |
+| 266 | 表单补 Surface 背景（Dialog 默认透明导致文字重叠） |
+| 267 / 269 | 列表「去登录」入口（269 修编译错误：回调改为行参数） |
+| 268 | 插件工具发现失败写日志（原来静默吞异常） |
+| 270 | keep QuickJsNativeBridge.HostBridge（R8 改名导致 JNI NoSuchMethodError） |
+| 271 | 会话统计条紧凑化，不再与工具栏重叠 |
+| 272 | 四个内置连接器（Pixiv / GitHub / 小红书 / B站）+ check_cookie 校验 |
+| 273 | token 类鉴权（auth.fields + 凭据对话框 + auth.getField） |
+| 274 | auth 写入 registry（PluginStorage.writeAll 漏序列化，登录入口不显示） |
+| 275 | 登录后列表立即刷新（SharedPreferences 非 Compose state） |
+| 276 | HTTP 400 不重发、提示改为可操作（上下文超长场景） |
+
+实测通过：Pixiv 登录 -> plugin_pixiv_search 返回作品 -> plugin_pixiv_download 带 Referer 下原图 -> 画廊渲染。
+
+## 设备当前状态
+- 已装插件：Pixiv（工具 2）、哔哩哔哩（工具 3）、GitHub（工具 3）、Python 官网（工具 2）
+- 登录态：/data/data/io.github.mangi.eta/shared_prefs/plugin_auth_sessions.xml
+  - cookie:com.eta.connector.pixiv（含 PHPSESSID）
+  - cookie:com.eta.connector.bilibili（含 SESSDATA）
+  - field:com.eta.connector.github:token
+- 插件注册表：/data/data/io.github.mangi.eta/files/plugins/registry.json
+- 日志：/data/data/io.github.mangi.eta/files/logs/eta-app.log
+
+## 待办
+1. 确认 276 的 CI 结果（提交后未复核）
+2. SubAgentReplacementTest.failedProviderIsNotSilentlyReplacedAndSameProviderIsRejected
+   （SubAgentReplacementTest.kt:26）偶发失败，与插件改动无关，需判断是 flake 还是持续性回归
+3. 大项未启动：五层记忆 / 多智能体会议 / roleplay（都需先定数据模型）
+4. 崩溃覆盖层 Activity 兜底路径未用真实崩溃验证
+5. MijiaOAuthScreen 与新版登录对话框可考虑合并（都基于 createOAuthWebView）
+
+## 常用命令
+cd /workspace/eta-expr
+python3 tools/preflight.py
+cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover -s .
+
+## 踩过的坑（省时间用）
+- Python 脚本按锚点插入代码时，必须确认插入点所在作用域能访问到所用变量
+  （两次踩：showOverlayOrFalse 用 appContext、PluginRow 用主函数 authTick）
+- grep -c '"auth"' 会数到 permissions 数组里的同名元素，不能用来判断 auth 块是否存在
+- ui/screens/ 下含 @Composable 的文件必须出现 EtaDimens（DesignSystemRulesTest）
+- 全仓每个 object : WebViewClient() 都必须实现 onRenderProcessGone
+  （test_webview_renderer_exit_contract.py，新增文件要同步更新期望集合）
+- PluginAuthStore 读的是 SharedPreferences，非 Compose state，写完必须用令牌触发重组
+- QuickJS 的 JNI 方法名绝不能进 R8（-keep ... HostBridge）
+- 长会话上下文极易触顶（实测 451 条消息 / 20 万 token 触发 HTTP 400），大改动前先开新会话
