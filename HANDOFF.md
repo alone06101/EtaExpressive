@@ -91,4 +91,8 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   `:buildSrc:compileJava` 33 秒就红。但 Gradle 9 默认 PREFER_SETTINGS_REPOSITORIES，
   把 `repositories {}` 写进 buildSrc/build.gradle.kts 会被判违规（"repository was added by build file"），
   必须写 buildSrc/settings.gradle.kts 的 dependencyResolutionManagement。
+- DispatchSchemaDriftMigrationTest 的随机红有两个真根因，都已在 286 修掉：① purgeProductionDatabase 里
+  `-wal` / `-shm` / `-journal` 的路径写成字面量（模板转义漏了），旁路文件永远删不到，残留连接一次
+  checkpoint 就把旧版本写回主路径；② 种子库与目标库同名，Room 会复用同路径旧连接视图。修法是真模板 +
+  种子库独立文件名（`…-seed-vN` / `…-seed5`）后再复制到目标名，而不是加重试次数掩盖。
 - 改了失败语义（如 400 不再重发）必须同步测试断言，否则真红会被同类批量假红一起盖住
