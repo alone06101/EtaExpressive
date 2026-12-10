@@ -333,6 +333,24 @@ internal data class RenderedTiers(
     val omitted: List<String>,
 )
 
+/**
+ * 结算节流：衰减按天算，没必要每次读取都写一遍盘。
+ *
+ * 放在这里而不是 Repository，是为了让「多久算一次」这条规则可以被单测钉住——
+ * 它决定的是记忆会不会被读到的时候顺手改掉，是最容易被一不小心写成「每次写」的地方。
+ */
+internal object MemoryTierSettlePolicy {
+    const val INTERVAL_MS = 24L * 60L * 60L * 1_000L
+
+    fun isDue(lastSettledAtMs: Long, nowMs: Long, intervalMs: Long = INTERVAL_MS): Boolean {
+        if (nowMs <= 0) return false
+        if (lastSettledAtMs <= 0) return true
+        // 时钟被往回调（用户改时间/跨时区还原）时不能把间隔算成负数而永远不结算。
+        if (nowMs < lastSettledAtMs) return true
+        return nowMs - lastSettledAtMs >= intervalMs
+    }
+}
+
 internal data class MemoryTierContext(
     val section: String,
     val summary: String,

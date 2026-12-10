@@ -6,6 +6,7 @@ import androidx.annotation.VisibleForTesting
 import io.github.mangi.eta.agent.memory.tier.MemoryTier
 import io.github.mangi.eta.agent.memory.tier.MemoryTierEntry
 import io.github.mangi.eta.agent.memory.tier.MemoryTierPolicy
+import io.github.mangi.eta.agent.memory.tier.MemoryTierSettlePolicy
 import io.github.mangi.eta.agent.memory.tier.MemoryTierStore
 import io.github.mangi.eta.data.datastore.SettingsDataStore
 import io.github.mangi.eta.data.model.AssistantPrompt
@@ -92,6 +93,9 @@ internal class AgentMemoryStore(
      * 而分层条目带 weight/hits/tier 这类机器字段，混进正文会污染用户的编辑体验。
      */
     fun tierStore(): MemoryTierStore = MemoryTierStore(File(memoryDir, MemoryTierStore.FILE_NAME))
+
+    /** 上一次运行期结算的时间戳文件；与 tiers 同目录，跟随助手目录一起被备份/删除。 */
+    fun tierSettleMarker(): File = File(memoryDir, TIER_SETTLE_MARKER)
 
     fun snapshot(): AgentMemorySnapshot = withStorageLock {
         snapshotLocked()
@@ -530,6 +534,9 @@ internal class AgentMemoryStore(
         const val CLEAR_CONFIRMATION = "DELETE_ALL"
 
         const val FILE_NAME = "MEMORY.md"
+
+        /** 运行期结算的时间戳文件名，仅本模块内使用。 */
+        const val TIER_SETTLE_MARKER = ".tiers-settled-at"
         private const val DEFAULT_START_LINE = 1
         private const val SEARCH_WINDOW_LINES = 6
         private const val MAX_SECTION_EXPANSION_LINES = 24
@@ -676,9 +683,32 @@ internal object AgentMemoryRepository {
         storeFor(assistantId).delete()
     }
 
-    /** 读取五层记忆条目。读路径不做结算，保证注入内容与上一次写入逐字节一致。 */
-    fun tierEntries(assistantId: String = currentAssistantId()): List<MemoryTierEntry> =
-        runCatching { storeFor(assistantId).tierStore().load() }.getOrElse { emptyList() }
+    /**
+     * 读取五层记忆条目。
+     *
+     * 读取本身不改条目，但距上次结算满 24 小时会顺带结算一次：分层若只在 memory_write 时衰减，
+     * 长期只聊天、从不写记忆的助手就永远停在原层，等于分层只对「爱写记忆的助手」生效。
+     * 节流保证最多每天一次写盘，同一天内注入内容保持逐字节稳定。
+     */
+    fun tierEntries(assistantId: String = currentAssistantId()): List<MemoryTierEntry> {
+        val store = storeFor(assistantId)
+        settleTiersIfDue(store, System.currentTimeMillis())
+        return runCatching { store.tierStore().load() }.getOrElse { emptyList() }
+    }
+
+    private fun settleTiersIfDue(store: AgentMemoryStore, nowMs: Long) {
+        val marker = store.tierSettleMarker()
+        val last = runCatching { marker.readText().trim().toLong() }.getOrDefault(0L)
+        if (!MemoryTierSettlePolicy.isDue(last, nowMs)) return
+        runCatching {
+            val tiers = store.tierStore()
+            // 空库不必落盘：写一个空的 memory-tiers.json 只会让「有没有分层记忆」更难判断。
+            if (tiers.load().isNotEmpty()) {
+                tiers.settleAll(nowMs)
+                marker.writeText(nowMs.toString())
+            }
+        }
+    }
 
     /** 写入或更新一条分层记忆（同 id 覆盖）。 */
     fun upsertTierEntry(

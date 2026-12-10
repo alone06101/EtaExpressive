@@ -231,6 +231,17 @@ class MemoryTiersTest {
     }
 
     @Test
+    fun settleIsDueOncePerDayAndSurvivesClockRollback() {
+        val now = 10_000_000L
+        assertTrue(MemoryTierSettlePolicy.isDue(0L, now))
+        assertFalse(MemoryTierSettlePolicy.isDue(now, now + MemoryTierSettlePolicy.INTERVAL_MS - 1))
+        assertTrue(MemoryTierSettlePolicy.isDue(now, now + MemoryTierSettlePolicy.INTERVAL_MS))
+        // 时钟被往回调也要结算一次，否则永远追不上 lastSettledAt
+        assertTrue(MemoryTierSettlePolicy.isDue(now, now - 1))
+        assertFalse(MemoryTierSettlePolicy.isDue(0L, 0L))
+    }
+
+    @Test
     fun sanitizeBodyStripsListAndHeadingMarkers() {
         val raw = "- 目标设备：tv.danmaku.bili 9.13.0\n\n## 子标题\n  * 细节一\n"
         assertEquals(
