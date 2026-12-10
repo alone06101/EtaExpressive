@@ -22,6 +22,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.ui.components.createOAuthLoginWebView
 import io.github.mangi.eta.ui.adaptive.EtaDimens
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -98,50 +99,19 @@ internal fun PluginAuthLoginDialog(
                         .fillMaxWidth()
                         .weight(1f),
                     factory = { viewContext ->
-                        WebView(viewContext).apply {
-                            layoutParams = ViewGroup.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                            )
-                            setBackgroundColor(background.toArgb())
-                            settings.javaScriptEnabled = true
-                            settings.domStorageEnabled = true
-                            settings.databaseEnabled = true
-                            settings.loadsImagesAutomatically = true
-                            settings.useWideViewPort = true
-                            settings.loadWithOverviewMode = true
-                            // 登录凭据经此输入：保持默认的 TLS 与 Safe Browsing，不做任何降级。
-                            CookieManager.getInstance().setAcceptCookie(true)
-                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-                            webViewClient = object : WebViewClient() {
-                                /**
-                                 * 渲染进程被系统回收时必须自己兜住：不声明的话整个应用会被一起杀掉。
-                                 * 这里只做「承认这件事、提示用户重开」，不对已死的 WebView 发任何命令。
-                                 */
-                                override fun onRenderProcessGone(
-                                    view: WebView,
-                                    detail: android.webkit.RenderProcessGoneDetail,
-                                ): Boolean {
-                                    pageError = "登录页的渲染进程已退出，请关闭后重新打开登录"
-                                    webViewRef = null
-                                    runCatching { view.destroy() }
-                                    return true
-                                }
-
-                                override fun onReceivedError(
-                                    view: WebView,
-                                    request: android.webkit.WebResourceRequest,
-                                    error: android.webkit.WebResourceError,
-                                ) {
-                                    // 只有主框架失败才提示；子资源失败的噪声太多。
-                                    if (request.isForMainFrame) {
-                                        pageError = "页面加载失败：" + error.description
-                                    }
-                                }
-                            }
-                            loadUrl(spec.loginUrl)
-                            webViewRef = this
-                        }
+                        createOAuthLoginWebView(
+                            context = viewContext,
+                            url = spec.loginUrl,
+                            backgroundColor = background.toArgb(),
+                            onMainFrameError = { detail ->
+                                pageError = "页面加载失败：" + (detail ?: "")
+                            },
+                            onRendererGone = {
+                                pageError = "登录页的渲染进程已退出，请关闭后重新打开登录"
+                                webViewRef = null
+                            },
+                            onCreated = { webViewRef = it },
+                        )
                     },
                 )
                 Row(

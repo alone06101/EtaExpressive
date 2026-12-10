@@ -48,7 +48,9 @@ import io.github.mangi.eta.ui.adaptive.EtaDialogActions
 import io.github.mangi.eta.ui.adaptive.EtaScaffold
 import io.github.mangi.eta.ui.adaptive.EtaSegmentedTextField
 import io.github.mangi.eta.ui.adaptive.EtaStatus
+import io.github.mangi.eta.ui.components.MOBILE_CHROME_USER_AGENT
 import io.github.mangi.eta.ui.components.TopBarIconButton
+import io.github.mangi.eta.ui.components.createOAuthLoginWebView
 import java.util.concurrent.atomic.AtomicBoolean
 
 /** 小米 OAuth 回调跳转前缀（homeassistant.local 为上游 yooma1 约定的占位回调域）。 */
@@ -214,137 +216,6 @@ internal fun MijiaOAuthScreen(onBack: () -> Unit) {
     }
 }
 
-/**
- * 小米 OAuth 登录 WebView：标准移动端 Chrome UA，拦截回调 URL 提取 code。
- *
- * [backgroundColor] 传主题背景色（调用方从 colorScheme 换算），避免深色模式下
- * WebView 初始白屏；进度与 URL 状态不外抛（页面内无消费方）。
- * [onRendererGone] 渲染进程崩溃后由调用方清空引用（本函数作用域外）。
- */
-@SuppressLint("SetJavaScriptEnabled")
-private fun createOAuthWebView(
-    context: android.content.Context,
-    authorizeUrl: String,
-    backgroundColor: Int,
-    onError: (String?) -> Unit,
-    consumeRedirect: (String?) -> Boolean,
-    onCreated: (WebView) -> Unit,
-    onRendererGone: () -> Unit,
-): WebView = WebView(context).apply {
-    onCreated(this)
-    layoutParams = FrameLayout.LayoutParams(
-        ViewGroup.LayoutParams.MATCH_PARENT,
-        ViewGroup.LayoutParams.MATCH_PARENT,
-    )
-    setBackgroundColor(backgroundColor)
-    setLayerType(View.LAYER_TYPE_NONE, null)
-    settings.javaScriptEnabled = true
-    settings.domStorageEnabled = true
-    settings.databaseEnabled = true
-    settings.loadsImagesAutomatically = true
-    settings.useWideViewPort = true
-    settings.loadWithOverviewMode = true
-    settings.javaScriptCanOpenWindowsAutomatically = true
-    // 登录页是 https://account.xiaomi.com，不放行混合内容，也不关闭 Safe Browsing；
-    // 登录凭据经此 WebView 输入，任何 TLS/内容降级都不接受。
-    settings.mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-    settings.safeBrowsingEnabled = true
-    // 授权页不需要访问 file/content 协议，关掉以免页面借 WebView 读取本地内容。
-    settings.allowFileAccess = false
-    settings.allowContentAccess = false
-    settings.setSupportZoom(true)
-    settings.builtInZoomControls = true
-    settings.displayZoomControls = false
-    // 使用标准移动端 Chrome UA，避免小米登录前端拒绝自定义客户端 UA
-    settings.userAgentString =
-        "Mozilla/5.0 (Linux; Android 16; RMX5200) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36"
-
-    CookieManager.getInstance().setAcceptCookie(true)
-    CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
-
-    webViewClient = object : WebViewClient() {
-        override fun shouldOverrideUrlLoading(
-            view: WebView?,
-            request: WebResourceRequest?,
-        ): Boolean {
-            val target = request?.url?.toString()
-            if (consumeRedirect(target)) return true
-            if (!target.isNullOrBlank() &&
-                !target.startsWith("http://", ignoreCase = true) &&
-                !target.startsWith("https://", ignoreCase = true)
-            ) {
-                // 拦截 miaccount:// 等自定义协议，防止跳到错误页
-                return true
-            }
-            return false
-        }
-
-        @Deprecated("Deprecated in Java")
-        override fun shouldOverrideUrlLoading(view: WebView?, url: String?): Boolean {
-            if (consumeRedirect(url)) return true
-            if (!url.isNullOrBlank() &&
-                !url.startsWith("http://", ignoreCase = true) &&
-                !url.startsWith("https://", ignoreCase = true)
-            ) {
-                return true
-            }
-            return false
-        }
-
-        override fun onPageStarted(view: WebView?, url: String?, favicon: Bitmap?) {
-            if (consumeRedirect(url)) {
-                view?.stopLoading()
-                return
-            }
-            onError(null)
-            super.onPageStarted(view, url, favicon)
-        }
-
-        override fun onReceivedError(
-            view: WebView?,
-            request: WebResourceRequest?,
-            error: WebResourceError?,
-        ) {
-            if (consumeRedirect(request?.url?.toString())) return
-            if (request?.isForMainFrame == true) {
-                onError(
-                    context.getString(
-                        R.string.mijia_web_error_hint,
-                        error?.description ?: context.getString(R.string.mijia_web_error_unknown),
-                    ),
-                )
-            }
-        }
-
-        override fun onReceivedSslError(
-            view: WebView?,
-            handler: SslErrorHandler?,
-            error: SslError?,
-        ) {
-            // 这里显示的是小米账号登录页，证书校验失败一律拒绝，绝不放行
-            // （上游「自签中间页」的绕过会直接暴露账号密码与授权码）。
-            handler?.cancel()
-            onError(context.getString(R.string.mijia_web_error_tls))
-        }
-
-        override fun onRenderProcessGone(
-            view: WebView?,
-            detail: RenderProcessGoneDetail?,
-        ): Boolean {
-            // 渲染进程崩溃：死 WebView 立即销毁（BrowserUseManager 同款契约——
-            // 每个匿名 WebViewClient 必须处理），提示用户经顶栏「清 Cookie 重载」重建；
-            // 调用方清空引用后，reloadWithCleanCookies 会换 key 重建整页。
-            runCatching {
-                (view?.parent as? ViewGroup)?.removeView(view)
-                view?.destroy()
-            }
-            onRendererGone()
-            onError(context.getString(R.string.mijia_web_renderer_gone))
-            return true
-        }
-    }
-    loadUrl(authorizeUrl)
-}
 
 private fun clearWebViewCookies() {
     runCatching {
@@ -438,3 +309,38 @@ private fun MijiaManualOAuthPasteDialog(
         }
     }
 }
+
+/**
+ * 小米授权页的薄包装：UA、缩放与错误文案留在本页，WebView 的安全配置统一由
+ * [createOAuthLoginWebView] 负责——两套并行配置正是这次合并要消掉的东西。
+ */
+private fun createOAuthWebView(
+    context: android.content.Context,
+    authorizeUrl: String,
+    backgroundColor: Int,
+    onError: (String?) -> Unit,
+    consumeRedirect: (String?) -> Boolean,
+    onCreated: (WebView) -> Unit,
+    onRendererGone: () -> Unit,
+): WebView = createOAuthLoginWebView(
+    context = context,
+    url = authorizeUrl,
+    backgroundColor = backgroundColor,
+    userAgent = MOBILE_CHROME_USER_AGENT,
+    enableZoom = true,
+    consumeRedirect = consumeRedirect,
+    onMainFrameError = { detail ->
+        onError(
+            context.getString(
+                R.string.mijia_web_error_hint,
+                detail ?: context.getString(R.string.mijia_web_error_unknown),
+            ),
+        )
+    },
+    onSslError = { onError(context.getString(R.string.mijia_web_error_tls)) },
+    onRendererGone = {
+        onRendererGone()
+        onError(context.getString(R.string.mijia_web_renderer_gone))
+    },
+    onCreated = onCreated,
+)
