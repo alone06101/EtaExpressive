@@ -2,6 +2,7 @@ package io.github.mangi.eta.agent.mijia
 
 import android.content.Context
 import android.net.Uri
+import io.github.mangi.eta.core.AppFileLogger
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -263,7 +264,6 @@ internal object MijiaCloudClient {
                         return mihomeApiPost(context, urlPath, payload, timeoutMs, retriedAfterRefresh = true)
                     }
                 }
-                MijiaStore.clearAuth(context, "米家登录状态已失效 (401)，请重新登录")
                 // 401 的真实原因只能从服务端原话里看：是 token 类型不对、bizId 不匹配还是
                 // clientSign 缺失，光靠 HTTP 状态码区分不出来。只取 message/error 字段，
                 // 不把可能含凭据的整段 body 抛给界面。
@@ -271,7 +271,15 @@ internal object MijiaCloudClient {
                     val json = JSONObject(body)
                     json.optString("message").ifBlank { json.optString("error") }
                 }.getOrDefault("").replace('\n', ' ').take(120)
-                error("米家登录已失效 (401)，请重新授权" + hint.takeIf { it.isNotBlank() }?.let { "。服务端：$it" }.orEmpty())
+                val hintSuffix = hint.takeIf { it.isNotBlank() }?.let { "。服务端：$it" }.orEmpty()
+                // 界面提示会消失、prefs 会被下一次操作覆盖，日志才是复现后唯一可回看的地方。
+                AppFileLogger.warn(
+                    "Mijia 401 path=" + urlPath + " host=" + host +
+                        " biz=haapi app=" + OAUTH2_CLIENT_ID +
+                        " body=" + body.replace('\n', ' ').take(240),
+                )
+                MijiaStore.clearAuth(context, "米家登录状态已失效 (401)，请重新登录" + hintSuffix)
+                error("米家登录已失效 (401)，请重新授权" + hintSuffix)
             }
             check(status == 200 && body.isNotBlank()) {
                 "米家接口请求失败 ($urlPath HTTP $status): ${body.take(160)}"
