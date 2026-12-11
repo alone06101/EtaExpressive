@@ -245,7 +245,10 @@ internal object MijiaCloudClient {
             setRequestProperty("Host", host)
             setRequestProperty("X-Client-BizId", "haapi")
             setRequestProperty("Content-Type", "application/json")
-            setRequestProperty("Authorization", "Bearer $token")
+            // 官方 xiaomi_home 集成写的是 `Bearer{token}`（Bearer 后**没有空格**）。
+            // 我们此前用 `Bearer $token`，passport 解析 Authorization 时按固定偏移取 token，
+            // 多一个空格就取错位，米家侧直接回 `passport validate token fail, code:96008`。
+            setRequestProperty("Authorization", "Bearer$token")
             setRequestProperty("X-Client-AppId", OAUTH2_CLIENT_ID)
             setRequestProperty("User-Agent", userAgent(context))
         }
