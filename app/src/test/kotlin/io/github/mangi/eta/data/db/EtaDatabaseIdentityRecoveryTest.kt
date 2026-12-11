@@ -14,7 +14,6 @@ import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -28,9 +27,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(application = Application::class, sdk = [36])
 class EtaDatabaseIdentityRecoveryTest {
-    /** 同 [DispatchSchemaDriftMigrationTest]：固定 eta.db 与跨类连接导致偶发，见规则注释。 */
-    @get:Rule
-    private val databaseRetry = DatabaseTestRetryRule()
+    /** 种子库已按路径隔离（见用例内 seedName），不再依赖重试压偶发。 */
 
     /** 与迁移测试同理：用独立库名，避开跨类 eta.db 竞争。 */
     private lateinit var dbName: String
@@ -77,9 +74,12 @@ class EtaDatabaseIdentityRecoveryTest {
         val context = ApplicationProvider.getApplicationContext<Application>()
         // 种一个 version=41 但没有任何业务表、指纹又是错的库：删 master table 后
         // Room 全量校验发现表全缺，必须抛明确错误而不是静默改库或静默放行。
+        // 种子库与目标库分离：同名路径上的旧连接会把版本/结构写回，正是本类此前要靠重试兜住的原因。
+        val seedName = "$dbName-seed-mismatch"
+        context.deleteDatabase(seedName)
         val helper = FrameworkSQLiteOpenHelperFactory().create(
             SupportSQLiteOpenHelper.Configuration.builder(context)
-                .name(dbName)
+                .name(seedName)
                 .callback(object : SupportSQLiteOpenHelper.Callback(ETA_SCHEMA_VERSION) {
                     override fun onCreate(db: SupportSQLiteDatabase) {
                         db.execSQL("CREATE TABLE room_master_table (id INTEGER PRIMARY KEY, identity_hash TEXT NOT NULL)")
@@ -92,6 +92,9 @@ class EtaDatabaseIdentityRecoveryTest {
         )
         helper.writableDatabase
         helper.close()
+        context.getDatabasePath(seedName).takeIf { it.isFile }
+            ?.copyTo(context.getDatabasePath(dbName), overwrite = true)
+        context.deleteDatabase(seedName)
 
         try {
             EtaDatabase.get(context)

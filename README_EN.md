@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.289**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.290**.
 
+- etaexp.290: drops the retry crutch from the database tests. `DispatchSchemaDriftMigrationTest`, `EtaDatabaseIdentityRecoveryTest` and `EtaConversationAnalysisTest` used `DatabaseTestRetryRule` to turn flaky reds green; the 286 seed-file isolation and UUID database names removed the same-path connection race at its root, so the rule (and its class) is gone — a red is a red again.
 - etaexp.289: adds `ExternalCallDiagnostics`, a single sink for outbound calls. Failures log `ExtCall fail scope/path/status/body(≤240)`, successes log `ExtCall ok scope/path/ms`, so one grep reconstructs the whole timeline. Mijia's 401 and its successful sync both go through it — previously only failures were recorded. No behaviour change.
 - etaexp.288: fixes the real Mijia 401 — `passport validate token fail, code:96008`. The API call sent `Authorization: Bearer $token` (with a space) while Xiaomi's own `xiaomi_home` integration sends `Bearer{token}` (no space); passport slices the token at a fixed offset, so one extra space shifts it entirely. Matched the official form.
 - etaexp.287: Mijia 401 is now captured on disk. On a 401 the app logs path / host / biz / app plus the first 240 chars of the response body, and appends the server's own message to `mijia_last_error`. Previously the UI toast vanished and the pref was overwritten, so the server's reason was gone right after reproducing.

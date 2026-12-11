@@ -15,7 +15,6 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -36,13 +35,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36])
 class DispatchSchemaDriftMigrationTest {
-    /**
-     * 这个类要打开固定库名 eta.db，而同一 Robolectric worker 里其它测试类也会打开它；
-     * 跨类的 SQLite 连接无法从用例内部关闭，偶发读到别人的库。用重试把偶发挡掉，
-     * 持续失败仍然会红。
-     */
-    @get:Rule
-    private val databaseRetry = DatabaseTestRetryRule()
+    /** 以前这里靠 DatabaseTestRetryRule 压偶发；286 用种子库隔离根治后已移除，真红即真红。 */
 
     /**
      * 本类每个用例使用独立库名。
