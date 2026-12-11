@@ -34,7 +34,7 @@
 
 | 项 | 原因 |
 |---|---|
-| 角色会话标题 | 本仓没有 Mangi 的 roleplay 链路（无 RoleplayBinding、CharacterRepository、AgentAppState.roleplay），标题来源不同 |
+| 角色会话标题 | 本仓**有**角色卡链路（CharacterCard / CharacterCardInjector / CharacterListScreen：酒馆 v2 卡导入、设定块与世界书注入、开场白），但**没有** Mangi 的 RoleplayBinding 会话绑定体系（无 RoleplayBinding、CharacterRepository、AgentAppState.roleplay）。标题来源不同，两件事不要混为一谈 |
 | 默认思考深度 | 已具备 THINKING_EFFORT 体系 |
 | 翻页竞态 | 本仓分页实现已避开该竞态 |
 | 512K 与超长上下文预设 | 已支持手填 contextWindow；是否需要快捷档见第五节 |

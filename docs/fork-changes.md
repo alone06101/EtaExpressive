@@ -5,6 +5,25 @@ README 顶部的引用块只放 9 条概览；这里是完整清单（115 条，
 
 概览见 [README](../README.md)，实现细节见 [Releases](https://github.com/alone06101/EtaExpressive/releases)、[提交历史](https://github.com/alone06101/EtaExpressive/commits/main) 与 [工程失败模式](engineering-failure-modes.md)。
 
+## 状态总览（2026-12-11）
+
+逐条给 115 条打状态不现实，这里只列**容易误判「已完成」的高风险主题**。
+口径：CI = 能自动验证的部分（编译/单测/预检）通过；真机 = 至少在设备上跑通过一次主路径。
+
+| 主题 | CI | 真机 | 依据 / 备注 |
+| --- | --- | --- | --- |
+| 五层记忆（278–283, 288） | ✅ | ✅ | 收录、清洗、手动升降层、按天结算均在 282/288 上验过 |
+| 登录 WebView 合并（284） | ✅ | ✅ | 小米授权页 + Pixiv 插件登录各走一次，cookie 落进 plugin_auth_sessions |
+| 米家直连（285–288） | ✅ | ✅ | 288 同步出设备（did 564639890）与家庭（homeId 863001658918） |
+| 崩溃覆盖层 Activity 路径 | ✅ | ✅ | 三次真实崩溃 + 零崩溃复现；浮窗分支用户已取消 |
+| 外部请求诊断 ExtCall（289） | ✅ | 待验 | 装 289 后进一次米家页，`grep "ExtCall "` 应出现 ok 行 |
+| 移除测试重试兜底（290） | ✅ | — | 纯测试改动，无运行时影响 |
+| 定时任务 | ✅ | ✅ | 历史实测手动试跑 3.5s 返回并写结果 |
+| 答复自查（A→B→A） | ✅ | 待验 | 需真机跑一轮看卡片三段对照 |
+| 角色卡（导入/设定注入/开场白） | ✅ | 待验 | 代码在 CharacterCard*，未记录真机导入过卡 |
+| WebDAV 云端备份 | ✅ | 待验 | 未记录真机完成一次上传与恢复 |
+| 七渠道生图 | ✅ | 部分 | 只记录过渠道可用性，未逐渠道各出一张 |
+
 ## 分主题清单
 
 - **Vertex AI 生图打通**：新增 vertex_generate_content 端点，七个渠道全部可用（OpenAI 兼容 / xAI Grok / 火山 Seedream / 硅基流动 / Gemini AI Studio / 阿里 Qwen-Image / Vertex AI），鉴权填 gcloud auth print-access-token 的输出。
