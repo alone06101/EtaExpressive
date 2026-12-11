@@ -2,7 +2,7 @@ package io.github.mangi.eta.agent.mijia
 
 import android.content.Context
 import android.net.Uri
-import io.github.mangi.eta.core.AppFileLogger
+import io.github.mangi.eta.core.ExternalCallDiagnostics
 import org.json.JSONArray
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -235,6 +235,7 @@ internal object MijiaCloudClient {
         retriedAfterRefresh: Boolean = false,
     ): JSONObject {
         val token = ensureValidAccessToken(context).getOrThrow()
+        val startedAtMs = System.currentTimeMillis()
         val auth = MijiaStore.loadAuth(context)
         val host = apiHost(auth.cloudServer)
         val conn = (URL("https://$host$urlPath").openConnection() as HttpURLConnection).apply {
@@ -276,10 +277,12 @@ internal object MijiaCloudClient {
                 }.getOrDefault("").replace('\n', ' ').take(120)
                 val hintSuffix = hint.takeIf { it.isNotBlank() }?.let { "。服务端：$it" }.orEmpty()
                 // 界面提示会消失、prefs 会被下一次操作覆盖，日志才是复现后唯一可回看的地方。
-                AppFileLogger.warn(
-                    "Mijia 401 path=" + urlPath + " host=" + host +
-                        " biz=haapi app=" + OAUTH2_CLIENT_ID +
-                        " body=" + body.replace('\n', ' ').take(240),
+                ExternalCallDiagnostics.failure(
+                    scope = "mijia",
+                    path = urlPath,
+                    status = status,
+                    body = body,
+                    extra = "host=" + host + " app=" + OAUTH2_CLIENT_ID,
                 )
                 MijiaStore.clearAuth(context, "米家登录状态已失效 (401)，请重新登录" + hintSuffix)
                 error("米家登录已失效 (401)，请重新授权" + hintSuffix)
@@ -292,6 +295,11 @@ internal object MijiaCloudClient {
             check(code == 0) {
                 "米家接口返回错误 ($urlPath code=$code): ${json.optString("message").ifBlank { body.take(160) }}"
             }
+            // 成功也要留痕：否则「为什么没同步出设备」只能靠 prefs 体积反推。
+            ExternalCallDiagnostics.success(
+                scope = "mijia",
+                detail = "path=" + urlPath + " ms=" + (System.currentTimeMillis() - startedAtMs),
+            )
             return json
         } finally {
             conn.disconnect()
