@@ -65,8 +65,12 @@
    - 小米授权页：WebView 正常渲染「小米账号 OAuth2 授权」，点确认后 `UID: 已绑定` → 回调拦截与 code 换取都通；
    - 插件登录：Pixiv 首页完整加载并识别已登录账号，点「我已完成登录」后列表回到「已登录·重新登录」，
      plugin_auth_sessions.xml 时间戳更新到 20:06 且含 cookie:com.eta.connector.pixiv，cookie 采集与写入链路通。
-   - 遗留（与本次合并无关）：米家随后调接口报 `米家登录已失效 (401)`，发生在 get_token 之后、mihomeApiPost 阶段，
-     属米家服务端协议问题，需单列排查（可能要 serviceToken / clientSign）。
+   - 遗留已解决（288）：米家接口 401 的真因是 `Authorization` 头写成 `Bearer $token`（带空格），
+     小米官方 xiaomi_home 用 `Bearer{token}`（无空格），passport 按固定偏移切 token 导致 96008。
+     改成官方形式后 288 真机复现：last_error 为空、devices_json 写入「米兔的电视」（did 564639890）、
+     homes_json homeId 863001658918、uid 2167970242。
+     复盘要点：401 只抛 UI 不落盘时无法定论；287 先把 path/host/body 落进 eta-app.log 才拿到
+     `passport validate token fail, code:96008`，再对照官方实现才定位到空格。
 
 ## 常用命令
 cd /workspace/eta-expr
