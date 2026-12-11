@@ -35,5 +35,8 @@ internal object ExternalCallDiagnostics {
             tail
     }
 
-    fun collapse(raw: String): String = raw.replace('\n', ' ').replace('\r', ' ').trim()
+    fun collapse(raw: String): String = raw.replace(WHITESPACE, " ").trim()
+
+    /** 连续空白（含 \r\n、制表符）折成一个空格：日志行必须单行且不出现大段空洞。 */
+    private val WHITESPACE = Regex("\\s+")
 }
