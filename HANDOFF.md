@@ -99,4 +99,7 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   `-wal` / `-shm` / `-journal` 的路径写成字面量（模板转义漏了），旁路文件永远删不到，残留连接一次
   checkpoint 就把旧版本写回主路径；② 种子库与目标库同名，Room 会复用同路径旧连接视图。修法是真模板 +
   种子库独立文件名（`…-seed-vN` / `…-seed5`）后再复制到目标名，而不是加重试次数掩盖。
+- 云端接口失败只抛 UI 等于没证据：289 起统一走 `ExternalCallDiagnostics`，失败写
+  `ExtCall fail scope/path/status/body(≤240)`、成功写 `ExtCall ok scope/path/ms`；
+  排查线上问题先 `grep "ExtCall "` 还原时间线，别再靠「再复现一次」。
 - 改了失败语义（如 400 不再重发）必须同步测试断言，否则真红会被同类批量假红一起盖住
