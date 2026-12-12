@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.agent.tool.ToolRecipePaths
 import java.io.File
 import java.io.InputStream
 import java.io.OutputStream
@@ -79,6 +80,9 @@ internal object BackupArchiveSafety {
                     name.startsWith("linux/workspace/") ||
                     name == "media-index/records.jsonl" || name.startsWith("media-index/thumbs/") ||
                     name.startsWith("models/") ||
+                    // 配方（模型自建工具）导出写在 recipes/<name>.json；导入侧必须认得，
+                    // 否则只要备份里带一条配方，暂存阶段就判「不支持的备份条目」而整包失败。
+                    name.startsWith(ToolRecipePaths.ENTRY_PREFIX) && name.endsWith(".json") ||
                     LINUX_ENVIRONMENT_TAR.matches(name)) { "不支持的备份条目：$name" }
                 val file = target(directory, name)
                 require(file.parentFile!!.mkdirs() || file.parentFile!!.isDirectory)
