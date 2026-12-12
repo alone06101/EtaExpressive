@@ -72,6 +72,12 @@
      复盘要点：401 只抛 UI 不落盘时无法定论；287 先把 path/host/body 落进 eta-app.log 才拿到
      `passport validate token fail, code:96008`，再对照官方实现才定位到空格。
 
+6. ✅ 上游 Sam-Fic/EtaExpressive 同步（2026-12-12，落后 62 提交）：
+   - 291：`3ddf381ee` 暂存白名单放行 `recipes/*.json`（含配方备份不再整包失败）+ `2a6143543` runtime 不可用重试 2 次后按空闲放行。
+   - 292：`af2f6d3cf` Linux 环境 / 模型恢复失败改为跳过并上报（`skippedEntries` + `cleanupPartial` + `skipReason`）。
+   - 明确不搬：上游 v5.8.0 的 `applicationId` 分叉为 `samfic` 及配套包名断言修正——会切断既有用户升级路径与 Xposed 模块作用域。
+   - 未搬（价值较高、待排期）：`perf(chats)` 会话管理页成员行懒挂载、米家设置页空态间距、授权组沉底、`trace_chars_wan` 占位符。
+
 ## 常用命令
 cd /workspace/eta-expr
 python3 tools/preflight.py
