@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.295**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.296**.
 
+- etaexp.296: title generation failures now land in the ExtCall timeline (`scope=title`, `status=0` for non-HTTP failures). Previously the only trace was a single warning, so "why is the title always the local default" had no evidence.
 - etaexp.295: step one of roleplay — character cards can be bound per conversation. Each card in the list gained a bookmark button that binds it to the current chat (`files/character_cards/bindings.json`); sending prefers the bound card and only falls back to the global character when nothing is bound, so one conversation's character no longer bleeds into another. A corrupt bindings file counts as "nothing bound" and never blocks sending.
 - etaexp.294: the backup screen now reports the Linux workspace size next to the environment size, plus a combined total. Previously only the environment (often several GB) was listed, so the workspace's few hundred MB stayed invisible until an export produced a 3.6 GB archive.
 - etaexp.293: backup export no longer fails outright on symlinks. Linux workspaces contain `.l2s.tmp_idx_*` temp index links (created by tools, not user data) and hitting one aborted the whole export — exactly what `lastBackupError` recorded. Symlinks are now skipped with a `backup export: symlink skipped: …` log line while everything else still packs; missing attachments and non-regular files remain hard errors.

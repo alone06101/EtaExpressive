@@ -6150,8 +6150,14 @@ internal class AgentAppState(
                 persistConversations()
             } catch (cancelled: kotlinx.coroutines.CancellationException) {
                 throw cancelled
-            } catch (_: Exception) {
+            } catch (failure: Exception) {
                 // Title requests are optional: preserve the local title and the chat run.
+                // 但它是一次真实的外部模型请求：失败要进 ExtCall 时间线，否则只剩这行 W，
+                // 排查「标题为什么总是本地默认」时无据可查。
+                io.github.mangi.eta.core.ExternalCallDiagnostics.failure(
+                    scope = "title", path = "model:title", status = 0,
+                    body = failure.message.orEmpty(),
+                )
                 AndroidAgentLogger.warn("标题生成失败，保留本地标题")
             }
         }
