@@ -78,6 +78,11 @@
    - 明确不搬：上游 v5.8.0 的 `applicationId` 分叉为 `samfic` 及配套包名断言修正——会切断既有用户升级路径与 Xposed 模块作用域。
    - 未搬（价值较高、待排期）：`perf(chats)` 会话管理页成员行懒挂载、米家设置页空态间距、授权组沉底、`trace_chars_wan` 占位符。
 
+7. 语音会话进程内存（待评估）：2026-12-13 20:28 `io.github.mangi.eta:voice_session` 被系统按 `LOW_MEMORY` 回收
+   （crash_reports/exit_1797164885906.txt，当时 294）；离线语音引擎预热 3.1s（`sense-voice-2025-09-09 loadMs=3121`）；
+   当时 MemAvailable ≈ 2.5 GB / 总 11.4 GB。下一步：改为按需释放或低内存主动降级，需真机复测一次语音会话。
+   备注：标题生成失败已接入 ExtCall（296，scope=title），同类「只有一行 W」的盲区不必再靠猜。
+
 ## 常用命令
 cd /workspace/eta-expr
 python3 tools/preflight.py
