@@ -1,5 +1,6 @@
 package io.github.mangi.eta.data.repository
 
+import io.github.mangi.eta.core.AppFileLogger
 import java.io.File
 import java.io.OutputStream
 import java.nio.file.Files
@@ -80,7 +81,12 @@ internal class BackupZipWriter(
         fun visit(file: File, depth: Int) {
             require(++visited <= entryLimit && depth <= 64) { "备份目录过深或条目过多" }
             if (file != root && file.name in skipNames) return
-            require(!Files.isSymbolicLink(file.toPath())) { "备份目录不支持符号链接：${file.name}" }
+            // 符号链接不导出，也不再让整包失败：目标可能在归档之外，也可能是悬空的；
+            // 而 Linux 工作区里 `.l2s.tmp_idx_*` 这类工具临时索引链接就足以把整次备份打红。
+            if (Files.isSymbolicLink(file.toPath())) {
+                AppFileLogger.warn("backup export: symlink skipped: $prefix${file.name}")
+                return
+            }
             if (file.isDirectory) {
                 Files.newDirectoryStream(file.toPath()).use { entries ->
                     for (entry in entries) visit(entry.toFile(), depth + 1)
