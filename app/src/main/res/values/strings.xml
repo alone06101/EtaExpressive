@@ -2080,6 +2080,8 @@
   <string name="data_backup_include_browser_summary">User-Agent, viewport, and idle timeout; sign-ins and cookies are not included</string>
   <string name="data_backup_include_linux_summary">The Linux workspace is always packed along with it, together with Kimi and other installed tools</string>
   <string name="data_backup_linux_size">Estimated Linux environment size: %1$s</string>
+  <string name="data_backup_workspace_size">Linux workspace: about %1$s</string>
+  <string name="data_backup_linux_total">Both together: about %1$s</string>
   <string name="backup_media_include">Include the media semantic index (embedding vectors)</string>
   <string name="backup_media_include_summary">Backs up the local EmbeddingGemma 2 index as well, so media search keeps working after reinstalling without re-embedding</string>
   <string name="backup_media_size">Estimated embedding size: %1$s</string>

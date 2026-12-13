@@ -2200,6 +2200,8 @@
   <string name="data_backup_include_browser_summary">User-Agent、視口與閒置逾時；不含登入狀態與 Cookie</string>
   <string name="data_backup_include_linux_summary">會連同 Linux 工作區檔案，以及 Kimi 等已安裝工具一併打包</string>
   <string name="data_backup_linux_size">Linux 環境大約 %1$s</string>
+  <string name="data_backup_workspace_size">Linux 工作區約 %1$s</string>
+  <string name="data_backup_linux_total">兩項合計約 %1$s</string>
   <string name="backup_media_include">包含媒體語義索引（embedding 向量）</string>
   <string name="backup_media_include_summary">一併備份本地 EmbeddingGemma 2 索引，重裝後無需重新嵌入即可恢復媒體搜尋</string>
   <string name="backup_media_size">向量體積大約 %1$s</string>

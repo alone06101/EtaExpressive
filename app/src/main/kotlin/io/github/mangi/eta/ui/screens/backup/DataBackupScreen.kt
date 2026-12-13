@@ -92,6 +92,7 @@ internal fun DataBackupScreen(
     // API Key 明文：默认不带。归档不加密，包一离开设备就等于交出全部厂商的账单权限。
     var includeApiKeys by remember { mutableStateOf(false) }
     var linuxBytes by remember { mutableStateOf<Long?>(null) }
+    var linuxWorkspaceBytes by remember { mutableStateOf(0L) }
     var mediaBytes by remember { mutableStateOf<Long?>(null) }
     var modelSummary by remember { mutableStateOf(EtaModelBackupSummary.EMPTY) }
     var recipeCount by remember { mutableStateOf(0) }
@@ -100,6 +101,9 @@ internal fun DataBackupScreen(
     LaunchedEffect(Unit) {
         linuxBytes = withContext(Dispatchers.IO) {
             EtaBackupRepository.linuxEnvironmentBytes(context)
+        }
+        linuxWorkspaceBytes = withContext(Dispatchers.IO) {
+            EtaBackupRepository.linuxWorkspaceBytes(context)
         }
         mediaBytes = withContext(Dispatchers.IO) {
             EtaBackupRepository.mediaIndexEstimateBytes(context)
@@ -316,6 +320,27 @@ internal fun DataBackupScreen(
                             linuxSizeLabel?.let { size ->
                                 append('\n')
                                 append(context.getString(R.string.data_backup_linux_size, size))
+                            }
+                            // 工作区与环境分开列：环境常有几 GB，工作区常见几百 MB，
+                            // 只报环境会让用户以为包很小，或反过来把工作区也算进去而看不懂。
+                            if (linuxWorkspaceBytes > 0L) {
+                                append('\n')
+                                append(
+                                    context.getString(
+                                        R.string.data_backup_workspace_size,
+                                        Formatter.formatShortFileSize(context, linuxWorkspaceBytes),
+                                    ),
+                                )
+                                val envBytes = linuxBytes ?: 0L
+                                if (envBytes > 0L) {
+                                    append('\n')
+                                    append(
+                                        context.getString(
+                                            R.string.data_backup_linux_total,
+                                            Formatter.formatShortFileSize(context, envBytes + linuxWorkspaceBytes),
+                                        ),
+                                    )
+                                }
                             }
                         },
                         enabled = !busy,

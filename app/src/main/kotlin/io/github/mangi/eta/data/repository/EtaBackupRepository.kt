@@ -434,6 +434,20 @@ internal object EtaBackupRepository {
         }
     }
 
+    /**
+     * Linux 工作区体积。
+     *
+     * 与 [linuxEnvironmentBytes] 分开算：环境（rootfs）动辄几个 GB，工作区通常只有几百 MB，
+     * 但两者都会进备份包。分开显示用户才知道「3.6 GB 里到底是谁占的」。
+     */
+    fun linuxWorkspaceBytes(context: Context): Long {
+        val dir = File(context.applicationContext.filesDir, "terminal-user/workspace")
+        if (!dir.isDirectory) return 0L
+        return runCatching {
+            dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        }.getOrDefault(0L)
+    }
+
     /** 备份体积预估：行数 × vectorDim × 2 字节（Float16），供备份界面提示。 */
     suspend fun mediaIndexEstimateBytes(context: Context): Long = withContext(Dispatchers.IO) {
         val appContext = context.applicationContext
