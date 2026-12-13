@@ -317,7 +317,7 @@ class DispatchSchemaDriftMigrationTest {
         FrameworkSQLiteOpenHelperFactory().create(configuration).also { it.writableDatabase }.close()
         // 关掉种子连接后再搬到目标名：先 close 才能保证数据落到主文件而不是留在 -wal 里。
         context.getDatabasePath(seedName).takeIf { it.isFile }
-            ?.copyTo(context.getDatabasePath(dbName), overwrite = true)
+            ?.let { copySeededDatabase(context, seedName, dbName) }
         context.deleteDatabase(seedName)
 
         var opened: EtaDatabase? = null
@@ -341,6 +341,25 @@ class DispatchSchemaDriftMigrationTest {
      * Robolectric 的应用私有目录在同一测试类里是复用的，而生产入口的库名固定是 eta.db：
      * 不清干净的话，上一个用例留在 40 的库会被这次当成「降级到 38」直接拒掉。
      */
+    /**
+     * 把种子库连同 -wal / -shm 一起复制到目标名。
+     *
+     * 只复制主文件会让 WAL 模式下的种子数据留在 -wal 里，目标库看起来是空的；生产代码用的是
+     * `fallbackToDestructiveMigrationFrom`，空库照样能「迁移成功」，于是断言以「数据没了」
+     * 的形式失败，极易被误判成迁移把数据丢了。
+     */
+    private fun copySeededDatabase(context: Context, from: String, to: String) {
+        val src = context.getDatabasePath(from)
+        if (!src.isFile) return
+        val dst = context.getDatabasePath(to)
+        src.copyTo(dst, overwrite = true)
+        listOf("-wal", "-shm").forEach { suffix ->
+            val sidecar = File(src.path + suffix)
+            val target = File(dst.path + suffix)
+            if (sidecar.isFile) sidecar.copyTo(target, overwrite = true) else target.delete()
+        }
+    }
+
     private fun purgeProductionDatabase(context: Context) {
         val db = context.getDatabasePath(dbName)
         // 先走 Context.deleteDatabase 断开同名连接再清文件：只 unlink 主文件时，别的测试类
@@ -505,8 +524,7 @@ class DispatchSchemaDriftMigrationTest {
                 helper.close()
             }
         // 关掉种子连接后复制到目标名：目标路径此前没有连接打开过，Room 读到的就是干净种子库。
-        context.getDatabasePath(seedName).takeIf { it.isFile }
-            ?.copyTo(context.getDatabasePath(name), overwrite = true)
+        copySeededDatabase(context, seedName, name)
         context.deleteDatabase(seedName)
     }
 
