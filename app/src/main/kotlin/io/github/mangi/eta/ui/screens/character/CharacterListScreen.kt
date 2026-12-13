@@ -40,6 +40,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.character.CharacterBindingStore
 import io.github.mangi.eta.agent.character.CharacterCard
 import io.github.mangi.eta.agent.character.CharacterCardStore
 import io.github.mangi.eta.config.Prefs
