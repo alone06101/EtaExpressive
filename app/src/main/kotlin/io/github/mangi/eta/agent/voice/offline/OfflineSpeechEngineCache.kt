@@ -365,7 +365,14 @@ internal object OfflineSpeechEngineCache {
         return true
     }
 
-    fun release(engine: CachedSpeechEngine, healthy: Boolean) {
+    /**
+     * 归还一个会话租约。
+     *
+     * [retainWhenIdle] 为 false（默认）时，最后一个租约归还就立刻释放模型：语音会话结束、
+     * 进程不必继续揣着几百 MB 的识别器——真机曾出现 `:voice_session` 被系统按 LOW_MEMORY 回收。
+     * 只有用户显式开启「启动即预加载」时才保留，因为那正是他要求的常驻。
+     */
+    fun release(engine: CachedSpeechEngine, healthy: Boolean, retainWhenIdle: Boolean = false) {
         if (current !== engine) {
             runCatching { engine.close() }
             return
@@ -377,7 +384,14 @@ internal object OfflineSpeechEngineCache {
             closeCurrent()
             return
         }
-        if (pendingInvalidate && inUse == 0) closeCurrent()
+        if (inUse == 0) {
+            if (pendingInvalidate) {
+                closeCurrent()
+            } else if (!retainWhenIdle) {
+                AndroidAgentLogger.info("Offline speech engine released after session end")
+                closeCurrent()
+            }
+        }
     }
 
     fun invalidate(reason: String) {

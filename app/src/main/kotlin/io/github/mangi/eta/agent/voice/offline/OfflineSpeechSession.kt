@@ -187,7 +187,13 @@ internal object OfflineSpeechSession {
             // （见上方装载注释里的实测时间线），下一次语音（浮窗/应用内）就会报占麦。
             acquired?.let { lease ->
                 scope.launch {
-                    withContext(native) { OfflineSpeechEngineCache.release(lease.engine, healthy) }
+                    withContext(native) {
+                        OfflineSpeechEngineCache.release(
+                            lease.engine,
+                            healthy,
+                            retainWhenIdle = OfflineSpeechRuntimeSettings.state.value.prewarmOnStart,
+                        )
+                    }
                 }
             }
             leaseSlot?.takeIf { acquired == null }?.let { slot ->
@@ -195,7 +201,13 @@ internal object OfflineSpeechSession {
                 // healthy 释放会让模型继续常驻，这次装载成果留给下一次识别。
                 scope.launch {
                     runCatching { slot.await() }.getOrNull()?.let { late ->
-                        withContext(native) { OfflineSpeechEngineCache.release(late.engine, healthy) }
+                        withContext(native) {
+                            OfflineSpeechEngineCache.release(
+                                late.engine,
+                                healthy,
+                                retainWhenIdle = OfflineSpeechRuntimeSettings.state.value.prewarmOnStart,
+                            )
+                        }
                     }
                 }
             }
