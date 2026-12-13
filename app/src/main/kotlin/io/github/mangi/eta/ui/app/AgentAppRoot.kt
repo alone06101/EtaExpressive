@@ -1424,7 +1424,10 @@ fun AgentAppRoot(
                 VirtualDisplayScreen(onBack = ::popRoute)
             }
             entry<AppRoute.CharacterList>(swipeDismiss = navSwipeDismiss) {
-                io.github.mangi.eta.ui.screens.character.CharacterListScreen(onBack = ::popRoute)
+                io.github.mangi.eta.ui.screens.character.CharacterListScreen(
+                    onBack = ::popRoute,
+                    activeConversationId = agentState.conversationPaneState.selectedConversationId,
+                )
             }
             entry<AppRoute.ScheduledTasks>(swipeDismiss = navSwipeDismiss) {
                 io.github.mangi.eta.ui.screens.scheduled.ScheduledTasksScreen(

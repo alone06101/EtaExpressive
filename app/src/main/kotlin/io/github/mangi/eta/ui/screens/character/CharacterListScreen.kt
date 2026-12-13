@@ -15,6 +15,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Bookmark
+import androidx.compose.material.icons.rounded.BookmarkBorder
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Card
@@ -53,11 +55,17 @@ import io.github.mangi.eta.ui.adaptive.EtaDimens
 @Composable
 internal fun CharacterListScreen(
     onBack: () -> Unit,
+    /** 当前对话 id；为空（还没选会话）时不允许绑定，只保留原来的全局选用。 */
+    activeConversationId: String? = null,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
     var cards by remember { mutableStateOf<List<CharacterCard>>(emptyList()) }
     var activeId by remember { mutableStateOf(Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)) }
+    // 会话级绑定：同一个卡池里，不同对话可以有各自的角色，互不串味。
+    var boundId by remember {
+        mutableStateOf(CharacterBindingStore.of(context, activeConversationId.orEmpty()))
+    }
     var notice by remember { mutableStateOf<String?>(null) }
 
     fun reload() {
@@ -174,6 +182,37 @@ internal fun CharacterListScreen(
                                         imageVector = Icons.Rounded.Check,
                                         contentDescription = "当前角色",
                                         tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                // 绑定到当前对话：与「全局选用」分开——全局选用会影响所有没绑定的会话。
+                                IconButton(
+                                    enabled = !activeConversationId.isNullOrBlank(),
+                                    onClick = {
+                                        val conv = activeConversationId.orEmpty()
+                                        val next = if (boundId == card.id) null else card.id
+                                        CharacterBindingStore.bind(context, conv, next)
+                                        boundId = CharacterBindingStore.of(context, conv)
+                                        notice = if (next == null) {
+                                            context.getString(R.string.character_unbound_notice)
+                                        } else {
+                                            context.getString(R.string.character_bound_notice, card.name)
+                                        }
+                                    },
+                                ) {
+                                    Icon(
+                                        imageVector = if (boundId == card.id) {
+                                            Icons.Rounded.Bookmark
+                                        } else {
+                                            Icons.Rounded.BookmarkBorder
+                                        },
+                                        contentDescription = stringResource(
+                                            if (boundId == card.id) R.string.character_unbind else R.string.character_bind,
+                                        ),
+                                        tint = if (boundId == card.id) {
+                                            MaterialTheme.colorScheme.primary
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
                                     )
                                 }
                                 IconButton(onClick = {

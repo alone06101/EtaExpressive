@@ -4746,7 +4746,11 @@ internal class AgentAppState(
                 homeState.pendingConversationMentions.toMentionedConversations()
             },
         )
-        val characterId = Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)
+        // 会话绑定优先于全局选定卡：全局卡会让 A 会话的角色串到 B 会话，
+        // 而 roleplay 的前提是每个对话有自己的角色。没有绑定才回落到全局。
+        val boundCharacterId = io.github.mangi.eta.agent.character.CharacterBindingStore.of(appContext, conversationId)
+        val characterId = boundCharacterId?.takeIf { it.isNotBlank() }
+            ?: Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)
         val characterBlock = if (characterId.isNotBlank()) {
             runCatching {
                 io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)

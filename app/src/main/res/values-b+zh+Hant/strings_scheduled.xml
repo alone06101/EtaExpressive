@@ -320,6 +320,10 @@
     <string name="character_import_failed">匯入失敗：不是可辨識的角色卡</string>
     <string name="character_deactivated">已停用角色</string>
     <string name="character_active_now">當前角色：%1$s</string>
+    <string name="character_bind">綁定到當前對話</string>
+    <string name="character_unbind">取消綁定</string>
+    <string name="character_bound_notice">已把 %1$s 綁定到當前對話</string>
+    <string name="character_unbound_notice">已取消綁定：此對話回落到全域角色</string>
     <string name="character_export_action">匯出為 JSON</string>
     <string name="character_exported">已匯出：%1$s</string>
     <string name="character_export_failed">匯出失敗</string>
