@@ -3827,6 +3827,22 @@ internal class AgentAppState(
         selectedRemoteServerId = serverId
     }
 
+    /** 把角色卡绑定到指定对话；空对话且卡有开场白时，顺手把开场白写成首条助手消息。 */
+    fun bindCharacterToConversation(conversationId: String, characterId: String?) {
+        if (conversationId.isBlank()) return
+        io.github.mangi.eta.agent.character.CharacterBindingStore.bind(appContext, conversationId, characterId)
+        if (characterId == null || homeState.messages.isNotEmpty() ||
+            conversationPaneState.selectedConversationId != conversationId) return
+        val opening = runCatching {
+            io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext).firstOrNull { it.id == characterId }?.firstMessage.orEmpty()
+        }.getOrDefault("")
+        if (opening.isBlank()) return
+        homeState = homeState.copy(messages = listOf(AgentMessageUi("opening-" + conversationId, opening)))
+        updateConversation(conversationId, homeState)
+        refreshConversationSummaries()
+        persistConversations()
+    }
+
     fun createFolder(name: String) {
         if (rejectConversationArchiveMutation(protectStoppingRun = false)) return
         val trimmed = name.trim()

@@ -58,6 +58,8 @@ internal fun CharacterListScreen(
     onBack: () -> Unit,
     /** 当前对话 id；为空（还没选会话）时不允许绑定，只保留原来的全局选用。 */
     activeConversationId: String? = null,
+    /** 绑定角色卡到会话；由 AppState 负责写绑定并补开场白。 */
+    onBindCharacter: (conversationId: String, characterId: String?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -191,7 +193,7 @@ internal fun CharacterListScreen(
                                     onClick = {
                                         val conv = activeConversationId.orEmpty()
                                         val next = if (boundId == card.id) null else card.id
-                                        CharacterBindingStore.bind(context, conv, next)
+                                        onBindCharacter(conv, next)
                                         boundId = CharacterBindingStore.of(context, conv)
                                         notice = if (next == null) {
                                             context.getString(R.string.character_unbound_notice)

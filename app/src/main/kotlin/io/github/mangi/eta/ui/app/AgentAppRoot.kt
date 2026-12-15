@@ -1427,6 +1427,7 @@ fun AgentAppRoot(
                 io.github.mangi.eta.ui.screens.character.CharacterListScreen(
                     onBack = ::popRoute,
                     activeConversationId = agentState.conversationPaneState.selectedConversationId,
+                    onBindCharacter = { conv, id -> agentState.bindCharacterToConversation(conv, id) },
                 )
             }
             entry<AppRoute.ScheduledTasks>(swipeDismiss = navSwipeDismiss) {
