@@ -9884,7 +9884,10 @@ internal class AgentAppState(
                 runCatching { AssistantRepository.currentProfile(aid)?.name }.getOrNull()
                     ?.takeIf { it.isNotBlank() }?.let { metaParts += it }
             }
-            state.modelId?.takeIf { it.isNotBlank() }?.let { metaParts += it }
+            state.modelId?.takeIf { it.isNotBlank() }?.takeIf {
+                !java.util.regex.Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+                    .matcher(it).matches()
+            }?.let { metaParts += it }
             val metaLine = metaParts.joinToString(" · ")
             val key = ConversationSummaryKey(
                 title = conversationTitles[id].orEmpty(),

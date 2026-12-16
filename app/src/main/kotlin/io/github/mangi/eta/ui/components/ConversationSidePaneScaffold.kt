@@ -1559,20 +1559,23 @@ private fun Material3ConversationRow(
                         }
                     },
                 ) {
-                    M3Text(
-                        text = conversation.displayTitle.ifBlank { conversation.preview },
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    // 生效角色卡 · 助手 · 模型：一眼看出这一条会话实际绑了什么。
-                    if (conversation.metaLine.isNotBlank()) {
+                    // ListItem 的 content 槽只放一个 composable；两个 M3Text 并列会叠在同一位置。
+                    // 标题与「生效角色卡 · 助手 · 模型」必须包进 Column，才不会重叠成乱码。
+                    Column(modifier = Modifier.fillMaxWidth()) {
                         M3Text(
-                            text = conversation.metaLine,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            text = conversation.displayTitle.ifBlank { conversation.preview },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
+                        if (conversation.metaLine.isNotBlank()) {
+                            M3Text(
+                                text = conversation.metaLine,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
 
