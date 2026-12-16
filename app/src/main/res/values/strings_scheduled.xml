@@ -333,7 +333,7 @@
     <string name="character_bound_notice">%1$s is now bound to this chat</string>
     <string name="character_no_character">No character in this chat</string>
     <string name="character_no_character_on">On: this chat injects no character card</string>
-    <string name="character_no_character_off">Off: use this chat's bookmark, otherwise the global default</string>
+    <string name="character_no_character_off">Off: use the bookmark of this chat, otherwise the global default</string>
     <string name="character_binding_active">Bound to: %1$s</string>
     <string name="character_unbound_notice">Unbound; this chat follows the global character</string>
     <string name="character_export_action">Export as JSON</string>
