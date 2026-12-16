@@ -3774,8 +3774,16 @@ internal class AgentAppState(
         if (rejectConversationArchiveMutation(protectStoppingRun = false)) return
         if (homeState.messageEdit != null) cancelMessageEdit()
         if (!beginNewSubAgentDraft()) return
+        // 新会话延续上一条会话的角色绑定：roleplay 里换场景不换角色。
+        // 只有上一条会话显式绑过卡才延续（没绑就回落到全局卡，不把全局卡硬绑成会话级）。
+        val previousConversationId = selectedConversationId
+        val inheritedCharacterId = io.github.mangi.eta.agent.character.CharacterBindingStore
+            .of(appContext, previousConversationId.orEmpty())
         val conversationId = newConversationId()
         if (!bindSubAgentDraft(conversationId)) return
+        if (!inheritedCharacterId.isNullOrBlank()) {
+            io.github.mangi.eta.agent.character.CharacterBindingStore.bind(appContext, conversationId, inheritedCharacterId)
+        }
         // A pending lazy selection must not replace the explicitly created conversation.
         conversationSelectionVersion += 1
         conversationSelectionJob?.cancel()
@@ -3790,8 +3798,10 @@ internal class AgentAppState(
             searchQuery = "",
         )
         // 选定角色卡时，把开场白写成新会话的第一条助手消息：主人一进来就能看到人物语气。
+        val openingCardId = inheritedCharacterId?.takeIf { it.isNotBlank() }
+            ?: Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)
         val opening = runCatching {
-            Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD).takeIf { it.isNotBlank() }
+            openingCardId.takeIf { it.isNotBlank() }
                 ?.let { id ->
                     io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)
                         .firstOrNull { it.id == id }?.firstMessage
