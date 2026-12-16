@@ -796,6 +796,16 @@ internal fun SettingsScreen(
                 highlightedKey = highlightedKey,
                 selectedKey = selectedKey,
             ) {
+                // 角色卡放在「扩展」最前：roleplay 的入口，不该埋在「Agent 工具能力」里翻七八屏才找到。
+                row(key = SettingsKeys.CHARACTER_LIST) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.character_list_title),
+                        summary = stringResource(R.string.character_list_summary),
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.CHARACTER_LIST)) },
+                        onClick = { onNavigate(AppRoute.CharacterList) },
+                    )
+                }
+
                 row(key = SettingsKeys.ASSISTANTS) {
                     EtaClickableRow(
                         title = stringResource(R.string.settings_assistants),
@@ -1001,15 +1011,6 @@ internal fun SettingsScreen(
                 highlightedKey = highlightedKey,
                 selectedKey = selectedKey,
             ) {
-                row(key = SettingsKeys.CHARACTER_LIST) {
-                    EtaClickableRow(
-                        title = stringResource(R.string.character_list_title),
-                        summary = stringResource(R.string.character_list_summary),
-                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.CHARACTER_LIST)) },
-                        onClick = { onNavigate(AppRoute.CharacterList) },
-                    )
-                }
-
                 row(key = SettingsKeys.SCHEDULED_TASKS) {
                     EtaClickableRow(
                         title = stringResource(R.string.route_scheduled_tasks),

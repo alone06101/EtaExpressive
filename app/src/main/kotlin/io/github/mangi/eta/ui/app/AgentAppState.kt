@@ -9868,6 +9868,24 @@ internal class AgentAppState(
         // 回收站成员不进正常列表；单独生成回收站快照，排序按删除时间由新到旧。
         fun buildSummary(id: String, state: AgentChatHomeUiState): ConversationSummaryUi {
             val lastMessage = state.messages.lastOrNull()
+            // 列表行小字：这一个会话实际生效的角色卡 / 助手 / 模型，一眼能看出「这个会话是谁在扮演」。
+            val metaParts = ArrayList<String>(3)
+            runCatching {
+                val bound = io.github.mangi.eta.agent.character.CharacterBindingStore.of(appContext, id)
+                val cardId = io.github.mangi.eta.agent.character.CharacterBindingStore.resolveCardId(
+                    bound, Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD),
+                )
+                cardId?.takeIf { it.isNotBlank() }?.let { cid ->
+                    io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)
+                        .firstOrNull { it.id == cid }?.name
+                }?.let { metaParts += it }
+            }
+            state.assistantId?.takeIf { it.isNotBlank() }?.let { aid ->
+                runCatching { AssistantRepository.currentProfile(aid)?.name }.getOrNull()
+                    ?.takeIf { it.isNotBlank() }?.let { metaParts += it }
+            }
+            state.modelId?.takeIf { it.isNotBlank() }?.let { metaParts += it }
+            val metaLine = metaParts.joinToString(" · ")
             val key = ConversationSummaryKey(
                 title = conversationTitles[id].orEmpty(),
                 previewInput = conversationSummaryPreviewInput(lastMessage),
@@ -9881,6 +9899,7 @@ internal class AgentAppState(
                 isDispatchManaged = id in conversationDispatchMarks,
                 isDispatchConsole = id == consoleId,
                 folderId = conversationFolderIds[id],
+                metaLine = metaLine,
                 environment = environment,
             )
             // The open conversation's preview changes on every token. Keep the last
@@ -9907,6 +9926,7 @@ internal class AgentAppState(
                 ConversationSummaryUi(
                     id = id,
                     title = realTitle,
+                    metaLine = metaLine,
                     // 只有展示名固定；底层真实标题仍随自动标题/重命名变化。
                     displayTitle = if (id == consoleId) dispatchConsoleTitle() else realTitle,
                     preview = when (lastMessage) {
@@ -11198,6 +11218,7 @@ internal data class ConversationSummaryKey(
     val isDispatchManaged: Boolean = false,
     val isDispatchConsole: Boolean = false,
     val folderId: String?,
+    val metaLine: String = "",
     val environment: ConversationSummaryEnvironment,
 )
 

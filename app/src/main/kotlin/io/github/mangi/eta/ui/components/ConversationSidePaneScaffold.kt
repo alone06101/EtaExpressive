@@ -1564,6 +1564,16 @@ private fun Material3ConversationRow(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
+                    // 生效角色卡 · 助手 · 模型：一眼看出这一条会话实际绑了什么。
+                    if (conversation.metaLine.isNotBlank()) {
+                        M3Text(
+                            text = conversation.metaLine,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
                 }
 
                 EtaMenuPopup(

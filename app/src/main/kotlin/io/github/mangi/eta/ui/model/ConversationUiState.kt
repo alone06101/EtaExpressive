@@ -38,6 +38,8 @@ data class ConversationSummaryUi(
      */
     val displayTitle: String = title,
     val preview: String,
+    /** 生效的角色卡 · 助手 · 模型；空串表示没有可显示的小字。 */
+    val metaLine: String = "",
     val timeLabel: String,
     val updatedAtMillis: Long = 0L,
     val createdAtMillis: Long = 0L,
