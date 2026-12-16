@@ -15,6 +15,16 @@ import org.json.JSONObject
 internal object CharacterBindingStore {
     private const val FILE_NAME = "bindings.json"
 
+    /** 「本会话明确不使用角色」：区别于「没有绑定」（没有绑定会回落全局卡）。 */
+    const val NO_CHARACTER = "__none__"
+
+    /** 解析最终生效卡：显式无角色 → null；有绑定 → 绑定卡；没绑定 → 全局卡。 */
+    fun resolveCardId(binding: String?, globalCardId: String?): String? = when {
+        binding == NO_CHARACTER -> null
+        binding.isNullOrBlank() -> globalCardId?.takeIf { it.isNotBlank() }
+        else -> binding
+    }
+
     fun file(context: Context): File = File(CharacterCardStore.directory(context), FILE_NAME)
 
     fun of(context: Context, conversationId: String): String? {

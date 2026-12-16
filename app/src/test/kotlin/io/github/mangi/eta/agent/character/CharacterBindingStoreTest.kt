@@ -21,6 +21,20 @@ class CharacterBindingStoreTest {
     }
 
     @Test
+    fun explicitNoCharacterBeatsGlobalCard() {
+        org.junit.Assert.assertNull(
+            CharacterBindingStore.resolveCardId(CharacterBindingStore.NO_CHARACTER, "global-card"),
+        )
+        org.junit.Assert.assertEquals(
+            "global-card", CharacterBindingStore.resolveCardId(null, "global-card"),
+        )
+        org.junit.Assert.assertEquals(
+            "card-b", CharacterBindingStore.resolveCardId("card-b", "global-card"),
+        )
+        org.junit.Assert.assertNull(CharacterBindingStore.resolveCardId(null, ""))
+    }
+
+    @Test
     fun corruptFileReadsAsNoBinding() {
         val file = tempFile()
         file.writeText("{not-json", Charsets.UTF_8)

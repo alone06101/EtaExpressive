@@ -323,6 +323,10 @@
     <string name="character_bind">绑定到当前对话</string>
     <string name="character_unbind">取消绑定</string>
     <string name="character_bound_notice">已把 %1$s 绑定到当前对话</string>
+    <string name="character_no_character">本会话不使用角色</string>
+    <string name="character_no_character_on">已开启：本会话不注入任何角色卡</string>
+    <string name="character_no_character_off">已关闭：按本会话书签，没有书签则跟全局默认</string>
+    <string name="character_binding_active">当前绑定：%1$s</string>
     <string name="character_unbound_notice">已取消绑定：此对话回落到全局角色</string>
     <string name="character_export_action">导出为 JSON</string>
     <string name="character_exported">已导出：%1$s</string>

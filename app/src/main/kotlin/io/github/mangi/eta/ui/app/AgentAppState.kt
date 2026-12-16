@@ -3798,10 +3798,11 @@ internal class AgentAppState(
             searchQuery = "",
         )
         // 选定角色卡时，把开场白写成新会话的第一条助手消息：主人一进来就能看到人物语气。
-        val openingCardId = inheritedCharacterId?.takeIf { it.isNotBlank() }
-            ?: Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)
+        val openingCardId = io.github.mangi.eta.agent.character.CharacterBindingStore.resolveCardId(
+            inheritedCharacterId, Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD),
+        )
         val opening = runCatching {
-            openingCardId.takeIf { it.isNotBlank() }
+            openingCardId?.takeIf { it.isNotBlank() }
                 ?.let { id ->
                     io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)
                         .firstOrNull { it.id == id }?.firstMessage
@@ -4775,8 +4776,9 @@ internal class AgentAppState(
         // 会话绑定优先于全局选定卡：全局卡会让 A 会话的角色串到 B 会话，
         // 而 roleplay 的前提是每个对话有自己的角色。没有绑定才回落到全局。
         val boundCharacterId = io.github.mangi.eta.agent.character.CharacterBindingStore.of(appContext, conversationId)
-        val characterId = boundCharacterId?.takeIf { it.isNotBlank() }
-            ?: Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD)
+        val characterId = io.github.mangi.eta.agent.character.CharacterBindingStore.resolveCardId(
+            boundCharacterId, Prefs.getString(Prefs.Keys.ACTIVE_CHARACTER_CARD),
+        ) ?: ""
         val characterBlock = if (characterId.isNotBlank()) {
             runCatching {
                 io.github.mangi.eta.agent.character.CharacterCardStore.list(appContext)

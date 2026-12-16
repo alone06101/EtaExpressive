@@ -25,6 +25,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -125,6 +126,43 @@ internal fun CharacterListScreen(
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (!activeConversationId.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = EtaDimens.SpaceLg, vertical = EtaDimens.SpaceSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.character_no_character),
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        val bindingSummary = when {
+                            boundId == CharacterBindingStore.NO_CHARACTER ->
+                                stringResource(R.string.character_no_character_on)
+                            boundId.isNullOrBlank() -> stringResource(R.string.character_no_character_off)
+                            else -> context.getString(R.string.character_binding_active, boundId.orEmpty())
+                        }
+                        Text(
+                            text = bindingSummary,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Switch(
+                        checked = boundId == CharacterBindingStore.NO_CHARACTER,
+                        onCheckedChange = { on ->
+                            val conv = activeConversationId.orEmpty()
+                            onBindCharacter(
+                                conv,
+                                if (on) CharacterBindingStore.NO_CHARACTER else null,
+                            )
+                            boundId = CharacterBindingStore.of(context, conv)
+                        },
+                    )
+                }
+            }
             notice?.let { text ->
                 Text(
                     text = text,
