@@ -240,7 +240,7 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
                 android.os.Debug.getMemoryInfo(info)
                 io.github.mangi.eta.core.AndroidAgentLogger.warn(
                     "onTrimMemory level=$level pssKb=${info.totalPss} javaKb=${info.dalvikPss}" +
-                        " nativeKb=${info.nativePss} swapPssKb=${info.totalSwappedPss}",
+                        " nativeKb=${info.nativePss} swapPssKb=${info.totalSwappedOutPss}",
                 )
             }
         }
