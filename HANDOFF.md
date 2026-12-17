@@ -80,6 +80,9 @@
    - 未搬（价值较高、待排期）：`perf(chats)` 会话管理页成员行懒挂载、米家设置页空态间距、授权组沉底、`trace_chars_wan` 占位符。
 
 7. 语音会话进程内存（待评估）：2026-12-13 20:28 `io.github.mangi.eta:voice_session` 被系统按 `LOW_MEMORY` 回收
+   另：2026-12-17 13:36 主进程 io.github.mangi.eta 同样被系统按 LOW_MEMORY 结束（303，crash_reports/exit_1797485774892.txt）；
+   当时 Eta PSS ≈ 800 MB（SWAP PSS 478 MB，Dalvik 137 MB / Native 68 MB，长对话 2825 条）。当前 MemAvailable ≈ 3.2 GB。
+   排查方向：长会话保留的工具结果/上下文快照、SWAP PSS 偏高。13:38 那条 FATAL 属于 com.reveny.vbmetafix.service，与本仓无关。
    （crash_reports/exit_1797164885906.txt，当时 294）；离线语音引擎预热 3.1s（`sense-voice-2025-09-09 loadMs=3121`）；
    当时 MemAvailable ≈ 2.5 GB / 总 11.4 GB。下一步：改为按需释放或低内存主动降级，需真机复测一次语音会话。
    备注：标题生成失败已接入 ExtCall（296，scope=title），同类「只有一行 W」的盲区不必再靠猜。
