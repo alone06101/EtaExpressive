@@ -9884,10 +9884,21 @@ internal class AgentAppState(
                 runCatching { AssistantRepository.currentProfile(aid)?.name }.getOrNull()
                     ?.takeIf { it.isNotBlank() }?.let { metaParts += it }
             }
-            state.modelId?.takeIf { it.isNotBlank() }?.takeIf {
-                !java.util.regex.Pattern.compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
-                    .matcher(it).matches()
-            }?.let { metaParts += it }
+            state.modelId?.takeIf { it.isNotBlank() }?.let { mid ->
+                // 会话里存的是 Model.id（可能是 UUID）；优先解析成 displayName，
+                // 查不到名字时只在不呈 UUID 形态时才直接显示 id（那串 UUID 对用户没有意义）。
+                val resolvedName = runCatching {
+                    selectionProviders.asSequence().flatMap { it.models.asSequence() }
+                        .firstOrNull { it.id == mid }?.displayName?.takeIf { it.isNotBlank() }
+                }.getOrNull()
+                val looksLikeUuid = java.util.regex.Pattern
+                    .compile("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
+                    .matcher(mid).matches()
+                when {
+                    resolvedName != null -> metaParts += resolvedName
+                    !looksLikeUuid -> metaParts += mid
+                }
+            }
             val metaLine = metaParts.joinToString(" · ")
             val key = ConversationSummaryKey(
                 title = conversationTitles[id].orEmpty(),

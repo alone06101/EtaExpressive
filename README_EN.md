@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.302**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.303**.
 
+- etaexp.303: the model shown in the sidebar meta line is now resolved to its `displayName` — conversations store a `Model.id` which can be a UUID, and filtering it left only the assistant name. Rows now read "card · assistant · model"; with no bound card and no global card, "assistant · model".
 - etaexp.302: fixes two UI defects from 301 — (1) the sidebar meta line overlapped the title because a ListItem content slot holds only one composable; title and "card · assistant · model" now live in a Column; (2) a UUID-shaped model id is no longer printed in that line.
 - etaexp.301: (1) each conversation row in the sidebar now carries a small line showing the effective character card, assistant and model (resolved through binding/global fallback, and folded into the summary cache key so it refreshes when either changes). (2) the Character cards entry moved from "Agent tool capabilities" to the top of the Extensions group.
 - etaexp.300: character binding now has three states — unset (falls back to the global card), bound to a card (bookmark), and "no character in this chat" (sentinel `__none__`, injects nothing and ignores the global card). The character page gained a "No character in this chat" switch with the current state shown; sending and opening lines both resolve through `resolveCardId`.
