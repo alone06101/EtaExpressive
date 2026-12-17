@@ -226,4 +226,23 @@ class EtaApp : Application(), XposedServiceHelper.OnServiceListener {
             }
         }
     }
+
+    /**
+     * 内存压力观测：最近一次 LOW_MEMORY 记录里 Java 堆只占 123 MB，native heap 的 SwapPss 却达 477 MB。
+     * 系统给 trim 回调时把 level 与各段 PSS 记一行，下次被杀时能对照是哪一段在长；
+     * 语音引擎的释放由 OfflineSpeechPrewarm.onTrimMemory 自己处理，这里不重复。
+     */
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (level >= android.content.ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
+            runCatching {
+                val info = android.os.Debug.MemoryInfo()
+                android.os.Debug.getMemoryInfo(info)
+                io.github.mangi.eta.core.AndroidAgentLogger.warn(
+                    "onTrimMemory level=$level pssKb=${info.totalPss} javaKb=${info.dalvikPss}" +
+                        " nativeKb=${info.nativePss} swapPssKb=${info.totalSwappedPss}",
+                )
+            }
+        }
+    }
 }
