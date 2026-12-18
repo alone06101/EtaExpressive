@@ -14,9 +14,11 @@ class WebViewRendererExitContractTest(unittest.TestCase):
         # 第三个是 Markdown 的 Mermaid 预览（viewer.html + AndroidView）：同样必须声明
         # onRenderProcessGone，否则渲染进程被回收时系统会连应用一起杀。
         # 第四个是插件网页登录对话框（应用内 WebView 登录第三方站点）。
+        # 284 把米家授权页与插件登录对话框合并成 ui/components/OAuthLoginWebView.kt 里的
+        # 唯一 createOAuthLoginWebView（onRenderProcessGone 也搬进去了），两个调用方不再
+        # 各自持有一个匿名 WebViewClient——期望集合跟着从三个换成这里列出的两个。
         self.assertEqual(
-            {'BrowserUseManager.kt', 'MijiaOAuthScreen.kt', 'ChatMermaidBlock.kt',
-             'PluginAuthLoginDialog.kt'},
+            {'BrowserUseManager.kt', 'ChatMermaidBlock.kt', 'OAuthLoginWebView.kt'},
             {p.name for p in sources},
         )
         for path in sources:
