@@ -31,7 +31,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.meeting.Meeting
 import io.github.mangi.eta.agent.meeting.MeetingParticipant
@@ -78,12 +78,12 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                     text = stringResource(R.string.meeting_empty_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(18.dp),
+                    modifier = Modifier.padding(EtaDimens.SpaceLg),
                 )
             } else {
                 LazyColumn(
-                    contentPadding = PaddingValues(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    contentPadding = PaddingValues(EtaDimens.SpaceLg),
+                    verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceMd),
                 ) {
                     items(meetings, key = { it.id }) { meeting ->
                         Card(
@@ -91,7 +91,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                 expandedId = if (expandedId == meeting.id) null else meeting.id
                             },
                         ) {
-                            Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(EtaDimens.SpaceMd)) {
                                 M3Text(
                                     text = meeting.title,
                                     style = MaterialTheme.typography.titleMedium,
@@ -108,7 +108,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                     M3Text(
                                         text = MeetingPolicy.minutes(meeting),
                                         style = MaterialTheme.typography.bodySmall,
-                                        modifier = Modifier.padding(top = 8.dp),
+                                        modifier = Modifier.padding(top = EtaDimens.SpaceSm),
                                     )
                                 }
                             }
@@ -162,7 +162,7 @@ private fun NewMeetingDialog(
         onDismissRequest = onDismiss,
         title = { M3Text(stringResource(R.string.meeting_new)) },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm)) {
                 OutlinedTextField(
                     value = title,
                     onValueChange = { title = it },
