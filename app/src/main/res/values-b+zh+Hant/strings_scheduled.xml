@@ -327,6 +327,17 @@
     <string name="character_no_character_on">已開啟：本會話不注入任何角色卡</string>
     <string name="character_no_character_off">已關閉：按本會話書籤，沒有書籤則跟全域預設</string>
     <string name="character_binding_active">目前綁定：%1$s</string>
+    <string name="meeting_list_title">多智能體會議</string>
+    <string name="meeting_empty_hint">還沒有會議。點右上角 + 新建一場。</string>
+    <string name="meeting_new">新建會議</string>
+    <string name="meeting_title_label">會議標題</string>
+    <string name="meeting_topic_label">議題</string>
+    <string name="meeting_participants_label">參與人（逗號分隔，至少 2 位）</string>
+    <string name="meeting_create">建立</string>
+    <string name="meeting_cancel">取消</string>
+    <string name="meeting_minutes">紀要</string>
+    <string name="meeting_invalid_participants">至少需要 2 位參與人</string>
+    <string name="meeting_title_required">請填會議標題</string>
     <string name="character_unbound_notice">已取消綁定：此對話回落到全域角色</string>
     <string name="character_export_action">匯出為 JSON</string>
     <string name="character_exported">已匯出：%1$s</string>

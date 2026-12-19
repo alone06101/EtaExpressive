@@ -1,0 +1,204 @@
+package io.github.mangi.eta.ui.screens.meeting
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Card
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text as M3Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.meeting.Meeting
+import io.github.mangi.eta.agent.meeting.MeetingParticipant
+import io.github.mangi.eta.agent.meeting.MeetingPolicy
+import io.github.mangi.eta.agent.meeting.MeetingStore
+import java.util.UUID
+
+/**
+ * 多智能体会议列表：新建（标题/议题/参与人）与展开看纪要。
+ *
+ * 这一版只做「看得见」：开会/发言还没接进来，卡片展开显示的是 [MeetingPolicy.minutes]。
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    val store = remember(context) { MeetingStore(MeetingStore.directory(context)) }
+    var meetings by remember { mutableStateOf(store.list()) }
+    var showNew by remember { mutableStateOf(false) }
+    var expandedId by remember { mutableStateOf<String?>(null) }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+        topBar = {
+            TopAppBar(
+                title = { M3Text(stringResource(R.string.meeting_list_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.Rounded.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    IconButton(onClick = { showNew = true }) {
+                        Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.meeting_new))
+                    }
+                },
+            )
+        },
+    ) { padding ->
+        Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            if (meetings.isEmpty()) {
+                M3Text(
+                    text = stringResource(R.string.meeting_empty_hint),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(18.dp),
+                )
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(18.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    items(meetings, key = { it.id }) { meeting ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth().clickable {
+                                expandedId = if (expandedId == meeting.id) null else meeting.id
+                            },
+                        ) {
+                            Column(modifier = Modifier.fillMaxWidth().padding(14.dp)) {
+                                M3Text(
+                                    text = meeting.title,
+                                    style = MaterialTheme.typography.titleMedium,
+                                    maxLines = 1,
+                                )
+                                M3Text(
+                                    text = meeting.topic.ifBlank { "—" } + " · " +
+                                        meeting.participants.joinToString("、") { it.name },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                )
+                                if (expandedId == meeting.id) {
+                                    M3Text(
+                                        text = MeetingPolicy.minutes(meeting),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        modifier = Modifier.padding(top = 8.dp),
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    if (showNew) {
+        NewMeetingDialog(
+            onDismiss = { showNew = false },
+            onCreate = { title, topic, names ->
+                val participants = names.map { MeetingParticipant(name = it) }
+                if (title.isNotBlank() &&
+                    participants.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
+                ) {
+                    val now = System.currentTimeMillis()
+                    val saved = store.save(
+                        Meeting(
+                            id = UUID.randomUUID().toString(),
+                            title = title.trim(),
+                            topic = topic.trim(),
+                            participants = participants,
+                            createdAtMs = now,
+                            updatedAtMs = now,
+                        ),
+                    )
+                    meetings = store.list()
+                    expandedId = saved.id
+                    showNew = false
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun NewMeetingDialog(
+    onDismiss: () -> Unit,
+    onCreate: (title: String, topic: String, names: List<String>) -> Unit,
+) {
+    var title by remember { mutableStateOf("") }
+    var topic by remember { mutableStateOf("") }
+    var names by remember { mutableStateOf("") }
+    val list = names.split(',', '，').map { it.trim() }.filter { it.isNotBlank() }
+    val namesValid = list.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { M3Text(stringResource(R.string.meeting_new)) },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = title,
+                    onValueChange = { title = it },
+                    label = { M3Text(stringResource(R.string.meeting_title_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = topic,
+                    onValueChange = { topic = it },
+                    label = { M3Text(stringResource(R.string.meeting_topic_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = names,
+                    onValueChange = { names = it },
+                    label = { M3Text(stringResource(R.string.meeting_participants_label)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                if (names.isNotBlank() && !namesValid) {
+                    M3Text(
+                        text = stringResource(R.string.meeting_invalid_participants),
+                        color = MaterialTheme.colorScheme.error,
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(
+                onClick = { onCreate(title, topic, list) },
+                enabled = title.isNotBlank() && namesValid,
+            ) { M3Text(stringResource(R.string.meeting_create)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { M3Text(stringResource(R.string.meeting_cancel)) }
+        },
+    )
+}

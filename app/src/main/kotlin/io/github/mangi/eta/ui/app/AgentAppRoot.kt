@@ -1428,7 +1428,11 @@ fun AgentAppRoot(
                     onBack = ::popRoute,
                     activeConversationId = agentState.conversationPaneState.selectedConversationId,
                     onBindCharacter = { conv, id -> agentState.bindCharacterToConversation(conv, id) },
+                    onOpenMeetings = { pushRoute(AppRoute.Meetings) },
                 )
+            }
+            entry<AppRoute.Meetings>(swipeDismiss = navSwipeDismiss) {
+                io.github.mangi.eta.ui.screens.meeting.MeetingListScreen(onBack = ::popRoute)
             }
             entry<AppRoute.ScheduledTasks>(swipeDismiss = navSwipeDismiss) {
                 io.github.mangi.eta.ui.screens.scheduled.ScheduledTasksScreen(

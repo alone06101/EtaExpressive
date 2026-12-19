@@ -61,6 +61,8 @@ internal fun CharacterListScreen(
     activeConversationId: String? = null,
     /** 绑定角色卡到会话；由 AppState 负责写绑定并补开场白。 */
     onBindCharacter: (conversationId: String, characterId: String?) -> Unit,
+    /** 会议入口：放在角色卡页顶栏，省得再翻设置。 */
+    onOpenMeetings: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     val context = LocalContext.current
@@ -115,6 +117,9 @@ internal fun CharacterListScreen(
                     }
                 },
                 actions = {
+                    androidx.compose.material3.TextButton(onClick = onOpenMeetings) {
+                        androidx.compose.material3.Text(stringResource(R.string.meeting_list_title))
+                    }
                     IconButton(onClick = { picker.launch(arrayOf("*/*")) }) {
                         Icon(
                             imageVector = Icons.Rounded.Add,

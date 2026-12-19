@@ -327,6 +327,17 @@
     <string name="character_no_character_on">已开启：本会话不注入任何角色卡</string>
     <string name="character_no_character_off">已关闭：按本会话书签，没有书签则跟全局默认</string>
     <string name="character_binding_active">当前绑定：%1$s</string>
+    <string name="meeting_list_title">多智能体会议</string>
+    <string name="meeting_empty_hint">还没有会议。点右上角 + 新建一场。</string>
+    <string name="meeting_new">新建会议</string>
+    <string name="meeting_title_label">会议标题</string>
+    <string name="meeting_topic_label">议题</string>
+    <string name="meeting_participants_label">参与人（逗号分隔，至少 2 位）</string>
+    <string name="meeting_create">创建</string>
+    <string name="meeting_cancel">取消</string>
+    <string name="meeting_minutes">纪要</string>
+    <string name="meeting_invalid_participants">至少需要 2 位参与人</string>
+    <string name="meeting_title_required">请填会议标题</string>
     <string name="character_unbound_notice">已取消绑定：此对话回落到全局角色</string>
     <string name="character_export_action">导出为 JSON</string>
     <string name="character_exported">已导出：%1$s</string>

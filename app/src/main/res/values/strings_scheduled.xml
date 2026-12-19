@@ -335,6 +335,17 @@
     <string name="character_no_character_on">On: this chat injects no character card</string>
     <string name="character_no_character_off">Off: use the bookmark of this chat, otherwise the global default</string>
     <string name="character_binding_active">Bound to: %1$s</string>
+    <string name="meeting_list_title">Multi-agent meetings</string>
+    <string name="meeting_empty_hint">No meetings yet. Tap + to create one.</string>
+    <string name="meeting_new">New meeting</string>
+    <string name="meeting_title_label">Title</string>
+    <string name="meeting_topic_label">Topic</string>
+    <string name="meeting_participants_label">Participants (comma separated, at least 2)</string>
+    <string name="meeting_create">Create</string>
+    <string name="meeting_cancel">Cancel</string>
+    <string name="meeting_minutes">Minutes</string>
+    <string name="meeting_invalid_participants">Need at least 2 participants</string>
+    <string name="meeting_title_required">Title is required</string>
     <string name="character_unbound_notice">Unbound; this chat follows the global character</string>
     <string name="character_export_action">Export as JSON</string>
     <string name="character_exported">Exported: %1$s</string>
