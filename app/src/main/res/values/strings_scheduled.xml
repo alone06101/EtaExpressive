@@ -349,6 +349,7 @@
     <string name="meeting_step">Next speaker</string>
     <string name="meeting_run_all">Run to end</string>
     <string name="meeting_concluded">Concluded</string>
+    <string name="meeting_resolution">Generate resolution</string>
     <string name="character_unbound_notice">Unbound; this chat follows the global character</string>
     <string name="character_export_action">Export as JSON</string>
     <string name="character_exported">Exported: %1$s</string>

@@ -196,12 +196,20 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                         modifier = Modifier.padding(top = EtaDimens.SpaceSm),
                                     )
                                     if (MeetingPolicy.nextTurn(meeting) == null) {
-                                        M3Text(
-                                            text = stringResource(R.string.meeting_concluded),
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.padding(top = EtaDimens.SpaceSm),
-                                        )
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            M3Text(
+                                                text = stringResource(R.string.meeting_concluded),
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            )
+                                            // 已收尾但决议还空着：给一个补生成入口，否则旧会议永远补不出决议。
+                                            if (meeting.resolution.isBlank()) {
+                                                TextButton(
+                                                    onClick = { startRun(meeting, toEnd = false) },
+                                                    enabled = !busy,
+                                                ) { M3Text(stringResource(R.string.meeting_resolution)) }
+                                            }
+                                        }
                                     } else {
                                         Row(
                                             modifier = Modifier.padding(top = EtaDimens.SpaceSm),
