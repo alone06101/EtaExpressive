@@ -47,6 +47,8 @@ import io.github.mangi.eta.agent.meeting.Meeting
 import io.github.mangi.eta.agent.meeting.MeetingParticipant
 import io.github.mangi.eta.agent.meeting.MeetingPolicy
 import io.github.mangi.eta.agent.meeting.MeetingRunner
+import io.github.mangi.eta.agent.meeting.MeetingPrompts
+import io.github.mangi.eta.agent.meeting.MeetingStatus
 import io.github.mangi.eta.agent.meeting.MeetingStore
 import java.util.UUID
 
@@ -101,6 +103,18 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                         if (next === current) break
                         current = next
                         done++
+                    }
+                    // 收尾后让主持人归纳一次决议（只补一次；失败就不能空着，直接报给上层）。
+                    if (current.status == MeetingStatus.CONCLUDED && current.resolution.isBlank()) {
+                        val moderator = current.participants.first()
+                        val config = resolveConfig(moderator)
+                            ?: error("参与人「${moderator.name}」没有可用模型")
+                        val speaker = MeetingModelSpeaker(configFor = { _ -> config })
+                        val prompt = MeetingPrompts.moderatorSummary(current)
+                        val reply = speaker.speakFor(moderator)(prompt)
+                        if (reply.isNotBlank()) {
+                            current = MeetingPolicy.conclude(current, reply, System.currentTimeMillis())
+                        }
                     }
                     current
                 }
