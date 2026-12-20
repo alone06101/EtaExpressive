@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.315**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.316**。
 
+- 本版（etaexp.316）：把「名字:立场」的解析抽成 `MeetingParticipantParser.parse`（纯函数）并补 4 个单测（中英文冒号 / 没写立场 / 立场里带冒号 / 全角逗号与空项）；新建对话框改调它。真机已确认 315 的删除按钮可用；该行文字在真机被系统中文 IME 改写 `input text`，所以解析正确性由单测兜住。
 - 本版（etaexp.315）：会议第七/八步——① 新建对话框的参与人支持「名字:立场」（中文冒号亦可），立场写进 persona 并进发言提示；② 会议卡片展开底部加「删除」，删除即时落盘并刷新列表。
 - 本版（etaexp.314）：修 313 真机暴露的一处死路——已收尾（CONCLUDED）且 `resolution` 为空的会议，展开卡片里只剩「已收尾」文字、没有按钮，决议永远补不出来。现在「已收尾」旁显示「生成决议」。
 - 本版（etaexp.313）：多智能体会议第六步——收尾后自动让主持人归纳决议（`MeetingPrompts.moderatorSummary`），写回 `resolution`，纪要里多出「## 决议」段；只在 CONCLUDED 且 resolution 为空时补一次。

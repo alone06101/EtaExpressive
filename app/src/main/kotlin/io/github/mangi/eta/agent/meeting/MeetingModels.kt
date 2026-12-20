@@ -128,3 +128,18 @@ internal object MeetingPolicy {
         }
     }
 }
+
+/** 新建对话框里那行参与人文本的解析：逗号分隔；每项可用「名字:立场」（中英文冒号都算）。 */
+internal object MeetingParticipantParser {
+    fun parse(text: String): List<MeetingParticipant> = text
+        .split(',', '，')
+        .map { it.trim() }
+        .filter { it.isNotBlank() }
+        .map { entry ->
+            val parts = entry.split(':', '：', limit = 2)
+            MeetingParticipant(
+                name = parts[0].trim(),
+                persona = parts.getOrNull(1)?.trim().orEmpty(),
+            )
+        }
+}

@@ -45,6 +45,7 @@ import kotlinx.coroutines.withContext
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.meeting.Meeting
 import io.github.mangi.eta.agent.meeting.MeetingParticipant
+import io.github.mangi.eta.agent.meeting.MeetingParticipantParser
 import io.github.mangi.eta.agent.meeting.MeetingPolicy
 import io.github.mangi.eta.agent.meeting.MeetingRunner
 import io.github.mangi.eta.agent.meeting.MeetingPrompts
@@ -276,12 +277,7 @@ private fun NewMeetingDialog(
     var title by remember { mutableStateOf("") }
     var topic by remember { mutableStateOf("") }
     var names by remember { mutableStateOf("") }
-    val list = names.split(',', '，').map { it.trim() }.filter { it.isNotBlank() }
-    // 「名字:立场」——冒号后的立场进 persona；不填就用空串。
-    val parsed = list.map { entry ->
-        val parts = entry.split(':', '：', limit = 2)
-        MeetingParticipant(name = parts[0].trim(), persona = parts.getOrNull(1)?.trim().orEmpty())
-    }
+    val parsed = MeetingParticipantParser.parse(names)
     val namesValid = parsed.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
 
     AlertDialog(
