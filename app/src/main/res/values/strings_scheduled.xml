@@ -346,6 +346,9 @@
     <string name="meeting_minutes">Minutes</string>
     <string name="meeting_invalid_participants">Need at least 2 participants</string>
     <string name="meeting_title_required">Title is required</string>
+    <string name="meeting_step">Next speaker</string>
+    <string name="meeting_run_all">Run to end</string>
+    <string name="meeting_concluded">Concluded</string>
     <string name="character_unbound_notice">Unbound; this chat follows the global character</string>
     <string name="character_export_action">Export as JSON</string>
     <string name="character_exported">Exported: %1$s</string>

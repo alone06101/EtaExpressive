@@ -28,14 +28,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.ui.adaptive.EtaDimens
+import androidx.compose.foundation.layout.Row
+import androidx.compose.runtime.rememberCoroutineScope
+import io.github.mangi.eta.agent.meeting.MeetingModelSpeaker
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.data.datastore.SettingsDataStore
+import io.github.mangi.eta.data.repository.RuntimeConfigRepository
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.meeting.Meeting
 import io.github.mangi.eta.agent.meeting.MeetingParticipant
 import io.github.mangi.eta.agent.meeting.MeetingPolicy
+import io.github.mangi.eta.agent.meeting.MeetingRunner
 import io.github.mangi.eta.agent.meeting.MeetingStore
 import java.util.UUID
 
@@ -52,6 +63,58 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     var meetings by remember { mutableStateOf(store.list()) }
     var showNew by remember { mutableStateOf(false) }
     var expandedId by remember { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var errorText by remember { mutableStateOf<String?>(null) }
+
+    suspend fun resolveConfig(participant: MeetingParticipant): AgentModelClient.ModelConfig? {
+        if (participant.providerId.isNotBlank() && participant.modelId.isNotBlank()) {
+            return RuntimeConfigRepository.configForProviderAndModel(participant.providerId, participant.modelId)
+        }
+        val settings = SettingsDataStore.settings()
+        val providerId = settings.selectedProviderId.orEmpty()
+        val modelId = settings.selectedModelId.orEmpty()
+        if (providerId.isBlank() || modelId.isBlank()) return null
+        return RuntimeConfigRepository.configForProviderAndModel(providerId, modelId)
+    }
+
+    fun startRun(meeting: Meeting, toEnd: Boolean) {
+        if (busy) return
+        busy = true
+        errorText = null
+        scope.launch {
+            val outcome = runCatching {
+                withContext(Dispatchers.IO) {
+                    var current = meeting
+                    val maxTurns = if (toEnd) {
+                        MeetingPolicy.MAX_PARTICIPANTS * MeetingPolicy.MAX_ROUNDS
+                    } else 1
+                    var done = 0
+                    while (done < maxTurns) {
+                        val plan = MeetingPolicy.nextTurn(current) ?: break
+                        val participant = current.participants[plan.speakerIndex]
+                        val config = resolveConfig(participant)
+                            ?: error("参与人「${participant.name}」没有可用模型")
+                        val speaker = MeetingModelSpeaker(configFor = { _ -> config })
+                        val runner = MeetingRunner { prompt -> speaker.speakFor(participant)(prompt) }
+                        val next = runner.runTurn(current, System.currentTimeMillis())
+                        if (next === current) break
+                        current = next
+                        done++
+                    }
+                    current
+                }
+            }
+            outcome.onSuccess { updated ->
+                if (updated !== meeting) store.save(updated)
+                meetings = store.list()
+                expandedId = updated.id
+            }.onFailure { failure ->
+                errorText = failure.message ?: failure.javaClass.simpleName
+            }
+            busy = false
+        }
+    }
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -73,6 +136,14 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
         },
     ) { padding ->
         Column(modifier = Modifier.fillMaxSize().padding(padding)) {
+            errorText?.let { message ->
+                M3Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = EtaDimens.SpaceLg),
+                )
+            }
             if (meetings.isEmpty()) {
                 M3Text(
                     text = stringResource(R.string.meeting_empty_hint),
@@ -110,6 +181,28 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                         style = MaterialTheme.typography.bodySmall,
                                         modifier = Modifier.padding(top = EtaDimens.SpaceSm),
                                     )
+                                    if (MeetingPolicy.nextTurn(meeting) == null) {
+                                        M3Text(
+                                            text = stringResource(R.string.meeting_concluded),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(top = EtaDimens.SpaceSm),
+                                        )
+                                    } else {
+                                        Row(
+                                            modifier = Modifier.padding(top = EtaDimens.SpaceSm),
+                                            verticalAlignment = Alignment.CenterVertically,
+                                        ) {
+                                            TextButton(
+                                                onClick = { startRun(meeting, toEnd = false) },
+                                                enabled = !busy,
+                                            ) { M3Text(stringResource(R.string.meeting_step)) }
+                                            TextButton(
+                                                onClick = { startRun(meeting, toEnd = true) },
+                                                enabled = !busy,
+                                            ) { M3Text(stringResource(R.string.meeting_run_all)) }
+                                        }
+                                    }
                                 }
                             }
                         }
