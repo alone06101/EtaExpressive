@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.314**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.315**.
 
+- etaexp.315: steps seven/eight of multi-agent meetings — (1) the new-meeting dialog accepts "name:stance" per participant (ASCII or full-width colon); the stance becomes persona and feeds the speaker prompt. (2) an expanded meeting card gains a Delete button that removes the file and refreshes the list.
 - etaexp.314: fixes a dead end found on device with 313 — a concluded meeting with a blank `resolution` showed only the "Concluded" text and no button, so the resolution could never be generated. A "Generate resolution" button now sits next to "Concluded".
 - etaexp.313: step six of multi-agent meetings — once concluded, the moderator summarizes a resolution (`MeetingPrompts.moderatorSummary`) into `resolution`, adding a "## Resolution" section to the minutes; only runs when concluded and resolution is still blank.
 - etaexp.312: step five of multi-agent meetings — meetings can actually run now. An expanded card shows "Next speaker" and "Run to end": MeetingRunner + MeetingModelSpeaker call the model for each participant (falling back to the default provider/model selected in settings when a participant has none), turns are persisted, reaching the round limit auto-concludes the meeting and shows "Concluded"; failures (e.g. a participant with no usable model) show as red text above the list. Resolution generation (moderatorSummary) is not wired yet.

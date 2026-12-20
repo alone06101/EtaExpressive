@@ -340,7 +340,7 @@
     <string name="meeting_new">New meeting</string>
     <string name="meeting_title_label">Title</string>
     <string name="meeting_topic_label">Topic</string>
-    <string name="meeting_participants_label">Participants (comma separated, at least 2)</string>
+    <string name="meeting_participants_label">Participants (comma separated, at least 2; use name:stance)</string>
     <string name="meeting_create">Create</string>
     <string name="meeting_cancel">Cancel</string>
     <string name="meeting_minutes">Minutes</string>
@@ -350,6 +350,7 @@
     <string name="meeting_run_all">Run to end</string>
     <string name="meeting_concluded">Concluded</string>
     <string name="meeting_resolution">Generate resolution</string>
+    <string name="meeting_delete">Delete</string>
     <string name="character_unbound_notice">Unbound; this chat follows the global character</string>
     <string name="character_export_action">Export as JSON</string>
     <string name="character_exported">Exported: %1$s</string>

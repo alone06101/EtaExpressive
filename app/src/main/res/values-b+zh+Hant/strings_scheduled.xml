@@ -332,7 +332,7 @@
     <string name="meeting_new">新建會議</string>
     <string name="meeting_title_label">會議標題</string>
     <string name="meeting_topic_label">議題</string>
-    <string name="meeting_participants_label">參與人（逗號分隔，至少 2 位）</string>
+    <string name="meeting_participants_label">參與人（逗號分隔，至少 2 位；可用「名字:立場」）</string>
     <string name="meeting_create">建立</string>
     <string name="meeting_cancel">取消</string>
     <string name="meeting_minutes">紀要</string>
@@ -342,6 +342,7 @@
     <string name="meeting_run_all">開到結束</string>
     <string name="meeting_concluded">已收尾</string>
     <string name="meeting_resolution">產生決議</string>
+    <string name="meeting_delete">刪除</string>
     <string name="character_unbound_notice">已取消綁定：此對話回落到全域角色</string>
     <string name="character_export_action">匯出為 JSON</string>
     <string name="character_exported">已匯出：%1$s</string>

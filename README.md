@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.314**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.315**。
 
+- 本版（etaexp.315）：会议第七/八步——① 新建对话框的参与人支持「名字:立场」（中文冒号亦可），立场写进 persona 并进发言提示；② 会议卡片展开底部加「删除」，删除即时落盘并刷新列表。
 - 本版（etaexp.314）：修 313 真机暴露的一处死路——已收尾（CONCLUDED）且 `resolution` 为空的会议，展开卡片里只剩「已收尾」文字、没有按钮，决议永远补不出来。现在「已收尾」旁显示「生成决议」。
 - 本版（etaexp.313）：多智能体会议第六步——收尾后自动让主持人归纳决议（`MeetingPrompts.moderatorSummary`），写回 `resolution`，纪要里多出「## 决议」段；只在 CONCLUDED 且 resolution 为空时补一次。
 - 本版（etaexp.312）：多智能体会议第五步——会议能真的开起来了。卡片展开后有「下一位发言」「开到结束」两个按钮：按 MeetingRunner + MeetingModelSpeaker 逐位叫模型（参与人没填模型时回落设置里选的默认提供商/模型），发言落盘到 turns，达到轮数上限自动收尾并显示「已收尾」；失败原因（例如参与人没有可用模型）以红字显示在列表上方。决议生成（moderatorSummary）尚未接。

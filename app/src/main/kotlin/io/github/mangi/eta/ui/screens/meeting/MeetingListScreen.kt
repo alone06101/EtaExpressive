@@ -225,6 +225,13 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                             ) { M3Text(stringResource(R.string.meeting_run_all)) }
                                         }
                                     }
+                                    TextButton(
+                                        onClick = {
+                                            store.delete(meeting.id)
+                                            meetings = store.list()
+                                            if (expandedId == meeting.id) expandedId = null
+                                        },
+                                    ) { M3Text(stringResource(R.string.meeting_delete)) }
                                 }
                             }
                         }
@@ -237,8 +244,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     if (showNew) {
         NewMeetingDialog(
             onDismiss = { showNew = false },
-            onCreate = { title, topic, names ->
-                val participants = names.map { MeetingParticipant(name = it) }
+            onCreate = { title, topic, participants ->
                 if (title.isNotBlank() &&
                     participants.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
                 ) {
@@ -265,13 +271,18 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
 @Composable
 private fun NewMeetingDialog(
     onDismiss: () -> Unit,
-    onCreate: (title: String, topic: String, names: List<String>) -> Unit,
+    onCreate: (title: String, topic: String, participants: List<MeetingParticipant>) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
     var topic by remember { mutableStateOf("") }
     var names by remember { mutableStateOf("") }
     val list = names.split(',', '，').map { it.trim() }.filter { it.isNotBlank() }
-    val namesValid = list.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
+    // 「名字:立场」——冒号后的立场进 persona；不填就用空串。
+    val parsed = list.map { entry ->
+        val parts = entry.split(':', '：', limit = 2)
+        MeetingParticipant(name = parts[0].trim(), persona = parts.getOrNull(1)?.trim().orEmpty())
+    }
+    val namesValid = parsed.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -308,7 +319,7 @@ private fun NewMeetingDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onCreate(title, topic, list) },
+                onClick = { onCreate(title, topic, parsed) },
                 enabled = title.isNotBlank() && namesValid,
             ) { M3Text(stringResource(R.string.meeting_create)) }
         },
