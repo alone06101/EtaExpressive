@@ -13,7 +13,7 @@ class ImageTargetSizeTest {
         assertEquals("2048x1152",ImageTargetSize.resolve("16.00:9.00","2k"))
     }
     @Test fun ambiguousAndFractionalTargetsFailInsteadOfSnapping() {
-        for ((ratio,tier) in listOf(null to "2k","9:16" to null,"auto" to "2k","9:16" to "8k","1:9999" to "2k")) {
+        for ((ratio,tier) in listOf(null to "2k","9:16" to null,"auto" to "2k","9:16" to "7k","1:9999" to "2k")) {
             assertThrows(ImageGenerationParameterException::class.java) { ImageTargetSize.resolve(ratio,tier) }
         }
     }
