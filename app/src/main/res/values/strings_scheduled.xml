@@ -350,6 +350,8 @@
     <string name="meeting_run_all">Run to end</string>
     <string name="meeting_concluded">Concluded</string>
     <string name="meeting_restart">Run again</string>
+    <string name="meeting_model_default">Default model</string>
+    <string name="meeting_pick_model">Choose model</string>
     <string name="meeting_resolution">Generate resolution</string>
     <string name="meeting_delete">Delete</string>
     <string name="meeting_rounds_label">Rounds (1-12)</string>

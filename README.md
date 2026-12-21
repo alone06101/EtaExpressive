@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.319**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.320**。
 
+- 本版（etaexp.320）：会议参与人可各自指定模型——展开卡片里每位参与人一行按钮（「名字 · 当前模型/默认模型」），点开列出所有已启用模型（来自 ProviderRepository.allProviders() 的 displayName），选中写回 `participant.providerId/modelId` 并落盘；发言时 `MeetingModelSpeaker` 就用这个模型，没指定则回落设置里的默认。
 - 本版（etaexp.319）：会议纪要排版收拾——`MeetingPolicy.minutes` 去掉 Markdown 符号（首行标题、「第 1 轮」、「决议」），卡片里「删除」右对齐；对应单测断言同步。
 - 本版（etaexp.318）：会议「再来一场」——已收尾的会议卡片上多一个「再来一场」，复制成新会议（标题/议题/参与人/轮数原样，turns 与决议清空、状态回到 DRAFT）并立即展开。
 - 本版（etaexp.317）：会议轮数可配——新建对话框加「轮数（1-12）」输入（默认 3，非数字或越界时创建按钮禁用）。

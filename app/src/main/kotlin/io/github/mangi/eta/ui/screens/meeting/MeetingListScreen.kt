@@ -4,6 +4,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,6 +25,7 @@ import androidx.compose.material3.Text as M3Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -38,6 +40,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import io.github.mangi.eta.agent.meeting.MeetingModelSpeaker
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.data.datastore.SettingsDataStore
+import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -69,6 +72,23 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
     var errorText by remember { mutableStateOf<String?>(null) }
+    var modelOptions by remember { mutableStateOf<List<MeetingModelOption>>(emptyList()) }
+    var modelEditing by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    LaunchedEffect(Unit) {
+        modelOptions = withContext(Dispatchers.IO) {
+            runCatching {
+                ProviderRepository.allProviders().flatMap { provider ->
+                    provider.models.filter { it.isEnabled }.map { model ->
+                        MeetingModelOption(
+                            providerId = provider.id,
+                            modelId = model.id,
+                            label = provider.name + " · " + model.displayName.ifBlank { model.modelId },
+                        )
+                    }
+                }
+            }.getOrDefault(emptyList())
+        }
+    }
 
     suspend fun resolveConfig(participant: MeetingParticipant): AgentModelClient.ModelConfig? {
         if (participant.providerId.isNotBlank() && participant.modelId.isNotBlank()) {
@@ -191,6 +211,17 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                     maxLines = 2,
                                 )
                                 if (expandedId == meeting.id) {
+                                    meeting.participants.forEachIndexed { index, participant ->
+                                        val label = modelOptions.firstOrNull {
+                                            it.providerId == participant.providerId &&
+                                                it.modelId == participant.modelId
+                                        }?.label ?: if (participant.modelId.isBlank()) {
+                                            stringResource(R.string.meeting_model_default)
+                                        } else participant.modelId
+                                        TextButton(onClick = { modelEditing = meeting.id to index }) {
+                                            M3Text(participant.name + " · " + label)
+                                        }
+                                    }
                                     M3Text(
                                         text = MeetingPolicy.minutes(meeting),
                                         style = MaterialTheme.typography.bodySmall,
@@ -291,6 +322,32 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
             },
         )
     }
+
+    // 不要在组合期回写状态：target 没了就直接不渲染对话框（下次刷新自然清掉）。
+    modelEditing?.let { editing ->
+        val meetingId = editing.first
+        val index = editing.second
+        val target = meetings.firstOrNull { it.id == meetingId }
+        if (target != null) {
+            MeetingModelDialog(
+                options = modelOptions,
+                onDismiss = { modelEditing = null },
+                onPick = { option ->
+                    val parts = target.participants.toMutableList()
+                    val current = parts.getOrNull(index)
+                    if (current != null) {
+                        parts[index] = current.copy(
+                            providerId = option?.providerId.orEmpty(),
+                            modelId = option?.modelId.orEmpty(),
+                        )
+                        store.save(target.copy(participants = parts, updatedAtMs = System.currentTimeMillis()))
+                        meetings = store.list()
+                    }
+                    modelEditing = null
+                },
+            )
+        }
+    }
 }
 
 @Composable
@@ -357,3 +414,36 @@ private fun NewMeetingDialog(
         },
     )
 }
+
+@Composable
+private fun MeetingModelDialog(
+    options: List<MeetingModelOption>,
+    onDismiss: () -> Unit,
+    onPick: (MeetingModelOption?) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { M3Text(stringResource(R.string.meeting_pick_model)) },
+        text = {
+            LazyColumn(modifier = Modifier.heightIn(max = EtaDimens.SpaceLg * 20)) {
+                item {
+                    TextButton(onClick = { onPick(null) }) {
+                        M3Text(stringResource(R.string.meeting_model_default))
+                    }
+                }
+                items(options, key = { it.providerId + "/" + it.modelId }) { option ->
+                    TextButton(onClick = { onPick(option) }) { M3Text(option.label) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { M3Text(stringResource(R.string.meeting_cancel)) }
+        },
+    )
+}
+
+internal data class MeetingModelOption(
+    val providerId: String,
+    val modelId: String,
+    val label: String,
+)
