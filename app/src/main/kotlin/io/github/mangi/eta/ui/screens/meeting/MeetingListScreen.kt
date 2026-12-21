@@ -210,6 +210,24 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                                     enabled = !busy,
                                                 ) { M3Text(stringResource(R.string.meeting_resolution)) }
                                             }
+                                            // 复制成一场新会议：清掉 turns 与决议，参与人/轮数原样保留。
+                                            TextButton(
+                                                onClick = {
+                                                    val now = System.currentTimeMillis()
+                                                    val restarted = store.save(
+                                                        meeting.copy(
+                                                            id = UUID.randomUUID().toString(),
+                                                            status = MeetingStatus.DRAFT,
+                                                            turns = emptyList(),
+                                                            resolution = "",
+                                                            createdAtMs = now,
+                                                            updatedAtMs = now,
+                                                        ),
+                                                    )
+                                                    meetings = store.list()
+                                                    expandedId = restarted.id
+                                                },
+                                            ) { M3Text(stringResource(R.string.meeting_restart)) }
                                         }
                                     } else {
                                         Row(

@@ -341,6 +341,7 @@
     <string name="meeting_step">下一位發言</string>
     <string name="meeting_run_all">開到結束</string>
     <string name="meeting_concluded">已收尾</string>
+    <string name="meeting_restart">再來一場</string>
     <string name="meeting_resolution">產生決議</string>
     <string name="meeting_delete">刪除</string>
     <string name="meeting_rounds_label">輪數（1-12）</string>
