@@ -55,9 +55,9 @@ class MeetingModelsTest {
         val text = MeetingPolicy.minutes(m)
         assertTrue(text.contains("议题："))
         assertTrue(text.contains("甲（支持）"))
-        assertTrue(text.contains("## 第 1 轮"))
+        assertTrue(text.contains("第 1 轮"))
         assertTrue(text.contains("- 乙：反对"))
-        assertTrue(text.contains("## 决议"))
+        assertTrue(text.contains("决议"))
         assertTrue(text.contains("再议"))
     }
 

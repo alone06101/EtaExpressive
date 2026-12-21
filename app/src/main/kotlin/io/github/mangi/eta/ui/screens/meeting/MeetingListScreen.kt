@@ -244,13 +244,18 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                             ) { M3Text(stringResource(R.string.meeting_run_all)) }
                                         }
                                     }
-                                    TextButton(
-                                        onClick = {
-                                            store.delete(meeting.id)
-                                            meetings = store.list()
-                                            if (expandedId == meeting.id) expandedId = null
-                                        },
-                                    ) { M3Text(stringResource(R.string.meeting_delete)) }
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.End,
+                                    ) {
+                                        TextButton(
+                                            onClick = {
+                                                store.delete(meeting.id)
+                                                meetings = store.list()
+                                                if (expandedId == meeting.id) expandedId = null
+                                            },
+                                        ) { M3Text(stringResource(R.string.meeting_delete)) }
+                                    }
                                 }
                             }
                         }

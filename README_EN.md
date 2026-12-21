@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.318**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.319**.
 
+- etaexp.319: minutes layout cleanup — `MeetingPolicy.minutes` drops the Markdown markers (plain title, "第 1 轮", "决议"), and Delete is right-aligned in the expanded card; unit assertions updated.
 - etaexp.318: "Run again" for concluded meetings — the card gains a button that copies it into a fresh meeting (same title/topic/participants/rounds, blank turns and resolution, status back to DRAFT) and expands it.
 - etaexp.317: meeting rounds are configurable — the new-meeting dialog gains a "Rounds (1-12)" field (default 3; Create stays disabled on non-numeric or out-of-range input).
 - etaexp.316: the "name:stance" parsing moved into `MeetingParticipantParser.parse` (pure function) with four unit tests (ASCII/full-width colon, no stance, colon inside stance, full-width comma and blank items); the dialog calls it. On-device the Delete button from 315 was confirmed working; entering that line was mangled by the system Chinese IME during `input text`, so parsing correctness is pinned by the unit tests.

@@ -108,7 +108,7 @@ internal object MeetingPolicy {
 
     /** 把会议导出成可读纪要：议题、参与人、逐轮发言、决议。 */
     fun minutes(meeting: Meeting): String = buildString {
-        append("# ").append(meeting.title).append('\n')
+        append(meeting.title).append('\n')
         append("议题：").append(meeting.topic.ifBlank { "（未填写）" }).append('\n')
         append("参与人：").append(
             meeting.participants.joinToString("、") { p ->
@@ -119,12 +119,12 @@ internal object MeetingPolicy {
         meeting.turns.forEach { turn ->
             if (turn.round != lastRound) {
                 lastRound = turn.round
-                append("\n## 第 ").append(turn.round).append(" 轮\n")
+                append("\n第 ").append(turn.round).append(" 轮\n")
             }
             append("- ").append(turn.speakerName).append("：").append(turn.content).append('\n')
         }
         if (meeting.resolution.isNotBlank()) {
-            append("\n## 决议\n").append(meeting.resolution).append('\n')
+            append("\n决议\n").append(meeting.resolution).append('\n')
         }
     }
 }

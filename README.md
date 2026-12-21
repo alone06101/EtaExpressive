@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.318**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.319**。
 
+- 本版（etaexp.319）：会议纪要排版收拾——`MeetingPolicy.minutes` 去掉 Markdown 符号（首行标题、「第 1 轮」、「决议」），卡片里「删除」右对齐；对应单测断言同步。
 - 本版（etaexp.318）：会议「再来一场」——已收尾的会议卡片上多一个「再来一场」，复制成新会议（标题/议题/参与人/轮数原样，turns 与决议清空、状态回到 DRAFT）并立即展开。
 - 本版（etaexp.317）：会议轮数可配——新建对话框加「轮数（1-12）」输入（默认 3，非数字或越界时创建按钮禁用）。
 - 本版（etaexp.316）：把「名字:立场」的解析抽成 `MeetingParticipantParser.parse`（纯函数）并补 4 个单测（中英文冒号 / 没写立场 / 立场里带冒号 / 全角逗号与空项）；新建对话框改调它。真机已确认 315 的删除按钮可用；该行文字在真机被系统中文 IME 改写 `input text`，所以解析正确性由单测兜住。
