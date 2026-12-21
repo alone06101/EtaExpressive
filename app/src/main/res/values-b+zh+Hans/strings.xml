@@ -3542,6 +3542,7 @@
   <string name="image_resolution_medium">中</string>
   <string name="image_resolution_high">高</string>
   <string name="image_resolution_ultra">超高</string>
+  <string name="image_resolution_extreme">极清</string>
   <string name="hosted_tool_web_search">网页搜索</string>
   <string name="hosted_tool_file_search">文件搜索</string>
   <string name="hosted_tool_code_interpreter">代码执行</string>

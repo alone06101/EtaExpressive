@@ -4,7 +4,7 @@ import java.math.BigDecimal
 
 /** Client-side size policy, not a claim about any provider's native resolution tiers. */
 internal object ImageTargetSize {
-    private val edges = mapOf("1k" to 1024, "1.5k" to 1536, "2k" to 2048, "3k" to 3072, "4k" to 4096)
+    private val edges = mapOf("1k" to 1024, "1.5k" to 1536, "2k" to 2048, "3k" to 3072, "4k" to 4096, "8k" to 8192)
 
     fun resolve(ratio: String?, resolution: String?): String {
         if (ratio == null || ratio == "auto" || resolution == null)

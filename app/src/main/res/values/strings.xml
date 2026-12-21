@@ -3577,6 +3577,7 @@
   <string name="image_resolution_medium">Medium</string>
   <string name="image_resolution_high">High</string>
   <string name="image_resolution_ultra">Ultra</string>
+  <string name="image_resolution_extreme">Extreme</string>
   <string name="hosted_tool_web_search">Web search</string>
   <string name="hosted_tool_file_search">File search</string>
   <string name="hosted_tool_code_interpreter">Code interpreter</string>

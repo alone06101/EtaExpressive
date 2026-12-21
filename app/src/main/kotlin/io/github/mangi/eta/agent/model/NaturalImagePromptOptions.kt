@@ -37,7 +37,7 @@ internal object NaturalImagePromptOptions {
             .findAll(searchable).forEach { candidates += Candidate("size", "${it.groupValues[1]}x${it.groupValues[2]}",it.range) }
         ratio.findAll(searchable).forEach { candidates += Candidate("aspect_ratio", "${it.groupValues[1]}:${it.groupValues[2]}",it.range) }
         tier.findAll(searchable).forEach { candidates += Candidate("resolution", ImageResolutionTier.normalize("${it.groupValues[1]}k"),it.range) }
-        Regex("(超高|低|中|高)\\s*(?:分辨率|清晰度|画质)|(?:分辨率|清晰度|画质)\\s*(?:设为|设置为|为|是|=|:)?\\s*(超高|低|中|高)|\\b(low|medium|high|ultra)[ -]+resolution\\b", flags)
+        Regex("(极清|超高|低|中|高)\\s*(?:分辨率|清晰度|画质)|(?:分辨率|清晰度|画质)\\s*(?:设为|设置为|为|是|=|:)?\\s*(极清|超高|低|中|高)|\\b(low|medium|high|ultra|extreme)[ -]+resolution\\b", flags)
             .findAll(searchable).forEach {
                 val value = it.groupValues.drop(1).first { part -> part.isNotBlank() }
                 candidates += Candidate("resolution", ImageResolutionTier.normalize(value), it.range)

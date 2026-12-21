@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.320**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.321**.
 
+- etaexp.321: borrows the 8K idea from Mangi-11/Eta onto our own resolution-tier system — `ImageResolutionTier` gains `extreme` (alias 8k, legacy 8k, label `image_resolution_extreme` in three locales: Extreme / 极清), `ImageTargetSize` maps 8k→8192, and natural-language "极清 / 8K / extreme resolution" is recognized. Two unit tests.
 - etaexp.320: each meeting participant can use its own model — the expanded card lists one button per participant ("name · current model/Default model"); tapping it lists every enabled model (displayName from ProviderRepository.allProviders()), and the choice is written back to `participant.providerId/modelId`. Speaking uses that model, falling back to the default in settings when unset.
 - etaexp.319: minutes layout cleanup — `MeetingPolicy.minutes` drops the Markdown markers (plain title, "第 1 轮", "决议"), and Delete is right-aligned in the expanded card; unit assertions updated.
 - etaexp.318: "Run again" for concluded meetings — the card gains a button that copies it into a fresh meeting (same title/topic/participants/rounds, blank turns and resolution, status back to DRAFT) and expands it.
