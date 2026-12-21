@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.316**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.317**.
 
+- etaexp.317: meeting rounds are configurable — the new-meeting dialog gains a "Rounds (1-12)" field (default 3; Create stays disabled on non-numeric or out-of-range input).
 - etaexp.316: the "name:stance" parsing moved into `MeetingParticipantParser.parse` (pure function) with four unit tests (ASCII/full-width colon, no stance, colon inside stance, full-width comma and blank items); the dialog calls it. On-device the Delete button from 315 was confirmed working; entering that line was mangled by the system Chinese IME during `input text`, so parsing correctness is pinned by the unit tests.
 - etaexp.315: steps seven/eight of multi-agent meetings — (1) the new-meeting dialog accepts "name:stance" per participant (ASCII or full-width colon); the stance becomes persona and feeds the speaker prompt. (2) an expanded meeting card gains a Delete button that removes the file and refreshes the list.
 - etaexp.314: fixes a dead end found on device with 313 — a concluded meeting with a blank `resolution` showed only the "Concluded" text and no button, so the resolution could never be generated. A "Generate resolution" button now sits next to "Concluded".

@@ -245,7 +245,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     if (showNew) {
         NewMeetingDialog(
             onDismiss = { showNew = false },
-            onCreate = { title, topic, participants ->
+            onCreate = { title, topic, participants, maxRounds ->
                 if (title.isNotBlank() &&
                     participants.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
                 ) {
@@ -256,6 +256,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                             title = title.trim(),
                             topic = topic.trim(),
                             participants = participants,
+                            maxRounds = maxRounds,
                             createdAtMs = now,
                             updatedAtMs = now,
                         ),
@@ -272,13 +273,15 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
 @Composable
 private fun NewMeetingDialog(
     onDismiss: () -> Unit,
-    onCreate: (title: String, topic: String, participants: List<MeetingParticipant>) -> Unit,
+    onCreate: (title: String, topic: String, participants: List<MeetingParticipant>, maxRounds: Int) -> Unit,
 ) {
     var title by remember { mutableStateOf("") }
     var topic by remember { mutableStateOf("") }
     var names by remember { mutableStateOf("") }
+    var rounds by remember { mutableStateOf("3") }
     val parsed = MeetingParticipantParser.parse(names)
     val namesValid = parsed.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
+    val roundsValid = rounds.toIntOrNull()?.let { it in MeetingPolicy.MIN_ROUNDS..MeetingPolicy.MAX_ROUNDS } == true
 
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -304,6 +307,13 @@ private fun NewMeetingDialog(
                     label = { M3Text(stringResource(R.string.meeting_participants_label)) },
                     modifier = Modifier.fillMaxWidth(),
                 )
+                OutlinedTextField(
+                    value = rounds,
+                    onValueChange = { input -> if (input.length <= 2 && input.all { it.isDigit() }) rounds = input },
+                    label = { M3Text(stringResource(R.string.meeting_rounds_label)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
                 if (names.isNotBlank() && !namesValid) {
                     M3Text(
                         text = stringResource(R.string.meeting_invalid_participants),
@@ -315,8 +325,8 @@ private fun NewMeetingDialog(
         },
         confirmButton = {
             TextButton(
-                onClick = { onCreate(title, topic, parsed) },
-                enabled = title.isNotBlank() && namesValid,
+                onClick = { onCreate(title, topic, parsed, rounds.toIntOrNull() ?: MeetingPolicy.MIN_ROUNDS) },
+                enabled = title.isNotBlank() && namesValid && roundsValid,
             ) { M3Text(stringResource(R.string.meeting_create)) }
         },
         dismissButton = {

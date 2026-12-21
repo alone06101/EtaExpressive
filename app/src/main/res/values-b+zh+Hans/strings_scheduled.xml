@@ -343,6 +343,7 @@
     <string name="meeting_concluded">已收尾</string>
     <string name="meeting_resolution">生成决议</string>
     <string name="meeting_delete">删除</string>
+    <string name="meeting_rounds_label">轮数（1-12）</string>
     <string name="character_unbound_notice">已取消绑定：此对话回落到全局角色</string>
     <string name="character_export_action">导出为 JSON</string>
     <string name="character_exported">已导出：%1$s</string>
