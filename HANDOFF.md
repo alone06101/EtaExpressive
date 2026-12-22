@@ -48,12 +48,12 @@
    踩坑一：settle 曾经先把衰减值写回 weight 再拿它评估，等于每月扣两次 10 点，L3→L4（w≥80）永远差一口气；层级判定必须基于原始 weight，衰减只在返回时写一次。
    踩坑二：L0 手动降层别 early-return，否则最低层点按是空操作；改为到底也扣 20 权重（表达成加速淘汰）。
    踩坑三：Repository 里用到的 MemoryTier / MemoryTierPolicy 必须显式 import，漏了就是 23 处 Unresolved reference。
-   下一步：运行期定期 settle（当前只在写入时结算）；roleplay 已完成三步（295 按对话绑定角色卡 + 298 绑定时补开场白 + 299 新会话继承上一条绑定并据此开场），多智能体会议仍未启动。
+   下一步：运行期定期 settle（当前只在写入时结算）；roleplay 已完成三步（295 按对话绑定角色卡 + 298 绑定时补开场白 + 299 新会话继承上一条绑定并据此开场），多智能体会议已完成（见文末「多智能体会议 307–320」）。
    真机验证（2026-12-16）：用户在 299 上确认「新会话有开场白」——继承上一条会话绑定卡并自动落成首条助手消息生效；旧会话绑定不受影响。
    真机状态：设备已升到 282，分层卡片、收录与清洗均已在真机验证（2026-12-10 18:58）。
    实测 memory-tiers.json：body 已无「- 」前缀，id / tier=L0_RAW / weight=40 / hits=0 全部保留，是按标题刷新而非新建。
    下一步：运行期定期 settle（当前只在写入时结算，注入路径无副作用）。
-   多智能体会议 / roleplay 仍未启动（需先定数据模型）；用户已明确「就这样好了」，记忆页这一轮到此为止。
+   多智能体会议与 roleplay 已完成（会议见文末；roleplay 295/298/299）；用户已明确「就这样好了」，记忆页这一轮到此为止。
 4. ✅ 崩溃覆盖层 Activity 兜底路径已用真实崩溃验证（2026-12-10 11:36 / 11:38 / 11:46 三次 shell-induced crash）：
    - 报告落盘：files/crash_reports/crash_1796873799734.txt、crash_1796873931770.txt、crash_1796874390685.txt（1176–1182 字节，含版本/进程/设备/线程/堆栈/面包屑）
    - 拉起时机：eta_crash_guard.xml 的 last_crash_ui_at=1796874390687 与崩溃时间戳 …685 只差 2ms，tryLaunchCrashReportUi 在崩溃当刻执行
@@ -118,3 +118,30 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   `ExtCall fail scope/path/status/body(≤240)`、成功写 `ExtCall ok scope/path/ms`；
   排查线上问题先 `grep "ExtCall "` 还原时间线，别再靠「再复现一次」。
 - 改了失败语义（如 400 不再重发）必须同步测试断言，否则真红会被同类批量假红一起盖住
+
+## 已完成：多智能体会议（307–320）
+
+| 版本 | 内容 |
+| --- | --- |
+| 307 | `MeetingModels`（Meeting/MeetingParticipant/MeetingTurn/MeetingStatus/MeetingPolicy：nextTurn、appendTurn 自动 CONCLUDED、conclude、minutes）+ `MeetingStore`（files/meetings/<id>.json，损坏跳过）+ 6 例单测 |
+| 308 | `MeetingPrompts`（speaker 带立场/议题/历史；moderatorSummary 要共识/分歧/决议）+ `MeetingRunner(speak)`（runTurn / runToEnd，空回复停）+ 5 例单测 |
+| 309 | `MeetingModelSpeaker.speakFor(participant)`：接 `ModelFeatureCompletion.complete`，configFor 为空直接抛错 |
+| 310 | 第一次看得见：`AppRoute.Meetings` + `MeetingListScreen`（列表/新建对话框/展开纪要），入口在角色卡页顶栏；CI 红在 DesignSystemRules（裸 dp） |
+| 311 | 修 EtaDimens 令牌后重发（310 的修复提交没改 versionName，被发版过滤跳过，要再 bump 一次） |
+| 312 | 按钮「下一位发言」「开到结束」：resolveConfig（参与人模型 or Settings.selectedProviderId/selectedModelId）→ MeetingModelSpeaker → MeetingRunner；落盘刷新，到上限「已收尾」 |
+| 313 | 收尾后 moderatorSummary → resolution（只补一次） |
+| 314 | 真机发现死路：CONCLUDED 后没有按钮，决议永远补不出 → 「生成决议」按钮（resolution 空时） |
+| 315 | 新建对话框支持「名字:立场」（含中文冒号）→ persona；卡片「删除」 |
+| 316 | 解析抽成 `MeetingParticipantParser` + 4 例单测 |
+| 317 | 新建对话框「轮数（1-12）」，越界/非数字禁创建 |
+| 318 | 「再来一场」：复制成新会议（新 id、DRAFT、turns/决议清空、参与人与轮数保留） |
+| 319 | 纪要去掉 Markdown 符号；「删除」右对齐 |
+| 320 | 参与人各自指定模型（MeetingModelDialog，列 allProviders 已启用模型，选后写回 providerId/modelId） |
+
+真机验证：312 上创建「测试 / 会议测试 / 甲、乙」，跑出 3 轮 6 条 turns、CONCLUDED；314 上点「生成决议」后 resolution 落盘（3009→3692 B）；315 删档后文件消失；318 之后再来一场可用。日志无 E/Eta、无 ExtCall fail。老 exit 报告为 307 的 voice_session LOW_MEMORY，与会议无关。
+
+遗留：没有导出/分享（纪要只在卡片里显示）；persona 只能在新建时填（展开后只能改模型）；会议不接 AppState（纯本地 store）。
+
+## 其他
+- 322：借 Mangi-11/Eta 的 8K 思路，`ImageResolutionTier` 加 `extreme`（8k 别名、label 极清、legacy 8k、values），`ImageTargetSize` 8k→8192，NaturalImagePromptOptions 认「极清/extreme」；`ImageTargetSizeTest` 的「8k 未配置」例子改 7k。
+- 上游：Sam-Fic 最新仍 b4c293b（已同步）；Mangi-11/Eta 4.x 的最新提交与本仓结构差异大，只有 8K 思路被采用。f643b9f（工具渐进加载带参数文档）因 `AgentLocalTools` 结构不同暂缓。
