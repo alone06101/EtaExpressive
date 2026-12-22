@@ -47,6 +47,16 @@ internal object GeminiProviderPreset {
                 sortOrder = 1,
                 inputModalities = listOf("text", "image"),
             ),
+            // Mangi-11/Eta 888f1fa24e 的 Gemini Helium：与新命名模型一样按模型名直传，
+            // 本仓没有代际白名单要删，预设里登记一条即可。
+            Model(
+                id = UUID.randomUUID().toString(),
+                modelId = "gemini-helium",
+                displayName = "Gemini Helium",
+                isEnabled = true,
+                sortOrder = 2,
+                inputModalities = listOf("text", "image"),
+            ),
         )
         val imageModels = listOf(
             Model(
