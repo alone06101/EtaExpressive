@@ -348,6 +348,10 @@
     <string name="meeting_delete">删除</string>
     <string name="meeting_copy_minutes">复制纪要</string>
     <string name="meeting_copied">已复制</string>
+    <string name="meeting_persona_edit">立场</string>
+    <string name="meeting_persona_hint">一句话立场</string>
+    <string name="meeting_persona_save">保存</string>
+    <string name="meeting_add_persona">+ 立场</string>
     <string name="meeting_rounds_label">轮数（1-12）</string>
     <string name="character_unbound_notice">已取消绑定：此对话回落到全局角色</string>
     <string name="character_export_action">导出为 JSON</string>

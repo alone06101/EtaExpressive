@@ -78,6 +78,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     var modelEditing by remember { mutableStateOf<Pair<String, Int>?>(null) }
     val clipboard = LocalClipboardManager.current
     var copiedId by remember { mutableStateOf<String?>(null) }
+    var personaEditing by remember { mutableStateOf<Pair<String, Int>?>(null) }
     LaunchedEffect(Unit) {
         modelOptions = withContext(Dispatchers.IO) {
             runCatching {
@@ -225,6 +226,13 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                         TextButton(onClick = { modelEditing = meeting.id to index }) {
                                             M3Text(participant.name + " · " + label)
                                         }
+                                        TextButton(onClick = { personaEditing = meeting.id to index }) {
+                                            M3Text(
+                                                participant.persona.ifBlank {
+                                                    stringResource(R.string.meeting_add_persona)
+                                                },
+                                            )
+                                        }
                                     }
                                     M3Text(
                                         text = MeetingPolicy.minutes(meeting),
@@ -368,6 +376,53 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
             )
         }
     }
+
+    personaEditing?.let { editing ->
+        val target = meetings.firstOrNull { it.id == editing.first }
+        val current = target?.participants?.getOrNull(editing.second)
+        if (target != null && current != null) {
+            MeetingPersonaDialog(
+                initial = current.persona,
+                onDismiss = { personaEditing = null },
+                onSave = { text ->
+                    val parts = target.participants.toMutableList()
+                    parts[editing.second] = parts[editing.second].copy(persona = text.trim())
+                    store.save(target.copy(participants = parts, updatedAtMs = System.currentTimeMillis()))
+                    meetings = store.list()
+                    personaEditing = null
+                },
+            )
+        }
+    }
+}
+
+@Composable
+private fun MeetingPersonaDialog(
+    initial: String,
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit,
+) {
+    var text by remember(initial) { mutableStateOf(initial) }
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { M3Text(stringResource(R.string.meeting_persona_edit)) },
+        text = {
+            Column {
+                OutlinedTextField(
+                    value = text,
+                    onValueChange = { text = it },
+                    label = { M3Text(stringResource(R.string.meeting_persona_hint)) },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = { onSave(text) }) { M3Text(stringResource(R.string.meeting_persona_save)) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { M3Text(stringResource(R.string.meeting_cancel)) }
+        },
+    )
 }
 
 @Composable

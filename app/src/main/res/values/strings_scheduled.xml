@@ -356,6 +356,10 @@
     <string name="meeting_delete">Delete</string>
     <string name="meeting_copy_minutes">Copy minutes</string>
     <string name="meeting_copied">Copied</string>
+    <string name="meeting_persona_edit">Stance</string>
+    <string name="meeting_persona_hint">One-line stance</string>
+    <string name="meeting_persona_save">Save</string>
+    <string name="meeting_add_persona">+ stance</string>
     <string name="meeting_rounds_label">Rounds (1-12)</string>
     <string name="character_unbound_notice">Unbound; this chat follows the global character</string>
     <string name="character_export_action">Export as JSON</string>

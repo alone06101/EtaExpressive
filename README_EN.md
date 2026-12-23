@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.324**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.325**.
 
+- etaexp.325: participant stance is now editable — each participant row in the expanded card has two buttons (name · model, and the stance, shown as "+ stance" when blank); tapping the stance opens a dialog that saves the new persona, and the next speaker prompt uses it.
 - etaexp.324: copy meeting minutes - the expanded card footer becomes Copy minutes on the left and Delete on the right; copying puts the full MeetingPolicy.minutes text into the clipboard and shows Copied.
 - etaexp.323: Gemini Helium registration - the Google Gemini chat one-tap preset now includes gemini-helium (displayed as Gemini Helium, text+image). This fork has no generation whitelist (the one removed in Mangi 888f1fa24e), no Vertex or thinking-level code, so only the preset entry is added; an existing Gemini preset provider is reused as-is by the dedupe.
 - etaexp.322: same as 321 (the 8K tier) — 321 failed one old test that used "9:16 + 8k must throw" as the unconfigured-tier example; fixed to 7k and shipped as 322.
