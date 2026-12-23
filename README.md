@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.323**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.324**。
 
+- 本版（etaexp.324）：会议纪要可复制——展开卡片底部改成左「复制纪要」右「删除」，点复制把 `MeetingPolicy.minutes` 全文放入剪贴板并显示「已复制」。
 - 本版（etaexp.323）：Gemini Helium 登记——「Google Gemini（对话）」一键预设的内置模型多了 gemini-helium（显示 Gemini Helium，text+image）。本仓没有 Mangi 888f1fa24e 删的那个代际白名单，也没有 Vertex 与思考档位代码，所以只做预设登记；已经装过 Gemini 预设的条目会被去重直接复用，不追加新模型。
 - 本版（etaexp.322）：同 321（8K 档位）——321 的 CI 红了 1 例老测试（它拿「9:16 + 8k 应报错」当未配置档位的例子），修完改为 7k 后随 322 一起发。
 - 本版（etaexp.321）：借 Mangi-11/Eta 的 8K 生图思路，在本仓原有分辨率档位体系上加「8K」——`ImageResolutionTier` 新增 `extreme`（别名 8k；legacy 回 8k；label 资源 `image_resolution_extreme` 三语：Extreme / 极清 / 极清），`ImageTargetSize` 映射 8k→8192，自然语言里的「极清/8K/extreme resolution」也能被识别。单测 2 例。

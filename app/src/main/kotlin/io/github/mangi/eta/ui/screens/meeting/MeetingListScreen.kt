@@ -32,7 +32,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.ui.adaptive.EtaDimens
 import androidx.compose.foundation.layout.Row
@@ -74,6 +76,8 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
     var errorText by remember { mutableStateOf<String?>(null) }
     var modelOptions by remember { mutableStateOf<List<MeetingModelOption>>(emptyList()) }
     var modelEditing by remember { mutableStateOf<Pair<String, Int>?>(null) }
+    val clipboard = LocalClipboardManager.current
+    var copiedId by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         modelOptions = withContext(Dispatchers.IO) {
             runCatching {
@@ -277,8 +281,24 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                     }
                                     Row(
                                         modifier = Modifier.fillMaxWidth(),
-                                        horizontalArrangement = Arrangement.End,
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically,
                                     ) {
+                                        Row(verticalAlignment = Alignment.CenterVertically) {
+                                            TextButton(
+                                                onClick = {
+                                                    clipboard.setText(AnnotatedString(MeetingPolicy.minutes(meeting)))
+                                                    copiedId = meeting.id
+                                                },
+                                            ) { M3Text(stringResource(R.string.meeting_copy_minutes)) }
+                                            if (copiedId == meeting.id) {
+                                                M3Text(
+                                                    text = stringResource(R.string.meeting_copied),
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                )
+                                            }
+                                        }
                                         TextButton(
                                             onClick = {
                                                 store.delete(meeting.id)
