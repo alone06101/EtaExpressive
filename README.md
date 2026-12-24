@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.330**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.331**。
 
+- 本版（etaexp.331）：同步 Sam 的 HAPI 远程整条链 6 条（`d9a6c196e8` S1 HAPI 协议、`cbbfe9f3b0` S2 看消息、`d59b637a31` S3 发消息、`84534d91cd` S4 批准确认、`4ae573cb00` S5-A 发附件、`d51fa2dc0e` S5-B 新建会话三步选择器）——新增 `agent/remote/hapi/*`、RemoteNewSessionDialog、RemoteAgentEditorScreen、RemoteCoordinator 等；`a89c8f348a`（新建会话分段卡片）因 `EtaRows.kt` 冲突未同步。
 - 本版（etaexp.330）：同步 Sam 52bcff5efd——mobile-actions 在 GPU/NPU 空输出时自动回落 CPU，并补全链路日志。同批其余条目（纯对话开关、API Key 目录下架标记、Kimi 顶栏菜单、小米超级岛分组、选择器模型类型）都与本 fork 冲突。
 - 本版（etaexp.329）：Provider API Key 解密失败不再静默——`ProviderSecretCipher.decrypt` 从 `getOrDefault("")` 改 `getOrElse`，失败时打一条 warn（Keystore 密钥可能已丢失，需重填），空串行为不变；密文仍留在 `model_providers.api_key`，不会被覆盖。
 - 本版（etaexp.328）：同步 Mangi 145ad25f36——packaging 排除运行期不读取的库内资源（commons-codec 的 language 规则目录、kotlin 的 kotlin_builtins 元数据、DebugProbesKt.bin）。Mangi 另一条 3a22689703（SteppedAnimationClock 30fps 步进）无法套：本 fork 没有 browser/ChatBrowserDockStage、chat/AgentWorkProcess 等 7 个文件。
