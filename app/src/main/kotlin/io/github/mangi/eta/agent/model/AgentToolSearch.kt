@@ -488,6 +488,20 @@ internal object AgentToolSearchCatalog {
         return payload.toString()
     }
 
+    /**
+     * 命中回执不含文档时的体积，供 [AgentToolDocsBudget.roomFor] 反推文档预算。
+     *
+     * 复用 [result] 是为了形状只有这一份真相。`max_results` 允许到 20 条命中，
+     * 光 matches 数组就能占上千字符，只按文档自身预算计会连回执一起撞上历史上限被截断。
+     */
+    fun receiptCharsWithoutDocs(
+        hits: List<AgentToolSearch.Hit>,
+        labels: Map<String, String>,
+        unlockedGroups: Set<String>,
+        unavailableGroups: Map<String, String>,
+        requiresToolCall: Boolean = false,
+    ): Int = result(hits, labels, unlockedGroups, unavailableGroups, requiresToolCall).length
+
     fun noMatches(
         query: String,
         knownGroups: List<String>,

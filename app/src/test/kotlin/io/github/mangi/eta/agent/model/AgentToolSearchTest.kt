@@ -381,4 +381,33 @@ class AgentToolSearchTest {
         assertEquals("a", selection.docs.getJSONObject(0).getString("name"))
         assertEquals(listOf("b"), selection.omitted)
     }
+
+    /** 组加载只有整组装得下才附文档；工具数超过上限时只列名字。 */
+    @Test fun groupSelectionIsAllOrNothingAndCappedByToolCount() {
+        fun groupOf(count: Int): AgentToolGroup =
+            AgentToolGroup(
+                id = "probe_group",
+                summary = "probe",
+                toolNames = (1..count).map { "probe_tool_$it" }.toSet(),
+            )
+        fun docsOf(count: Int): List<JSONObject> =
+            (1..count).map { JSONObject().put("name", "probe_tool_$it").put("parameters", JSONObject()) }
+
+        val smallGroup = groupOf(3)
+        val smallBase = AgentToolGroupCatalog.receiptCharsWithoutDocs(
+            smallGroup, smallGroup.toolNames.toList(), requiresToolCall = true,
+        )
+        val smallSelection = AgentToolDocsBudget.groupSelection(smallBase, docsOf(3))
+        assertTrue("整组装得下时应整组附文档", smallSelection != null && smallSelection.docs.length() == 3)
+
+        val manyCount = AgentToolDocsBudget.WHOLE_GROUP_MAX_TOOLS + 1
+        val manyGroup = groupOf(manyCount)
+        val manyBase = AgentToolGroupCatalog.receiptCharsWithoutDocs(
+            manyGroup, manyGroup.toolNames.toList(), requiresToolCall = true,
+        )
+        assertNull(
+            "工具数超过 WHOLE_GROUP_MAX_TOOLS 时只列名字",
+            AgentToolDocsBudget.groupSelection(manyBase, docsOf(manyCount)),
+        )
+    }
 }

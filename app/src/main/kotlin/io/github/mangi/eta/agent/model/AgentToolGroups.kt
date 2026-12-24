@@ -499,15 +499,34 @@ internal object AgentToolGroups {
      *
      * 关键词表就近写在组定义旁边，与 [summary] 描述的是同一批能力，改组时一起改。
      */
-    fun predictFromText(text: String, allowed: (String) -> Boolean): Set<String> {
+    fun predictFromText(text: String, allowed: (String) -> Boolean): Set<String> =
+        collectGroups(text, allowed, minWeakHits = MIN_WEAK_HITS)
+
+    /**
+     * 文本里**提到**过的延迟组：强词、弱词各算一次命中，不看凑数。
+     *
+     * 只用于「这轮是不是闲聊」这类判定——提到就证明用户在说这件事，哪怕只是一个泛名词；
+     * 误判成闲聊会裁掉组索引与枚举，代价比多下发几份 schema 大得多。
+     * 预开与升常驻请用 [predictFromText]，那里的门槛更严。
+     */
+    fun mentionedGroups(text: String, allowed: (String) -> Boolean): Set<String> =
+        collectGroups(text, allowed, minWeakHits = 1)
+
+    private fun collectGroups(
+        text: String,
+        allowed: (String) -> Boolean,
+        minWeakHits: Int,
+    ): Set<String> {
         if (text.isBlank()) return emptySet()
         val normalized = text.lowercase()
         val predicted = linkedSetOf<String>()
         for (group in deferredGroups) {
             if (predicted.size >= MAX_PREDICTED_GROUPS) break
             if (!allowed(group.id)) continue
-            val keywords = PREFETCH_KEYWORDS[group.id] ?: continue
-            if (keywords.any { normalized.contains(it) }) predicted += group.id
+            val strong = PREFETCH_KEYWORDS[group.id].orEmpty().any { normalized.contains(it) }
+            val weakHits = WEAK_PREFETCH_KEYWORDS[group.id].orEmpty()
+                .count { normalized.contains(it) }
+            if (strong || weakHits >= minWeakHits) predicted += group.id
         }
         return predicted
     }
@@ -523,8 +542,8 @@ internal object AgentToolGroups {
             "browser", "url",
         ),
         TERMINAL_GROUP.id to listOf(
-            "终端", "命令", "shell", "文件", "目录", "代码", "编译", "git",
-            "脚本", "apk", "安装包", "python", "node ", "run_command",
+            "终端", "命令", "shell", "编译", "git",
+            "脚本", "apk", "python", "node ", "run_command",
         ),
         DEVICE_GROUP.id to listOf(
             "闹钟", "计时器", "音量", "铃声", "勿扰", "静音", "亮度", "飞行模式",
@@ -539,6 +558,20 @@ internal object AgentToolGroups {
         ),
         EXTENSIONS_GROUP.id to listOf("记住", "记忆", "配方", "自定义工具", "安装技能", "skill"),
     )
+
+    /**
+     * 弱关键词：任何话题里都可能顺带出现的泛名词，单独一个不能证明要用整组。
+     *
+     * 与 [PREFETCH_KEYWORDS] 互斥（同一个词不要在两张表里重复），判定时按
+     * [MIN_WEAK_HITS] 凑数。目前只有终端组有：文件类名词在聊附件、日志、代码片段时
+     * 都会被提到，而这些场景十个里有九个不需要读写文件系统。
+     */
+    private val WEAK_PREFETCH_KEYWORDS: Map<String, List<String>> = mapOf(
+        TERMINAL_GROUP.id to listOf("文件", "目录", "代码", "安装包"),
+    )
+
+    /** 同一组要凑够几个不同弱词才算数：两个弱词同现，意图才明确。 */
+    const val MIN_WEAK_HITS = 2
 
     /**
      * 组的使用要点（system 里那段指引的压缩版）。
@@ -708,17 +741,89 @@ internal data class AgentToolGroup(
  * 放不下的工具只留名字（进 `docs_omitted`），让模型按需再取一次。
  */
 internal object AgentToolDocsBudget {
+    /** 工具结果入历史的硬上限，与 `AgentLoop.MAX_TOOL_RESULT_CHARS` 同源，改一处要改两处。 */
+    const val HISTORY_CAP = 8_192
+
+    /** 文档自身的上限：再宽也会把回执其余部分挤没，[MAX_CHARS] 之外还要过 [roomFor]。 */
     const val MAX_CHARS = 6_000
+
+    /**
+     * 整组一次性装完时的文档上限，比 [MAX_CHARS] 宽 1k。
+     *
+     * 组加载只有全有或全无两种选择，卡在 6000 会让 calendar 这种 7 工具、约 6.4k 的组
+     * 整段不附——多付一轮换 400 字符不值得。放宽后仍由 [roomFor] 保证整份回执不超 [HISTORY_CAP]。
+     */
+    const val WHOLE_GROUP_CHARS = 7_000
+
+    /**
+     * 允许整组内联文档的工具数上限。
+     *
+     * 工具越多，整组回执越可能只是「试探性打开」却从未调用：真实会话里 device_state
+     * 14 个工具的文档一次内联约 7k 字符，随后整段历史重发却一次没用。超过这个数量只
+     * 回工具名，让模型按真正要用的工具 `tool=name1,name2` 取；calendar（7 工具）等
+     * 常用小组仍享一次往返拿全参数。
+     */
+    const val WHOLE_GROUP_MAX_TOOLS = 8
+
+    /** `tool_docs` 这个键加数组括号与逗号自身占掉的量，由第一条文档垫付。 */
+    private const val DOCS_FIELD_COST = "\"tool_docs\":[],".length
+
+    /** `docs_omitted` 同上。 */
+    private const val OMITTED_FIELD_COST = "\"docs_omitted\":[],".length
+
+    /**
+     * 基准回执是用「不附文档」那条 message 量的，附文档的版本更长；差额与文案微调一起预留。
+     */
+    private const val MESSAGE_BRANCH_COST = 256
 
     /** [docs] 是随回执下发的文档，[omitted] 是因预算放不下、只留名字的工具。 */
     data class Selection(val docs: JSONArray, val omitted: List<String>)
+
+    /**
+     * 整份回执还能让文档占多少字符。
+     *
+     * 只约束 `tool_docs` 自己不够：回执整体超过 [HISTORY_CAP] 会被工具结果上限头尾截断，
+     * schema 拦腰断裂后模型会照着残缺参数发出必然失败的调用——比整段不给文档更糟。
+     * [receiptCharsWithoutDocs] 传不含文档字段的回执序列化长度；[candidates] 非空时给最坏情况的
+     * `docs_omitted`（一条都塞不下、只剩名字）留量——大组名单可达 1k 以上。
+     */
+    fun roomFor(
+        receiptCharsWithoutDocs: Int,
+        candidates: List<JSONObject> = emptyList(),
+        docsCeiling: Int = MAX_CHARS,
+    ): Int {
+        val omittedReserve = if (candidates.isEmpty()) 0 else
+            OMITTED_FIELD_COST + candidates.sumOf { it.optString("name").length + 3 }
+        return (HISTORY_CAP - receiptCharsWithoutDocs - MESSAGE_BRANCH_COST - omittedReserve)
+            .coerceIn(0, docsCeiling)
+    }
+
+    /**
+     * 组加载回执的文档取舍：**整组装得下才附，装不下整段不附**（返回 null）。
+     *
+     * 打开组时模型只给了组名，选不出「它要用哪个工具」：按目录声明序塞前几条，命不中就是
+     * 白付这几千字符、下一轮照样要取一次文档。而大组根本装不下——整段不附时回执只列名字，
+     * 模型用 `tool=name1,name2` 一次批量取真正要用的那几个；`tools_search` 命中带相关性，
+     * 仍走 [select] 装子集。
+     */
+    fun groupSelection(receiptCharsWithoutDocs: Int, candidates: List<JSONObject>): Selection? {
+        if (candidates.isEmpty() || candidates.size > WHOLE_GROUP_MAX_TOOLS) return null
+        val total = DOCS_FIELD_COST + candidates.sumOf { it.toString().length + 1 }
+        return if (total <= roomFor(receiptCharsWithoutDocs, docsCeiling = WHOLE_GROUP_CHARS)) {
+            Selection(JSONArray(candidates), emptyList())
+        } else {
+            null
+        }
+    }
 
     fun select(candidates: List<JSONObject>, budgetChars: Int = MAX_CHARS): Selection {
         val docs = JSONArray()
         val omitted = mutableListOf<String>()
         var used = 0
         for (doc in candidates) {
-            val cost = doc.toString().length + 1
+            // 第一条垫付字段开销，之后每条只计内容与逗号。
+            val cost = doc.toString().length + 1 +
+                if (docs.length() == 0) DOCS_FIELD_COST else 0
             if (used + cost > budgetChars) {
                 omitted += doc.optString("name")
                 continue
@@ -907,6 +1012,19 @@ internal object AgentToolGroupCatalog {
             },
         )
     }.toString()
+
+    /**
+     * 组加载回执不含文档时的体积，供 [AgentToolDocsBudget.groupSelection] 判断整组装不装得下。
+     *
+     * 复用 [result] 是为了形状只有这一份真相；它走的是「不附文档」那条 message，
+     * 比附文档的版本短一百多字符，差额由预算里的预留量吸收。
+     */
+    fun receiptCharsWithoutDocs(
+        group: AgentToolGroup,
+        availableTools: List<String>,
+        usage: String? = null,
+        requiresToolCall: Boolean = false,
+    ): Int = result(group, availableTools, usage, requiresToolCall).length
 
     /**
      * 按工具取参数文档的回执（`tool` 可给一个名字，也可逗号分隔多个）。
