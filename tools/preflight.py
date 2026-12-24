@@ -260,6 +260,36 @@ def check_strings_locales():
             problems.append(name + ' 多出 ' + str(len(only_locale)) + ' 个 key，例如：' + ', '.join(sorted(only_locale)[:5]))
 
 
+def check_string_apostrophes():
+    """
+    string 资源里的撇号必须转义（写 \\' ）或整段用双引号包住，否则 aapt2 在资源
+    编译阶段直接报 "Apostrophe not preceded by \\"。300 号版本就因为
+    "chat's" 挂在 CI 的资源编译上（string/... does not contain a valid string resource），
+    这条在本地即可拦下，不用等 CI。
+    """
+    tag_pattern = re.compile(r'<(?:string|item)\b[^>]*>(.*?)</(?:string|item)>', re.S)
+    quoted_pattern = re.compile(r'(?<!\\)"(?:[^"\\]|\\.)*"')
+    for path in sorted(glob.glob('app/src/main/res/values*/*.xml')):
+        try:
+            text = read(path)
+        except OSError:
+            continue
+        for match in tag_pattern.finditer(text):
+            body = match.group(1)
+            if '<![CDATA[' in body:
+                continue
+            # Android 的双引号段是「按字面量」处理：段内的撇号合法，先剥掉再找。
+            stripped = quoted_pattern.sub('', body)
+            for index, ch in enumerate(stripped):
+                if ch == "'" and (index == 0 or stripped[index - 1] != '\\'):
+                    line = text.count('\\n', 0, match.start()) + 1
+                    problems.append(
+                        path + ':' + str(line)
+                        + " string 资源含未转义撇号（需转义该撇号，或把整段用双引号包住）："
+                        + body.strip()[:60].replace('\\n', ' '))
+                    break
+
+
 GRADLE_FILE = 'app/build.gradle.kts'
 README_FILE = 'README.md'
 README_COMPANION = 'README_EN.md'
@@ -484,6 +514,7 @@ def main():
         check_known_symbol_usage(path)
         check_loading_indicator_wrappers(path)
     check_strings_locales()
+    check_string_apostrophes()
     check_readme_follows_version_bump()
 
     for item in warnings:
