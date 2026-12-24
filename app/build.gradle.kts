@@ -48,10 +48,10 @@ android {
         // 停在 36 的下场是系统照样按 app-op 静默丢包、却不给任何开关，用户无从自助。
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026120782
+        versionCode = 2026120783
         // fork 标识写进 versionName：发版工作流要求 tag 与 versionName 严格一致
         // （tag == "v" + versionName）。App 内版本比较只取首段数字，后缀不影响更新检查。
-        versionName = "5.7.6-etaexp.327"
+        versionName = "5.7.6-etaexp.328"
         val diagnosticSha = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[0-9a-fA-F]{40}")) } ?: "unknown"
         buildConfigField("String", "GIT_SHA", "\"$diagnosticSha\"")
 
@@ -143,6 +143,10 @@ android {
             excludes += "META-INF/*.kotlin_module"
             excludes += "META-INF/INDEX.LIST"
             excludes += "META-INF/io.netty.versions.properties"
+            // 运行期不读取的库内资源：commons-codec 的人名语音规则、仅完整 kotlin-reflect 使用的内建元数据、协程调试探针
+            excludes += "org/apache/commons/codec/language/**"
+            excludes += "kotlin/**.kotlin_builtins"
+            excludes += "DebugProbesKt.bin"
         }
     }
 

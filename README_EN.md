@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.327**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.328**.
 
+- etaexp.328: syncs Mangi 145ad25f36 — packaging excludes runtime-unused library resources (commons-codec language rules, kotlin kotlin_builtins metadata, DebugProbesKt.bin). Mangi 3a22689703 (SteppedAnimationClock 30fps) does not apply: this fork lacks browser/ChatBrowserDockStage, chat/AgentWorkProcess and 5 more files.
 - etaexp.327: syncs 3 small Sam-Fic patches out of the v5.9.0 wave (40+ commits): 14d5cee7c9 dropdown popup min width, 74b154733b missing sherpa JNI degrades to a reportable failure instead of crashing, b8eb7326f0 actionable hint when a Linux mount fails. The rest (HAPI remote, reasoning tiers, mobile-actions, model picker changes, overlay animation) conflict or are too far from this fork.
 - etaexp.326: meetings now go through AppState — `AgentAppState` gains a `meetings` state plus `refreshMeetingsNow/saveMeeting/deleteMeeting` (lazy `MeetingStore`, state refreshed on every read/write); `MeetingListScreen` no longer builds its own store or reads LocalContext, it reads `agentState.meetings` and does writes via agentState; `AgentAppRoot` passes `agentState`.
 - etaexp.325: participant stance is now editable — each participant row in the expanded card has two buttons (name · model, and the stance, shown as "+ stance" when blank); tapping the stance opens a dialog that saves the new persona, and the next speaker prompt uses it.
