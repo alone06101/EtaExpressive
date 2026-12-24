@@ -82,7 +82,8 @@ internal fun AgentAppShell(
     onClearDispatchConsole: () -> Unit = {},
     onOpenTerminal: () -> Unit,
     onLaunchKimiWeb: () -> Unit,
-    kimiWebLabel: String,
+    /** Kimi Web 行文案；为 null（未安装）时菜单不渲染该行，安装入口只在「设置 → Linux 环境」提供。 */
+    kimiWebLabel: String?,
     canStopKimiWeb: Boolean,
     onStopKimiWeb: () -> Unit,
     onRefreshKimiWeb: () -> Unit,
@@ -313,7 +314,8 @@ private fun AgentTopBar(
     onBackToConsole: () -> Unit = {},
     onOpenTerminal: () -> Unit,
     onLaunchKimiWeb: () -> Unit,
-    kimiWebLabel: String,
+    /** Kimi Web 行文案；为 null（未安装）时菜单不渲染该行，安装入口只在「设置 → Linux 环境」提供。 */
+    kimiWebLabel: String?,
     canStopKimiWeb: Boolean,
     onStopKimiWeb: () -> Unit,
     onRefreshKimiWeb: () -> Unit,
