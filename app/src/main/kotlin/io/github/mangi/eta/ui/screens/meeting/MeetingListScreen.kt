@@ -33,10 +33,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.ui.adaptive.EtaDimens
+import io.github.mangi.eta.ui.app.AgentAppState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.runtime.rememberCoroutineScope
 import io.github.mangi.eta.agent.meeting.MeetingModelSpeaker
@@ -55,7 +55,6 @@ import io.github.mangi.eta.agent.meeting.MeetingPolicy
 import io.github.mangi.eta.agent.meeting.MeetingRunner
 import io.github.mangi.eta.agent.meeting.MeetingPrompts
 import io.github.mangi.eta.agent.meeting.MeetingStatus
-import io.github.mangi.eta.agent.meeting.MeetingStore
 import java.util.UUID
 
 /**
@@ -65,10 +64,13 @@ import java.util.UUID
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier) {
-    val context = LocalContext.current
-    val store = remember(context) { MeetingStore(MeetingStore.directory(context)) }
-    var meetings by remember { mutableStateOf(store.list()) }
+internal fun MeetingListScreen(
+    onBack: () -> Unit,
+    agentState: AgentAppState,
+    modifier: Modifier = Modifier,
+) {
+    val meetings = agentState.meetings.value
+    LaunchedEffect(Unit) { agentState.refreshMeetingsNow() }
     var showNew by remember { mutableStateOf(false) }
     var expandedId by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
@@ -146,8 +148,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                 }
             }
             outcome.onSuccess { updated ->
-                if (updated !== meeting) store.save(updated)
-                meetings = store.list()
+                if (updated !== meeting) agentState.saveMeeting(updated)
                 expandedId = updated.id
             }.onFailure { failure ->
                 errorText = failure.message ?: failure.javaClass.simpleName
@@ -257,7 +258,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                             TextButton(
                                                 onClick = {
                                                     val now = System.currentTimeMillis()
-                                                    val restarted = store.save(
+                                                    val restarted = agentState.saveMeeting(
                                                         meeting.copy(
                                                             id = UUID.randomUUID().toString(),
                                                             status = MeetingStatus.DRAFT,
@@ -267,7 +268,6 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                                             updatedAtMs = now,
                                                         ),
                                                     )
-                                                    meetings = store.list()
                                                     expandedId = restarted.id
                                                 },
                                             ) { M3Text(stringResource(R.string.meeting_restart)) }
@@ -309,8 +309,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                                         }
                                         TextButton(
                                             onClick = {
-                                                store.delete(meeting.id)
-                                                meetings = store.list()
+                                                agentState.deleteMeeting(meeting.id)
                                                 if (expandedId == meeting.id) expandedId = null
                                             },
                                         ) { M3Text(stringResource(R.string.meeting_delete)) }
@@ -332,7 +331,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                     participants.size in MeetingPolicy.MIN_PARTICIPANTS..MeetingPolicy.MAX_PARTICIPANTS
                 ) {
                     val now = System.currentTimeMillis()
-                    val saved = store.save(
+                    val saved = agentState.saveMeeting(
                         Meeting(
                             id = UUID.randomUUID().toString(),
                             title = title.trim(),
@@ -343,7 +342,6 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                             updatedAtMs = now,
                         ),
                     )
-                    meetings = store.list()
                     expandedId = saved.id
                     showNew = false
                 }
@@ -368,8 +366,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                             providerId = option?.providerId.orEmpty(),
                             modelId = option?.modelId.orEmpty(),
                         )
-                        store.save(target.copy(participants = parts, updatedAtMs = System.currentTimeMillis()))
-                        meetings = store.list()
+                        agentState.saveMeeting(target.copy(participants = parts, updatedAtMs = System.currentTimeMillis()))
                     }
                     modelEditing = null
                 },
@@ -387,8 +384,7 @@ internal fun MeetingListScreen(onBack: () -> Unit, modifier: Modifier = Modifier
                 onSave = { text ->
                     val parts = target.participants.toMutableList()
                     parts[editing.second] = parts[editing.second].copy(persona = text.trim())
-                    store.save(target.copy(participants = parts, updatedAtMs = System.currentTimeMillis()))
-                    meetings = store.list()
+                    agentState.saveMeeting(target.copy(participants = parts, updatedAtMs = System.currentTimeMillis()))
                     personaEditing = null
                 },
             )

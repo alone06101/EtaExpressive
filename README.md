@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.325**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.326**。
 
+- 本版（etaexp.326）：会议接 AppState——`AgentAppState` 新增 `meetings` 状态与 `refreshMeetingsNow/saveMeeting/deleteMeeting`（`MeetingStore` 懒建，读写同步刷新 state）；`MeetingListScreen` 不再自建 store / 不再用 LocalContext，改读 `agentState.meetings`、增删改都走 agentState；`AgentAppRoot` 传 `agentState`。
 - 本版（etaexp.325）：会议参与人的立场可改——展开卡片每位参与人两枚按钮（「名字 · 模型」与「立场」，立场为空时显示「+ 立场」），点立场弹对话框改 persona 并落盘；改完下一次发言的提示词就用新立场。
 - 本版（etaexp.324）：会议纪要可复制——展开卡片底部改成左「复制纪要」右「删除」，点复制把 `MeetingPolicy.minutes` 全文放入剪贴板并显示「已复制」。
 - 本版（etaexp.323）：Gemini Helium 登记——「Google Gemini（对话）」一键预设的内置模型多了 gemini-helium（显示 Gemini Helium，text+image）。本仓没有 Mangi 888f1fa24e 删的那个代际白名单，也没有 Vertex 与思考档位代码，所以只做预设登记；已经装过 Gemini 预设的条目会被去重直接复用，不追加新模型。

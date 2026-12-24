@@ -224,6 +224,24 @@ internal class AgentAppState(
         appContext.getSharedPreferences("conversation_input_drafts", Context.MODE_PRIVATE), scope,
     )
 
+    /** 多智能体会议：列表状态放在 AppState，屏幕只读它、增删改都走这里。 */
+    val meetings = androidx.compose.runtime.mutableStateOf<List<io.github.mangi.eta.agent.meeting.Meeting>>(emptyList())
+    private val meetingStore by lazy {
+        io.github.mangi.eta.agent.meeting.MeetingStore(
+            io.github.mangi.eta.agent.meeting.MeetingStore.directory(appContext),
+        )
+    }
+    fun refreshMeetingsNow() { meetings.value = meetingStore.list() }
+    fun saveMeeting(meeting: io.github.mangi.eta.agent.meeting.Meeting): io.github.mangi.eta.agent.meeting.Meeting {
+        val saved = meetingStore.save(meeting)
+        meetings.value = meetingStore.list()
+        return saved
+    }
+    fun deleteMeeting(meetingId: String) {
+        meetingStore.delete(meetingId)
+        meetings.value = meetingStore.list()
+    }
+
     // Separate main-agent namespace; the existing full preferences backup includes this scalar.
     private val mainAgentSpeedDefaults by lazy {
         MainAgentSpeedDefaultsRepository(requireNotNull(Prefs.localAgentPreferences()) {

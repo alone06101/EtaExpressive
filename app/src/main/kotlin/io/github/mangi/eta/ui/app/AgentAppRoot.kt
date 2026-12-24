@@ -1432,7 +1432,7 @@ fun AgentAppRoot(
                 )
             }
             entry<AppRoute.Meetings>(swipeDismiss = navSwipeDismiss) {
-                io.github.mangi.eta.ui.screens.meeting.MeetingListScreen(onBack = ::popRoute)
+                io.github.mangi.eta.ui.screens.meeting.MeetingListScreen(onBack = ::popRoute, agentState = agentState)
             }
             entry<AppRoute.ScheduledTasks>(swipeDismiss = navSwipeDismiss) {
                 io.github.mangi.eta.ui.screens.scheduled.ScheduledTasksScreen(
