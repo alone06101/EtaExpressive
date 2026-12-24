@@ -154,3 +154,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 会议接 AppState（326）：`AgentAppState.meetings` + `refreshMeetingsNow/saveMeeting/deleteMeeting`；屏幕改读 agentState；325 改 persona；324 复制纪要。
 - 待办：真机 4 项（答复自查/WebDAV 备份/七渠道生图抽查/297 语音释放）、322「极清」档位验收、`onTrimMemory` 日志（0 条）、工作区 dsh 未跟踪文件归属。
 
+## 已完成：上游同步 331–337（2026-12-24 续）
+
+- 331：Sam HAPI 远程整链 6 条（`d9a6c196e8` S1 协议、`cbbfe9f3b0` S2 看消息、`d59b637a31` S3 发消息、`84534d91cd` S4 批准、`4ae573cb00` S5-A 附件、`d51fa2dc0e` S5-B 新会话三步选择器）→ 新增 53 文件 6846 行（`agent/remote/hapi/*`、RemoteNewSessionDialog、RemoteAgentEditorScreen、RemoteCoordinator 等）。`a89c8f348a` 分段卡片冲突未套。
+- 332–334：Sam reasoning 手动档位四条（`983237a5b8`/`9d276ffc4a`/`b88146f1f6`/`58b23bea69`）。332 CI 红 11 个 reasoning 测试（新语义 MINIMAL→DEFAULT）；333 取 Sam main 四个测试文件 → 编译错（引用了后续 API missingCount/REMOTE_STALE/supportsChatTurn/isSceneSelectable）；334 回退 ModelRepositoryTest/RemoteModelFetcherTest 到 332 版，只补 DEFAULT 期望 → success。
+- 335–336：Sam `1a31cf535f` 会话级纯对话开关（39 files +3632/-49）。schema 44→46：补 45/46.json、MIGRATION_44_45（duration_ms）、MIGRATION_45_46（pure_chat）、实体/DAO 两列、版本号 46。AgentModelClient pureChat 参数（清零/两处透传）、AgentPromptBuilder pureChatMode（emit persona/pure_chat + return finish）、AgentRequestOverhead pureChat、标题生成 catch Throwable。335 CI 编译红：estimateRequestOverhead 的 pureChat 形参被 hunk 落进函数体 → 336 修回参数列表。
+- 337：`cfad3df7ce`（mobile-actions 重试状态清理+空输出兜底）、`8271a331e7`（未装 Kimi 不给顶栏入口）。
+- 未套（冲突/适用不了）：`f643b9f` 工具渐进加载带参数文档、`9e5a94b9ff`、`28f255de9a`、`4223f5abe5`、`be18edf661`、`7c935e3db0`、`83bfe7d153`、`1d71d08e79`、`dd6806ace4`（小米超级岛本 fork 无此功能）、`4034e65298`、`a89c8f348a`。
+- 真机验证：335/336 安装后 DB `user_version = 46`（44→46 迁移成功），日志无迁移异常。
+
