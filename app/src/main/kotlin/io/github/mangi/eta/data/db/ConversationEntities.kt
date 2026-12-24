@@ -26,6 +26,12 @@ internal data class ConversationEntity(
     val isPinned: Boolean = false,
     @ColumnInfo(name = "has_completion_marker", defaultValue = "0")
     val hasCompletionMarker: Boolean = false,
+    /**
+     * 纯对话模式：true 表示该会话不下发任何工具，系统提示只留人格与纯对话约束。
+     * 默认 false（Agent 模式），老数据与调度台/子代理会话行为不变。
+     */
+    @ColumnInfo(name = "pure_chat", defaultValue = "0")
+    val pureChat: Boolean = false,
     @ColumnInfo(name = "provider_id", defaultValue = "''")
     val providerId: String = "",
     @ColumnInfo(name = "model_id", defaultValue = "''")
@@ -57,6 +63,7 @@ internal data class ConversationMetadata(
     @ColumnInfo(name = "folder_id") val folderId: String = "",
     @ColumnInfo(name = "is_pinned") val isPinned: Boolean = false,
     @ColumnInfo(name = "has_completion_marker") val hasCompletionMarker: Boolean = false,
+    @ColumnInfo(name = "pure_chat") val pureChat: Boolean = false,
     @ColumnInfo(name = "provider_id") val providerId: String = "",
     @ColumnInfo(name = "model_id") val modelId: String = "",
     @ColumnInfo(name = "assistant_id") val assistantId: String = "",
@@ -145,6 +152,8 @@ internal data class ConversationMessageEntity(
     @ColumnInfo(name = "image_count") val imageCount: Int = 0,
     @ColumnInfo(name = "tools_json") val toolsJson: String = "[]",
     @ColumnInfo(name = "generated_at_millis") val generatedAtMillis: Long? = null,
+    /** 本轮对话耗时（毫秒）。旧数据与失败轮次为 null，页脚据此决定是否展示。 */
+    @ColumnInfo(name = "duration_ms") val durationMs: Long? = null,
     /**
      * 该行 assistant 回执对应的前缀缓存归因（[io.github.mangi.eta.data.model.UsageDiagnosticsJson] 编码）。
      * 空串表示旧数据或本地估算；只含枚举值与 token 数，可随会话导出。

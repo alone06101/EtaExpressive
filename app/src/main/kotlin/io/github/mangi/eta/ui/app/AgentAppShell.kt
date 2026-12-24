@@ -92,6 +92,9 @@ internal fun AgentAppShell(
     autoCompressEnabled: Boolean = false,
     isCompressingContext: Boolean = false,
     onToggleAutoCompress: (Boolean) -> Unit = {},
+    /** 当前会话是否纯对话：顶栏菜单「Agent 能力」开关的状态来源（远程会话恒 false）。 */
+    pureChat: Boolean = false,
+    onTogglePureChat: (Boolean) -> Unit = {},
     /** 「压缩会话」：立即压缩当前会话（原跳压缩设置页）。 */
     onCompressConversation: () -> Unit = {},
     onOpenSearchHistory: () -> Unit = {},
@@ -221,6 +224,8 @@ internal fun AgentAppShell(
                             onOpenSubAgentStatus = onOpenSubAgentStatus,
                             canDeleteCurrentConversation = currentDeletableConversation != null,
                             isDispatchConsole = selectedConversation?.isDispatchConsole == true,
+                            pureChat = pureChat,
+                            onTogglePureChat = onTogglePureChat,
                             onDeleteCurrentConversation = {
                                 currentDeletableConversation?.let(onConversationDelete)
                             },
@@ -318,6 +323,9 @@ private fun AgentTopBar(
     autoCompressEnabled: Boolean = false,
     isCompressingContext: Boolean = false,
     onToggleAutoCompress: (Boolean) -> Unit = {},
+    /** 当前会话是否纯对话：顶栏菜单「Agent 能力」开关的状态来源（远程会话恒 false）。 */
+    pureChat: Boolean = false,
+    onTogglePureChat: (Boolean) -> Unit = {},
     /** 「压缩会话」：立即压缩当前会话（原跳压缩设置页）。 */
     onCompressConversation: () -> Unit = {},
     onOpenSearchHistory: () -> Unit = {},
@@ -374,6 +382,8 @@ private fun AgentTopBar(
             autoCompressEnabled = autoCompressEnabled,
             isCompressingContext = isCompressingContext,
             onToggleAutoCompress = onToggleAutoCompress,
+            pureChat = pureChat,
+            onTogglePureChat = onTogglePureChat,
             onCompressConversation = onCompressConversation,
             onOpenSearchHistory = onOpenSearchHistory,
             onOpenTokenUsage = onOpenTokenUsage,

@@ -91,6 +91,14 @@ internal object AgentModelClient {
         memoryContext: AgentMemoryContext = AgentMemoryContext.DISABLED,
         /** 调度台身份才为 true：目录追加派发工具（见 AgentDispatchAssistant / AgentDispatchToolCatalog）。 */
         dispatchTools: Boolean = false,
+        /**
+         * 会话级纯对话模式：本轮不下发任何工具，系统提示只留人格与一条纯对话约束。
+         *
+         * 与 [presetToolNames] 的空集等价（目录收口到零工具），但语义不同：预设是
+         * 「这次只看这几条工具」，本参数是「这个会话不要任何工具」。调用方在纯对话时
+         * 两者都会给空集，这里再兜一层，避免追加的 MCP / 配方 / 压缩档案工具漏下发。
+         */
+        pureChat: Boolean = false,
         skillContextProvider: () -> SkillContext = { skillContext },
         memoryContextProvider: () -> AgentMemoryContext = { memoryContext },
         additionalTools: JSONArray = JSONArray(),
@@ -418,7 +426,9 @@ internal object AgentModelClient {
                 preset = null,
             )
         }
-        val tools = initialTools
+        // 纯对话：目录对调用方完全不可见。toolsFor 已在末尾按预设收口，这里再兜一层，
+        // 保证任何追加来源（MCP / 配方 / 压缩档案 / 派发）都不会漏进请求体。
+        val tools = if (pureChat) JSONArray() else initialTools
         // 退化后不再注入时间，也不再宣传日历能力。
         val effectivePresetRunAt = if (effectivePresetTools != null) presetRunAt else null
         // 目录被能力投影清空而退回普通对话时，快速路径必须同步失效：常驻规则要恢复，
@@ -435,6 +445,8 @@ internal object AgentModelClient {
             delegationAvailable = delegationAvailable,
             shellTools = initialCapabilities.shellTools,
             interactiveModeEnabled = interactiveModeEnabled,
+            // 纯对话：提示构建在人格之后立即收口，不产生任何工具、记忆或能力宣传。
+            pureChatMode = pureChat,
             disabledCapabilities = capabilitySwitches.toDisabledState(),
             // 首轮通常还没有打开任何延迟组；仍走同一个 provider，保证提示与目录同源。
             // 缓存优先档按会话级原生组渲染：组索引与各组指引因此在会话内恒定，
@@ -579,17 +591,25 @@ internal object AgentModelClient {
                     )
                     if (signature != lastRoundSignature) {
                         // 目录先算：提示只允许点名目录里真实存在的工具。
-                        val nextTools = toolsFor(
-                            capabilities = capabilities,
-                            memoryEnabled = nextMemoryContext.enabled,
-                            recipeTools = recipeTools,
-                            openedToolGroups = nextOpenedGroups,
-                            preset = effectivePresetTools,
-                        )
+                        // 纯对话零工具：这里也必须清空，否则历史里若残留一轮 tool_call，
+                        // 第二轮会把整份目录连同空提示一起发出去（提示说没有工具，请求里全是工具）。
+                        val nextTools = if (pureChat) {
+                            JSONArray()
+                        } else {
+                            toolsFor(
+                                capabilities = capabilities,
+                                memoryEnabled = nextMemoryContext.enabled,
+                                recipeTools = recipeTools,
+                                openedToolGroups = nextOpenedGroups,
+                                preset = effectivePresetTools,
+                            )
+                        }
                         val systemMessages = AgentPromptBuilder.buildSystemMessages(
                             config, nextSkillContext, nextMemoryContext, capabilities.rootAvailable, delegationAvailable,
                             capabilities.shellTools,
                             interactiveModeEnabled = interactiveModeEnabled,
+                            // 纯对话跨轮同样只发人格 + 纯对话约束，重建不能把常驻段换回来。
+                            pureChatMode = pureChat,
                             // 缓存优先档按会话级原生组渲染 system：任何组开/关都不改文本。
                             openedToolGroups = if (suffixMode) nativeGroups.orEmpty() else nextOpenedGroups,
                             groupCallsViaToolCall = suffixMode,

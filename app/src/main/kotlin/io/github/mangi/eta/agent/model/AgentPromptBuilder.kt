@@ -29,6 +29,11 @@ internal object AgentPromptBuilder {
         shellTools: AgentShellToolAvailability.Snapshot? = null,
         onSystemCount: (Int) -> Unit = {},
         interactiveModeEnabled: Boolean = false,
+        /**
+         * 会话级纯对话：系统消息只保留人格与一条纯对话约束。
+         * 见 [buildSystemMessages] 的同名参数。
+         */
+        pureChatMode: Boolean = false,
         disabledCapabilities: AgentToolGroups.ToolSwitchState? = null,
         openedToolGroups: Set<String> = emptySet(),
         /** 缓存优先档：延迟组工具经 tool_call 调用，组索引的说明随之改写。 */
@@ -93,6 +98,7 @@ internal object AgentPromptBuilder {
             openableGroupLimit = openableGroupLimit,
             groupDiscoveryUnrestricted = groupDiscoveryUnrestricted,
             dynamicToolGroups = dynamicToolGroups,
+            pureChatMode = pureChatMode,
             presetRunAt = presetRunAt,
             screenObservationRule = screenObservationRule,
             entryScreenFallback = entryScreenFallback,
@@ -287,6 +293,13 @@ internal object AgentPromptBuilder {
         openedToolGroups: Set<String> = emptySet(),
         /** 缓存优先档：延迟组工具经 tool_call 调用，组索引的说明随之改写。 */
         groupCallsViaToolCall: Boolean = false,
+        /**
+         * 会话级纯对话：系统消息只保留人格与一条纯对话约束，其余常驻段一律不发。
+         *
+         * 与 [trimChatSections] 不同——后者只省记忆/技能/组索引，本参数把「怎么干活」的
+         * 全部域说明也去掉：目录本来就是空的，留着只会让模型以为自己有工具。
+         */
+        pureChatMode: Boolean = false,
         /** 本轮是否下发 `tools_search`；组索引的引导文案必须与真实目录一致。 */
         toolSearchEnabled: Boolean = true,
         /** 决定「关闭说明」内容；默认从 config 与既有开关推导，与目录同源。 */
@@ -405,13 +418,28 @@ internal object AgentPromptBuilder {
         // 不产生任何指向不存在工具的调用引导，也不宣传未下发的能力。
         val pureChat = present != null && present.isEmpty()
         val messages = JSONArray()
+        fun emit(name: String, content: String) {
+            messages.put(systemMessage(content))
+        }
+        fun finish(): JSONArray = messages
         if (config.systemPrompt.isNotBlank()) {
-            messages.put(systemMessage(config.systemPrompt))
+            emit("persona", config.systemPrompt)
+        }
+        // 纯对话：人格 + 一条自洽的短规则即为全部系统约束。不宣传任何能力、不下发
+        // 任何域规则、不带记忆与技能——目录本来就是空的，多写一句都只是在骗模型。
+        if (pureChatMode) {
+            emit(
+                "pure_chat",
+                "本次运行为纯对话：没有向模型公开任何工具。直接依据用户消息与随附图片回答，" +
+                    "不要调用、也不要声称调用了任何工具，不要打开工具组或搜索工具；" +
+                    "缺少关键信息时在回答里直接说明。回答使用用户的语言，简洁、直接、自然。",
+            )
+            return finish()
         }
         // 日程快速路径：人格 + 一条自洽的短规则即为全部系统约束，提前收口。
         if (calendarFastTask) {
             messages.put(systemMessage(calendarFastTaskRule(presetRunAt ?: Instant.now())))
-            return messages
+            return finish()
         }
         // 语音「创建屏幕日程」预设：直接把请求发起时刻的真实系统时间写进提示，
         // 模型可一步换算相对日期并调用创建工具，省掉「先取时间」的一次往返。

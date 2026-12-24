@@ -306,6 +306,8 @@ internal fun AgentChatBody(
     messageEdit: MessageEditUiState?,
     collaborationConversationId: String? = null,
     assistantId: String = "",
+    /** 当前会话是否纯对话：输入区占位文案随之切换（「和 X 聊聊」）。 */
+    pureChat: Boolean = false,
     onReasoningEffortChange: (ReasoningEffort) -> Unit,
     onModelSelected: (String, String) -> Unit,
     onSubmit: (String) -> Unit,
@@ -555,6 +557,7 @@ internal fun AgentChatBody(
                 onRemoveQueuedMessage = onRemoveQueuedMessage,
                 messageEdit = messageEdit,
                 assistantId = assistantId,
+                pureChat = pureChat,
                 voiceState = voiceState,
                 onStartVoiceMode = { mode ->
                     // 进入语音前收起键盘：默认输入法若是语音键盘（如通义 FunAudio），
@@ -658,6 +661,8 @@ internal fun AgentChatScaffold(
     messageEdit: MessageEditUiState?,
     collaborationConversationId: String? = null,
     assistantId: String = "",
+    /** 当前会话是否纯对话：输入区占位文案随之切换（「和 X 聊聊」）。 */
+    pureChat: Boolean = false,
     voiceState: VoiceModeState = VoiceModeState(),
     onStartVoiceMode: (VoiceEntryMode) -> Unit = {},
     onStopVoiceMode: () -> Unit = {},
@@ -784,6 +789,7 @@ internal fun AgentChatScaffold(
                 onRemoveQueuedMessage = onRemoveQueuedMessage,
                 messageEdit = messageEdit,
                 assistantId = assistantId,
+                pureChat = pureChat,
                 voiceState = voiceState,
                 onStartVoiceMode = onStartVoiceMode,
                 onStopVoiceMode = onStopVoiceMode,
@@ -2397,6 +2403,8 @@ private fun AgentChatBottomBar(
     messageEdit: MessageEditUiState?,
     collaborationConversationId: String? = null,
     assistantId: String = "",
+    /** 当前会话是否纯对话：输入区占位文案随之切换（「和 X 聊聊」）。 */
+    pureChat: Boolean = false,
     voiceState: VoiceModeState = VoiceModeState(),
     onStartVoiceMode: (VoiceEntryMode) -> Unit = {},
     onStopVoiceMode: () -> Unit = {},
@@ -2515,6 +2523,7 @@ private fun AgentChatBottomBar(
                 onRemoveQueuedMessage = onRemoveQueuedMessage,
                 isEditingMessage = messageEdit != null,
                 assistantId = assistantId,
+                pureChat = pureChat,
                 voiceState = voiceState,
                 onStartVoiceMode = onStartVoiceMode,
                 onStopVoiceMode = onStopVoiceMode,
