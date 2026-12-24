@@ -176,3 +176,21 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 仍有冲突/不适用的 Sam 提交（截至 342 均试过）：`9e5a94b9ff`（需 75aafdae 的 `hasCompactedHistory`/`historyHasCompactionSummary`）、`4034e65298`（需 headersOnly/shellJobHost，本 fork 无）、`4223f5abe5`、`be18edf661`、`83bfe7d153`、`1d71d08e79`、`a89c8f348a`、`dd6806ace4`（小米超级岛本 fork 无此功能）。
 - 上游现状（12-25 检查）：Sam 最新仍 `9e5a94b9ff`（12-23），Mangi 最新仍 `043e9e9557`（12-23），无新提交。
 
+## 待办：借鉴 Maple_Code 的推进目标（2026-12-25 立项）
+
+来源：github.com/FengQiuFQ/Maple_Code（Eta 衍生，GPL-3.0）。按价值优先级排：
+
+1. **目标模式 + 任务列表**（`agent/goal`）★进行中
+   - 会话级目标状态机 active/paused/blocked/complete + `update_plan` / `get_goal` / `create_goal` / `update_goal` 四工具
+   - `AgentGoalContinuationController`：模型自然结束时自动续跑；连续 3 个无进展回合停手；单次运行有续跑上限；用户暂停/清除立即生效
+   - 目标内容当数据转发（`<goal_objective>` 转义注入），不放指令层
+   - 进度：343 = 领域层（AgentGoalModels.kt：模型 + ConversationTaskPolicy；ConversationTaskStore.kt：每会话 JSON，文件在 `files/conversation_tasks/<sha256(id)>.json`）+ 单测 7 例
+2. **性能重构清单**（它 docs/PERFORMANCE_REFACTOR.md）：启动快照移 IO、流式消息单拷贝、派生数据前缀复用、图片解码移 IO 限并发 48MiB、侧栏坐标不写 Compose 状态、设置缓存按原始 key 去重…
+3. **世界书升级**（`agent/lore`）：条目启用/常驻/主次关键字/大小写/扫描深度/递归/顺序/token 预算；`{{char}}`/`{{user}}`/`{{original}}` 宏；PNG 角色卡 `chara`+`ccv3`
+4. **审批中心**（`agent/approval`）：ApprovalPolicy/Classifier/Center/Notifier 统一确认队列，敏感工具 + 非只读 MCP
+5. **本地聊天服务**（`agent/localserver`）：本机 OpenAI 兼容 HTTP 端点（端口冲突/局域网开关/状态流）
+6. **内置 Skill 按需物化**：assets 里带 SHA-256 的 ZIP + `indexFromManifest`，首次用到才解
+7. **社区库**（提示词库 + Skill 库）：GitHub 仓库 + Device Flow + fork/PR 投稿审核（生态型，最后做）
+
+不适合照搬：Maple_AI 云账户/同步/分享、T3 设备身份心跳（依赖其自家后端）；小米超级岛等 HyperOS 专属（本 fork 无）。
+
