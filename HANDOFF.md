@@ -145,3 +145,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 ## 其他
 - 322：借 Mangi-11/Eta 的 8K 思路，`ImageResolutionTier` 加 `extreme`（8k 别名、label 极清、legacy 8k、values），`ImageTargetSize` 8k→8192，NaturalImagePromptOptions 认「极清/extreme」；`ImageTargetSizeTest` 的「8k 未配置」例子改 7k。
 - 上游：Sam-Fic 最新仍 b4c293b（已同步）；Mangi-11/Eta 4.x 的最新提交与本仓结构差异大，只有 8K 思路被采用。f643b9f（工具渐进加载带参数文档）因 `AgentLocalTools` 结构不同暂缓。
+
+## 已完成：上游同步与 329/330（2026-12-24）
+
+- Sam-Fic v5.9.0 波次（12-11 之后 40+ 提交）：只 4 条可干净套——`14d5cee7c9`（Popup 最小宽度）、`74b154733b`（缺 sherpa JNI 降级）、`b8eb7326f0`（Linux 挂载失败提示）随 327；`52bcff5efd`（mobile-actions GPU/NPU 空输出回落 CPU）随 330。其余（HAPI 远程 S2–S5、reasoning 档位、会话级纯对话开关、API Key 目录下架标记、Kimi 顶栏菜单、小米超级岛分组、模型选择器）冲突或依赖未搬结构，未动。
+- Mangi-11/Eta 12-23：`145ad25f36` packaging 排除库内运行期不读资源随 328；`3a22689703` 30fps 步进时钟（7 个文件路径本 fork 没有）未套。
+- 329：`ProviderSecretCipher.decrypt` 失败由静默空串改成打 warn 再空串。真机验证：`解密失败` 1221 条全为 `AEADBadTagException`（Keystore 别名在但密文是旧密钥）；用户把剩余几家的 key 重新填过后计数停在 1221、`请先配置 API Key` 不再出现。
+- 会议接 AppState（326）：`AgentAppState.meetings` + `refreshMeetingsNow/saveMeeting/deleteMeeting`；屏幕改读 agentState；325 改 persona；324 复制纪要。
+- 待办：真机 4 项（答复自查/WebDAV 备份/七渠道生图抽查/297 语音释放）、322「极清」档位验收、`onTrimMemory` 日志（0 条）、工作区 dsh 未跟踪文件归属。
+
