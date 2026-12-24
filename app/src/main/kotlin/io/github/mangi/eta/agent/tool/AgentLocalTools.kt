@@ -34,6 +34,7 @@ import io.github.mangi.eta.agent.model.AgentSelfSettingsToolCatalog
 import io.github.mangi.eta.agent.model.AgentToolGroups
 import io.github.mangi.eta.agent.model.AgentToolGroup
 import io.github.mangi.eta.agent.model.AgentToolGroupCatalog
+import io.github.mangi.eta.agent.model.AgentToolDocsBudget
 import io.github.mangi.eta.agent.model.AgentToolCatalog
 import io.github.mangi.eta.agent.model.AgentToolCallValidator
 import io.github.mangi.eta.agent.model.AgentToolSearch
@@ -520,6 +521,11 @@ internal class AgentLocalTools(
         if (group == null || !group.deferredByDefault) {
             return AgentToolGroupCatalog.unknownGroup(requested, known)
         }
+        val requestedTools = args.optString("tool")
+            .split(',')
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .distinct()
         val failure = unlockGroup(group)
         if (failure != null) {
             return errorResult(code = failure.first, message = failure.second)
@@ -529,24 +535,35 @@ internal class AgentLocalTools(
         // 打开 server 不再改写请求前缀。没注入 MCP 执行器时退回原生语义
         // （MCP 是硬例外：执行侧没有第二份文档来源，见 mcpViaCall）。
         val viaCall = if (AgentToolGroups.isMcpGroupId(group.id)) mcpViaCall else groupToolsViaCall
-        // 组加载只列名字；参数文档按工具单独取。整组 schema 会超过工具结果入历史上限，
-        // 被头尾截断后模型拿不到名单中段的工具参数（eta_manage_models 就曾整段丢失）。
-        val toolName = args.optString("tool").trim()
-        if (toolName.isNotEmpty()) {
-            val doc = groupDocsOf(group, usable).let { docs ->
-                (0 until docs.length())
-                    .map { docs.getJSONObject(it) }
-                    .firstOrNull { it.optString("name") == toolName }
-            } ?: return AgentToolGroupCatalog.unknownTool(group, toolName, usable)
-            return AgentToolGroupCatalog.toolDocResult(group, doc, requiresToolCall = viaCall)
+        // 组加载回执按预算带上参数文档：小组一次往返就够，放不下的只留名字（docs_omitted），
+        // 模型按需再取——整组 schema 一次性下发会撞上工具结果入历史上限被拦腰截断。
+        val allDocs = groupDocsOf(group, usable)
+        if (requestedTools.isNotEmpty()) {
+            val byName = jsonObjects(allDocs).associateBy { it.optString("name") }
+            val missing = requestedTools.firstOrNull { it !in byName }
+            if (missing != null) return AgentToolGroupCatalog.unknownTool(group, missing, usable)
+            val wanted = requestedTools.mapNotNull { byName[it] }
+            var selection = AgentToolDocsBudget.select(wanted)
+            // 单个工具超预算时不能只给名字：按工具取文档已是最后一步，再返回空集合就是死循环。
+            // 这时照旧整份下发（MCP 的外部 schema 可能很大，撞上工具结果上限会被截断，
+            // 但这比模型永远拿不到参数更可恢复——它至少能照着头 4k 字符试一次）。
+            if (selection.docs.length() == 0 && wanted.size == 1) {
+                selection = AgentToolDocsBudget.Selection(JSONArray().put(wanted.first()), emptyList())
+            }
+            return AgentToolGroupCatalog.toolDocResult(group, selection, requiresToolCall = viaCall)
         }
         return AgentToolGroupCatalog.result(
             group = group,
             availableTools = usable,
             usage = if (viaCall) AgentToolGroups.groupUsage(group.id) else null,
             requiresToolCall = viaCall,
+            // 原生语义（next_turn）下 schema 本来就会进 `tools`，随回执再发一遍只是白占历史。
+            docs = if (viaCall) AgentToolDocsBudget.select(jsonObjects(allDocs)) else null,
         )
     }
+
+    private fun jsonObjects(array: JSONArray): List<JSONObject> =
+        (0 until array.length()).mapNotNull { array.optJSONObject(it) }
 
     /**
      * 组内工具的文档快照（按工具取文档与 tool_call 校验共用）；run 内不随已打开状态变化。
@@ -800,7 +817,9 @@ internal class AgentLocalTools(
                     AgentToolSearch.Candidate(
                         name = name,
                         description = descriptions[name],
-                        searchHint = hints[name],
+                        // MCP 的 `_meta` 检索词优先；内置工具没有它，用中文别名表兜底——
+                        // 工具名与描述都是英文，不补这一层中文关键词就永远搜不到。
+                        searchHint = hints[name] ?: AgentToolSearch.staticHint(name),
                         mcp = mcp,
                         groupId = groupId,
                         aliases = if (mcp) mcpToolAliases(name) else emptyList(),
@@ -813,6 +832,7 @@ internal class AgentLocalTools(
                 query,
                 AgentToolGroups.openableIds(availability, dynamic),
                 unavailableServers = mcpUnavailableServers(),
+                suggestedGroups = AgentToolGroups.suggestGroupIds(query, openable, dynamic),
             )
         }
         val unlocked = mutableSetOf<String>()
@@ -834,12 +854,27 @@ internal class AgentLocalTools(
         // （schema 由快照渲染）；只有没注入 MCP 执行器、且命中里含 MCP 组时才退回原生语义。
         val viaCall = groupToolsViaCall &&
             (mcpViaCall || hits.none { AgentToolGroups.isMcpGroupId(it.groupId) })
+        // 命中工具的参数文档按预算随回执下发：省掉「每个工具再取一次文档」的往返；
+        // 放不下的只留名字（docs_omitted），模型按需再取。组打不开的不给文档，免得教模型去调。
+        val docs = if (viaCall && unlocked.isNotEmpty()) {
+            val byName = hits.map { it.groupId }.distinct().filter { it in unlocked }
+                .flatMap { groupId ->
+                    val group = groupById(groupId) ?: return@flatMap emptyList()
+                    jsonObjects(groupDocsOf(group, usableToolsOf(group)))
+                }
+                .associateBy { it.optString("name") }
+            val hitNames = hits.filter { it.groupId in unlocked }.map { it.name }.distinct()
+            AgentToolDocsBudget.select(hitNames.mapNotNull { byName[it] })
+        } else {
+            null
+        }
         return AgentToolSearchCatalog.result(
             hits = hits,
             labels = labels,
             unlockedGroups = unlocked,
             unavailableGroups = unavailable,
             requiresToolCall = viaCall,
+            docs = docs,
         )
     }
 
