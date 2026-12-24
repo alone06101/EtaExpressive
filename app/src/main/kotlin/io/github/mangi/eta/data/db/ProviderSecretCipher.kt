@@ -75,7 +75,13 @@ internal object ProviderSecretCipher {
             )
             cipher.updateAAD(AAD.toByteArray(Charsets.UTF_8))
             cipher.doFinal(payload, GCM_IV_BYTES, payload.size - GCM_IV_BYTES).toString(Charsets.UTF_8)
-        }.getOrDefault("")
+        }.getOrElse { failure ->
+            // 之前静默返回空串，用户只看到「key 丢了」却查不到原因；留一行日志说明是解密失败（Keystore 密钥丢失/被清），密文本身仍在库里。
+            AndroidAgentLogger.warn(
+                "Provider api key 解密失败（Keystore 密钥可能已丢失，需重填）: ${failure.javaClass.simpleName}",
+            )
+            ""
+        }
     }
 
     private fun secretKey(): SecretKey {

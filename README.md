@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.328**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.329**。
 
+- 本版（etaexp.329）：Provider API Key 解密失败不再静默——`ProviderSecretCipher.decrypt` 从 `getOrDefault("")` 改 `getOrElse`，失败时打一条 warn（Keystore 密钥可能已丢失，需重填），空串行为不变；密文仍留在 `model_providers.api_key`，不会被覆盖。
 - 本版（etaexp.328）：同步 Mangi 145ad25f36——packaging 排除运行期不读取的库内资源（commons-codec 的 language 规则目录、kotlin 的 kotlin_builtins 元数据、DebugProbesKt.bin）。Mangi 另一条 3a22689703（SteppedAnimationClock 30fps 步进）无法套：本 fork 没有 browser/ChatBrowserDockStage、chat/AgentWorkProcess 等 7 个文件。
 - 本版（etaexp.327）：同步 Sam-Fic 的 3 个小补丁（上游已到 v5.9.0，这波 40+ 提交里只有这 3 条能干净套上）：`14d5cee7c9` 下拉菜单 Popup 补最小宽度、`74b154733b` 缺 sherpa JNI 运行库时不再崩进程而降级成可提示的失败、`b8eb7326f0` Linux 环境挂载失败时给出可执行的降级提示。其余（HAPI 远程、reasoning 档位、mobile-actions、模型选择器改动、浮窗动画）与本 fork 差异过大或冲突。
 - 本版（etaexp.326）：会议接 AppState——`AgentAppState` 新增 `meetings` 状态与 `refreshMeetingsNow/saveMeeting/deleteMeeting`（`MeetingStore` 懒建，读写同步刷新 state）；`MeetingListScreen` 不再自建 store / 不再用 LocalContext，改读 `agentState.meetings`、增删改都走 agentState；`AgentAppRoot` 传 `agentState`。
