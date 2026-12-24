@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.329**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.330**.
 
+- etaexp.330: syncs Sam 52bcff5efd — mobile-actions falls back to CPU when GPU/NPU returns empty output, with fuller logging. Other items in that batch (chat-only switch, remote API Key catalog marking, Kimi top bar menu, 小米超级岛 group, picker model type) conflict with this fork.
 - etaexp.329: Provider API key decryption failure is no longer silent — `ProviderSecretCipher.decrypt` uses `getOrElse` and logs a warning (Keystore key may be gone, key needs re-entry); still returns an empty string, and the `enc1.` ciphertext in `model_providers.api_key` stays untouched.
 - etaexp.328: syncs Mangi 145ad25f36 — packaging excludes runtime-unused library resources (commons-codec language rules, kotlin kotlin_builtins metadata, DebugProbesKt.bin). Mangi 3a22689703 (SteppedAnimationClock 30fps) does not apply: this fork lacks browser/ChatBrowserDockStage, chat/AgentWorkProcess and 5 more files.
 - etaexp.327: syncs 3 small Sam-Fic patches out of the v5.9.0 wave (40+ commits): 14d5cee7c9 dropdown popup min width, 74b154733b missing sherpa JNI degrades to a reportable failure instead of crashing, b8eb7326f0 actionable hint when a Linux mount fails. The rest (HAPI remote, reasoning tiers, mobile-actions, model picker changes, overlay animation) conflict or are too far from this fork.
