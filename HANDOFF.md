@@ -163,3 +163,16 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 未套（冲突/适用不了）：`f643b9f` 工具渐进加载带参数文档、`9e5a94b9ff`、`28f255de9a`、`4223f5abe5`、`be18edf661`、`7c935e3db0`、`83bfe7d153`、`1d71d08e79`、`dd6806ace4`（小米超级岛本 fork 无此功能）、`4034e65298`、`a89c8f348a`。
 - 真机验证：335/336 安装后 DB `user_version = 46`（44→46 迁移成功），日志无迁移异常。
 
+## 已完成：手工移植工具渐进加载一条线 + 9fddbeb24 检查（2026-12-24/25 续）
+
+- 9fddbeb24（不 bump）：`tools/preflight.py` 新增 `check_string_apostrophes()`——扫描 `res/values*/*.xml` 的 `<string>`/`<item>`，剥掉双引号段后找未转义撇号（CDATA 与 \' 放行）。300 号的 chat's 本来要等 CI 才炸，现在本地即拦。全仓 0 误报，探针验证（don't 拦、don\'t 与 "don't" 放行），python 866 OK。不触发发版（versionName 未改）。
+- 338：手工移植 Sam `f643b9fff3`（工具渐进加载回执按预算带参数文档 + 中文关键词可搜）。AgentToolGroups/AgentToolSearch/两个测试直接 apply；`AgentLocalTools.kt` 手改（本 fork 无 nativeGroupIds 分支）：`requestedTools` 逗号分隔、`allDocs` + `AgentToolDocsBudget.select`、`result(..., docs=)`、`jsonObjects`、`searchHint ?: staticHint(name)`、`noMatches(suggestedGroups=)`、搜索回执带 docs。
+- 339：手工并 `7c935e3db0`（组回执文档全有或全无：`HISTORY_CAP`/`roomFor`/`groupSelection`/`WHOLE_GROUP_CHARS`/`WHOLE_GROUP_MAX_TOOLS=8`/字段成本；两个 catalog 的 `receiptCharsWithoutDocs`；`AgentToolGroups.mentionedGroups` + `WEAK_PREFETCH_KEYWORDS`（文件/目录/代码/安装包，`MIN_WEAK_HITS=2`）+ `predictFromText` 走 `collectGroups`；`AgentDecisionRouter` 改 `mentionedGroups`；`EtaConversationAnalysisRounds.groupNameOf` 用 `TOOL_ARG_PATTERN`/`TOOL_DOCS_MARKER`/`TOOLS_MARKER` 区分加载与取文档）与 `28f255de9a`。中间的大重构 `75aafdae`（149KB/19 文件）没搬，缺的函数按 Sam main 逐个补。
+  - 339 CI 红：`AgentToolSuffixModeTest.predictIsCappedAndFollowsDeclarationOrder`（弱词表语义变了，旧提示词「文件」不再预开 terminal）+ `DispatchSchemaDriftMigrationTest`（WAL 老偶发）。
+  - 340：按 Sam 把提示词换成「用终端跑一下」→ success。
+- 341：补 `7c935e3db0` 剩余 SubAgentTools 段——`delegate_task`/`get_task_result` 描述换短版（结果说明改由 `DELEGATION_RESULT_RULE` 随首次派发回执下发，`result_rules` 键在 AgentModelClient 1120 行）。
+  - 341 CI 红：`SubAgentErrorHintsTest`/`SubAgentToolsTest` 仍断言旧长描述句子。
+  - 342：按 Sam main 更新两条测试断言（`Children cannot delegate or use shell/GUI.`、`explicit pause/stop/cancel` 等）；首跑又撞 `AgentAppStateDefaultReasoningTest.pureDraftFollowsDefaultsAcrossModels`（no such table: model_providers 偶发），rerun attempt2 success。
+- 仍有冲突/不适用的 Sam 提交（截至 342 均试过）：`9e5a94b9ff`（需 75aafdae 的 `hasCompactedHistory`/`historyHasCompactionSummary`）、`4034e65298`（需 headersOnly/shellJobHost，本 fork 无）、`4223f5abe5`、`be18edf661`、`83bfe7d153`、`1d71d08e79`、`a89c8f348a`、`dd6806ace4`（小米超级岛本 fork 无此功能）。
+- 上游现状（12-25 检查）：Sam 最新仍 `9e5a94b9ff`（12-23），Mangi 最新仍 `043e9e9557`（12-23），无新提交。
+
