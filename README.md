@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.331**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.332**。
 
+- 本版（etaexp.332）：reasoning 手动档位（Sam `983237a5b8` 自动档、`9d276ffc4a` 以声明为准收紧、`b88146f1f6` 手动勾选、`58b23bea69` 布局收尾）——`Reasoning.kt`/`ReasoningCapabilityResolver.kt` 支持自动/手动档位，`ProviderModelEditScreen` 新增「自动识别档位」开关与手动勾选；三语 +3 键（`provider_reasoning_auto_tiers/_on/_off`）。`b881`/`58b` 各 1 个 hunk 与 strings 结束处冲突，手工并入。`f0e7850a8b` 是删冗余分支，本仓无该分支。
 - 本版（etaexp.331）：同步 Sam 的 HAPI 远程整条链 6 条（`d9a6c196e8` S1 HAPI 协议、`cbbfe9f3b0` S2 看消息、`d59b637a31` S3 发消息、`84534d91cd` S4 批准确认、`4ae573cb00` S5-A 发附件、`d51fa2dc0e` S5-B 新建会话三步选择器）——新增 `agent/remote/hapi/*`、RemoteNewSessionDialog、RemoteAgentEditorScreen、RemoteCoordinator 等；`a89c8f348a`（新建会话分段卡片）因 `EtaRows.kt` 冲突未同步。
 - 本版（etaexp.330）：同步 Sam 52bcff5efd——mobile-actions 在 GPU/NPU 空输出时自动回落 CPU，并补全链路日志。同批其余条目（纯对话开关、API Key 目录下架标记、Kimi 顶栏菜单、小米超级岛分组、选择器模型类型）都与本 fork 冲突。
 - 本版（etaexp.329）：Provider API Key 解密失败不再静默——`ProviderSecretCipher.decrypt` 从 `getOrDefault("")` 改 `getOrElse`，失败时打一条 warn（Keystore 密钥可能已丢失，需重填），空串行为不变；密文仍留在 `model_providers.api_key`，不会被覆盖。

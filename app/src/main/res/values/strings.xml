@@ -3794,4 +3794,7 @@
     <string name="crash_path_copied_toast">日志路径已复制</string>
     <string name="crash_share_failed">分享失败</string>
     <string name="photo_picker_fallback_toast">系统相册不可用，已改用文件选择器重新挑选</string>
+  <string name="provider_reasoning_auto_tiers">Auto-detect reasoning tiers</string>
+  <string name="provider_reasoning_auto_tiers_on">All reasoning tiers are offered</string>
+  <string name="provider_reasoning_auto_tiers_off">Only the checked tiers are offered</string>
 </resources>
