@@ -184,6 +184,9 @@ internal object AgentToolGroups {
             "memory_write",
             AgentTaskListToolCatalog.NAME,
             AgentAdbToolCatalog.NAME,
+            io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.GET_GOAL,
+            io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.CREATE_GOAL,
+            io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.UPDATE_GOAL,
         ) + io.github.mangi.eta.agent.scheduler.ScheduledTaskToolCatalog.manageNames,
     )
 

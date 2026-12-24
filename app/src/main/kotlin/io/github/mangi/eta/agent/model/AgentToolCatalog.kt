@@ -139,6 +139,7 @@ internal object AgentToolCatalog {
         if (basicTools) AgentTranslateToolCatalog.appendTo(emitted)
         if (basicTools) AgentImageGenToolCatalog.appendTo(emitted)
         if (basicTools) AgentTaskListToolCatalog.appendTo(emitted)
+        if (basicTools) io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.appendTo(emitted)
         if (extensionsTools) AgentAdbToolCatalog.appendTo(emitted)
         if (extensionsTools) io.github.mangi.eta.agent.github.GitHubAccountTool.appendTo(emitted)
         if (extensionsTools) io.github.mangi.eta.agent.github.GitHubApiTools.appendTo(emitted)

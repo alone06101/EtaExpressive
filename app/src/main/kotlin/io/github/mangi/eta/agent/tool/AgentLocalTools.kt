@@ -320,6 +320,15 @@ internal class AgentLocalTools(
     )
     private val selfSettingsTools = AgentSelfSettingsTools()
     private val selfModelTools = AgentSelfModelTools(context)
+    /** 会话目标（get_goal / create_goal / update_goal）状态按会话落盘在 files/conversation_tasks。 */
+    private val goalToolExecutor by lazy {
+        io.github.mangi.eta.agent.goal.AgentGoalToolExecutor(
+            store = io.github.mangi.eta.agent.goal.FileConversationTaskStore(
+                io.github.mangi.eta.agent.goal.FileConversationTaskStore.directory(context),
+            ),
+            conversationId = agentConversationId,
+        )
+    }
     private val selfSubAgentTools = AgentSelfSubAgentTools(agentConversationId)
     private val selfHistoryTools = AgentSelfHistoryTools(context, agentConversationId)
     private val selfMcpTools = AgentSelfMcpTools(context)
@@ -1218,6 +1227,10 @@ internal class AgentLocalTools(
                 "generate_image" -> imageGenTool(args)
                 io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME -> adbTool(args)
                 io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME -> taskListTool(args)
+                io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.GET_GOAL,
+                io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.CREATE_GOAL,
+                io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.UPDATE_GOAL ->
+                    textResult(goalToolExecutor.execute(toolCall.name, args))
                 "terminal" -> textResult(terminalTool(toolCall.name) { terminal(args) })
                 "run_command" -> textResult(terminalTool(toolCall.name) { runCommand(args) })
                 "read_file" -> textResult(terminalTool(toolCall.name) { readFile(args) })

@@ -323,6 +323,9 @@ internal object ToolPresentation {
         "generate_image" -> Icons.Rounded.Image
         io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME -> Icons.Rounded.Usb
         io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME -> Icons.Rounded.ListAlt
+        io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.GET_GOAL,
+        io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.CREATE_GOAL,
+        io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.UPDATE_GOAL -> Icons.Rounded.Insights
         "set_alarm" -> Icons.Rounded.Alarm
         "set_timer" -> Icons.Rounded.Alarm
         "list_alarms", "list_active_timers" -> Icons.Rounded.Alarm

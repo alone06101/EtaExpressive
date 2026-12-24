@@ -44,6 +44,9 @@ internal object AgentToolRequirements {
             io.github.mangi.eta.agent.github.GitHubApiTools.ACTIONS,
             io.github.mangi.eta.agent.model.AgentAdbToolCatalog.NAME,
             io.github.mangi.eta.agent.model.AgentTaskListToolCatalog.NAME,
+            io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.GET_GOAL,
+            io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.CREATE_GOAL,
+            io.github.mangi.eta.agent.goal.AgentGoalToolCatalog.UPDATE_GOAL,
             "web_search", "fetch_url",
             // 网络图片检索只读公开检索页，不触达设备、不需要 Root。
             io.github.mangi.eta.agent.model.AgentImageSearchToolCatalog.IMAGE_SEARCH,
