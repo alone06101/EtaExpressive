@@ -164,7 +164,7 @@ class AgentToolSuffixModeTest {
 
     @Test fun predictIsCappedAndFollowsDeclarationOrder() {
         // 四组都命中，但只预开前三个：再多就抵掉了按需加载省下的 schema。
-        val predicted = AgentToolGroups.predictFromText("先截图，再打开网页，把文件里的闹钟改一下") { true }
+        val predicted = AgentToolGroups.predictFromText("先截图，再打开网页，用终端跑一下，设个闹钟") { true }
         assertEquals(AgentToolGroups.MAX_PREDICTED_GROUPS, predicted.size)
         assertEquals(
             listOf(
