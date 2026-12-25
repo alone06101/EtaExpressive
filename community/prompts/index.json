@@ -1,0 +1,13 @@
+{
+  "schema": 1,
+  "prompts": [
+    {
+      "id": "rigorous-review",
+      "name": "严审 · 逐条对照",
+      "description": "先列需求条款清单，再逐条给证据与结论；不确定处显式标注。",
+      "author": "caudi",
+      "version": 1,
+      "downloadPath": "presets/rigorous-review.json"
+    }
+  ]
+}

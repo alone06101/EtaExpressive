@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.364**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.365**。
 
+- 本版（etaexp.365）：Maple 清单第 7 项第二步——社区提示词索引抓取：新增 `agent/community/CommunityPromptSource`（`CommunityPromptUrls.normalizeIndexUrl` 只收 https 的 `.json`；`resolve` 以索引所在目录为基准解析相对 `downloadPath`，拒绝对路径/跨协议/`..`；`fetchIndex`／`fetchPreset` 走注入的 OkHttpClient，单响应上限 512 KiB，HTTP 非 2xx 与超限都抛 `CommunityPromptException`）；仓库内新增社区索引本体 `community/prompts/index.json` 与示例预设 `community/prompts/presets/rigorous-review.json`，默认索引地址指向本仓 raw。单测 4 例。
 - 本版（etaexp.364）：Maple 清单第 7 项第一步——社区提示词库领域层：新增 `agent/community/CommunityPromptIndex`（`{"prompts":[...]}` 索引解析，id 只收 `[a-z0-9][a-z0-9_-]{1,48}`、重复 id／绝对路径／`..`／非 `.json`／空索引／超 200 条一律整份报错）与 `CommunityPromptStore`（落 `files/prompt_presets/<id>.json`，先校验正文可解析再写盘，支持 install/installed/remove）；`PromptPresets.load` 改为「内置 + 社区」合并加载，同 id 时内置优先。单测 6 例。
 - 本版（etaexp.363）：Maple 清单第 6 项收尾——内置 Skill 转 ZIP-only：删掉 4 个内置 skill 的 `builtin_skills/<id>/SKILL.md` 目录形态（正文只留在归档里，assetPath 仅作占位），`installBuiltinInternal` 目录分支加「资产缺失」硬校验（既无归档也无目录直接报错，不再静默装空壳）；单测改为从归档解包校验 `skill-installer` 正文，并新增「归档覆盖 manifest + 解包内含 SKILL.md + assetPath 目录已不存在」的守门用例。
 - 本版（etaexp.362）：Maple 清单第 6 项落第一步——内置 Skill 归档按需物化：新增 `BuiltinSkillArchive`（SHA-256 校验 + 安全解包，拒 `..`／绝对路径／超量条目）与 `builtin_skill_archives/` 资产（4 个内置 skill 的确定性 ZIP + `index.json` 记录逐包 SHA-256）；`BuiltinSkillAssetStore` 安装内置 skill 时优先走归档校验物化，摘要不符直接报错，归档缺失才回落目录复制；`tools/preflight.py` 增 `check_builtin_skill_archives`（索引与 ZIP 摘要必须一致，未登记 ZIP 报错）。
