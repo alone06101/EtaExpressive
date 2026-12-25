@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.assistants
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
@@ -21,6 +22,7 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.mangi.eta.agent.community.CommunityPromptEntry
 import io.github.mangi.eta.agent.community.CommunityPromptSource
 import io.github.mangi.eta.agent.community.CommunityPromptStore
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -98,6 +100,7 @@ internal fun CommunityPromptDialog(
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(EtaDimens.SpaceSm),
             ) {
                 status?.let { line ->
                     Text(

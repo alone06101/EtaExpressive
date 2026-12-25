@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.366**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.367**。
 
+- 本版（etaexp.367）：修复社区提示词库弹窗未使用 `EtaDimens` 令牌导致 `DesignSystemRulesTest.screenComposablesUseEtaDimensTokens` 失败：弹窗列表改用 `Arrangement.spacedBy(EtaDimens.SpaceSm)`。功能同 366（助手编辑页场景预设弹窗 →「社区提示词库」→ 浏览/安装/移除，装完刷新预设列表）。
 - 本版（etaexp.366）：Maple 清单第 7 项第三步——社区提示词库界面入口：新增 `ui/screens/assistants/CommunityPromptDialog`（拉索引 → 列条目 → 一键安装/移除；网络与磁盘在 IO 线程，状态行显示「加载中…／加载失败：HTTP 404…／安装失败：响应过大…／已安装：<名>」），挂到助手编辑页「场景预设」弹窗的「社区提示词库」按钮；安装/移除后重新 `PromptPresets.load` 刷新可选预设列表。
 - 本版（etaexp.365）：Maple 清单第 7 项第二步——社区提示词索引抓取：新增 `agent/community/CommunityPromptSource`（`CommunityPromptUrls.normalizeIndexUrl` 只收 https 的 `.json`；`resolve` 以索引所在目录为基准解析相对 `downloadPath`，拒绝对路径/跨协议/`..`；`fetchIndex`／`fetchPreset` 走注入的 OkHttpClient，单响应上限 512 KiB，HTTP 非 2xx 与超限都抛 `CommunityPromptException`）；仓库内新增社区索引本体 `community/prompts/index.json` 与示例预设 `community/prompts/presets/rigorous-review.json`，默认索引地址指向本仓 raw。单测 4 例。
 - 本版（etaexp.364）：Maple 清单第 7 项第一步——社区提示词库领域层：新增 `agent/community/CommunityPromptIndex`（`{"prompts":[...]}` 索引解析，id 只收 `[a-z0-9][a-z0-9_-]{1,48}`、重复 id／绝对路径／`..`／非 `.json`／空索引／超 200 条一律整份报错）与 `CommunityPromptStore`（落 `files/prompt_presets/<id>.json`，先校验正文可解析再写盘，支持 install/installed/remove）；`PromptPresets.load` 改为「内置 + 社区」合并加载，同 id 时内置优先。单测 6 例。
