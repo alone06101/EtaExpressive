@@ -3801,4 +3801,12 @@
   <string name="provider_reasoning_auto_tiers">Auto-detect reasoning tiers</string>
   <string name="provider_reasoning_auto_tiers_on">All reasoning tiers are offered</string>
   <string name="provider_reasoning_auto_tiers_off">Only the checked tiers are offered</string>
+  <string name="goal_panel_title">Goal</string>
+  <string name="goal_panel_pause">Pause</string>
+  <string name="goal_panel_resume">Resume</string>
+  <string name="goal_panel_clear">Clear</string>
+  <string name="goal_status_active">Active</string>
+  <string name="goal_status_paused">Paused</string>
+  <string name="goal_status_blocked">Blocked</string>
+  <string name="goal_status_complete">Complete</string>
 </resources>

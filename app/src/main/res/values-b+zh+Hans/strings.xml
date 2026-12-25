@@ -3766,4 +3766,12 @@
   <string name="provider_reasoning_auto_tiers">自动识别支持的档位</string>
   <string name="provider_reasoning_auto_tiers_on">提供全部档位</string>
   <string name="provider_reasoning_auto_tiers_off">仅勾选该模型支持的档位</string>
+  <string name="goal_panel_title">目标</string>
+  <string name="goal_panel_pause">暂停</string>
+  <string name="goal_panel_resume">继续</string>
+  <string name="goal_panel_clear">清除</string>
+  <string name="goal_status_active">进行中</string>
+  <string name="goal_status_paused">已暂停</string>
+  <string name="goal_status_blocked">受阻</string>
+  <string name="goal_status_complete">已完成</string>
 </resources>

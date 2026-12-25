@@ -500,6 +500,8 @@ internal fun AgentChatInputBar(
         // 多步任务的实时清单（update_task_list 上报），贴在输入框正上方。
         // 开关开启后所有会话都显示（是否显示由组件内的设置项决定）。
         AgentTaskListProgressBar(active = true)
+        // 会话目标条（get_goal/create_goal/update_goal 同一份数据）：有目标时显示，可暂停/继续/清除。
+        AgentGoalBar(conversationId = collaborationConversationId, isStreaming = isStreaming)
         Material3ComposerBody(
             textFieldState = textFieldState,
             focusRequester = focusRequester,
