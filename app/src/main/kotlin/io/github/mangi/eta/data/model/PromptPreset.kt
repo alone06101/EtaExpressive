@@ -1,6 +1,7 @@
 package io.github.mangi.eta.data.model
 
 import android.content.Context
+import java.io.File
 import org.json.JSONObject
 
 /**
@@ -44,7 +45,7 @@ internal object PromptPresets {
     fun load(context: Context): List<PromptPreset> {
         val assets = context.assets
         val names = runCatching { assets.list(DIR)?.toList().orEmpty() }.getOrDefault(emptyList())
-        return names.filter { it.endsWith(".json") }
+        val builtin = names.filter { it.endsWith(".json") }
             .sorted()
             .mapNotNull { file ->
                 runCatching {
@@ -53,6 +54,20 @@ internal object PromptPresets {
                     }
                 }.getOrNull()
             }
+        // 社区安装的提示词落在 files/prompt_presets/；与内置同 id 时内置优先，避免社区包顶掉内置预设。
+        val builtinIds = builtin.map { it.id }.toSet()
+        val communityDir = File(context.applicationContext.filesDir, DIR)
+        val community = runCatching {
+            communityDir.listFiles { file -> file.isFile && file.name.endsWith(".json") }
+                ?.sortedBy { it.name }
+                ?.mapNotNull { file ->
+                    val id = file.name.removeSuffix(".json")
+                    if (id in builtinIds) return@mapNotNull null
+                    runCatching { parse(id, file.readText()) }.getOrNull()
+                }
+                .orEmpty()
+        }.getOrDefault(emptyList())
+        return builtin + community
     }
 
     fun parse(id: String, raw: String): PromptPreset {

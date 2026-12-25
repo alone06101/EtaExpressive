@@ -227,3 +227,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `installBuiltinInternal`：归档缺失时先判 `hasDirAsset`，两者皆无直接抛「内置 Skill 资产缺失（既无归档也无目录）：<id>」。
 - 测试：`SkillRuntimeTest.builtinSkillInstallerManifestAndFileHaveValidMetadata` 改为从 ZIP 解包读 `SKILL.md`；`BuiltinSkillArchiveTest` 新增 `shippedArchivesCoverManifestSkillsWithSkillFileInside`（归档 id ⊆ manifest、解包含 SKILL.md、assetPath 目录确已消失）。
 - 第 6 项（内置 Skill 按需物化）至此完成，清单只剩第 7 项社区库。
+
+## 推进记录：Maple 清单 7 社区库 —— 提示词库领域层（2026-12-25，etaexp.364）
+
+- 现状盘点：skill 侧已有 `PublicGitHubSkillSource`（openai/skills curated + 仓库 inspect/下载）与 `agent/github/GitHubDeviceFlow`（Device Flow 取 token）——社区 Skill 库与登录都在；缺的是**社区提示词库**与投稿流。
+- 新增 `agent/community/CommunityPromptIndex.kt`：`CommunityPromptEntry(id,name,description,author,version,downloadPath)` + `CommunityPromptIndexParser.parse(raw)`，严格模式（重复 id / 非法 id / 越界路径 / 非 .json / 空数组 / 超 200 条 → `CommunityPromptException`）。
+- 新增 `agent/community/CommunityPromptStore.kt`：`install/installed/remove`，落盘 `files/prompt_presets/<id>.json`，先 `PromptPresets.parse` 校验再写。
+- `PromptPresets.load(context)`：内置 assets 在前，社区 files 在后，同 id 内置优先（社区包顶不掉内置预设）。
+- 单测：`CommunityPromptIndexTest` 4 例 + `CommunityPromptStoreTest` 2 例（Robolectric）。
+- 下一步：索引抓取（raw.githubusercontent / API，复用 PublicGitHubSkillSource 的 OkHttp 与体积上限）+ 设置页入口（浏览/安装/移除）+ 投稿（fork/PR 或 issue 模板）。
