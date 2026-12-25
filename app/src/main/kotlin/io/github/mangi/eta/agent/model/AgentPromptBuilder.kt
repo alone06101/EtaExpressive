@@ -24,8 +24,6 @@ internal object AgentPromptBuilder {
         history: List<AgentModelClient.ConversationMessage>,
         skillContext: SkillContext,
         memoryContext: AgentMemoryContext = AgentMemoryContext.DISABLED,
-        /** 目标上下文（系统消息）：main 会话有目标时注入；见 ConversationTaskPolicy.goalContext。 */
-        goalContext: String? = null,
         rootAvailable: Boolean = false,
         delegationAvailable: Boolean = false,
         shellTools: AgentShellToolAvailability.Snapshot? = null,
@@ -86,6 +84,8 @@ internal object AgentPromptBuilder {
         calendarFastTask: Boolean = false,
         /** 用户附加指令（指令注入工作台）：作为独立 system 消息追加在工具规则之后、历史之前。 */
         userInstructions: String = "",
+        /** 目标上下文（系统消息）：main 会话有目标时注入；见 ConversationTaskPolicy.goalContext。 */
+        goalContext: String? = null,
     ): JSONArray {
         val messages = buildSystemMessages(
             config, skillContext, memoryContext, rootAvailable, delegationAvailable, shellTools,
@@ -289,7 +289,6 @@ internal object AgentPromptBuilder {
         config: AgentModelClient.ModelConfig,
         skillContext: SkillContext,
         memoryContext: AgentMemoryContext,
-        goalContext: String? = null,
         rootAvailable: Boolean,
         delegationAvailable: Boolean = false,
         shellTools: AgentShellToolAvailability.Snapshot? = null,
@@ -354,6 +353,8 @@ internal object AgentPromptBuilder {
          * 又会与专用规则冲突；更短的 system 前缀也直接降低首字延迟。
          */
         calendarFastTask: Boolean = false,
+        /** 目标上下文（系统消息）：main 会话有目标时注入；见 ConversationTaskPolicy.goalContext。 */
+        goalContext: String? = null,
     ): JSONArray {
         val environmentRule = if (shellTools != null) {
             "environment 按下方本机命令检测选择"
