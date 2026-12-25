@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.356**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.357**.
 
+- etaexp.357: local chat server step four — routing: LocalChatRouter (GET /health, GET /v1/models, POST /v1/chat/completions; unknown path 404, bad body 400, stream=true 400, blank model falls back to first available, none available 400, model call failure 502; OpenAI-shaped responses). 3 unit tests. Model callback (ProviderRepository/AgentModelClient) and settings UI not wired yet.
 - etaexp.356: local chat server step three — OpenAI-compatible protocol: LocalOpenAiProtocol (parseChatRequest handles model/messages/stream/max_tokens, content as string or multimodal array, system/user/assistant roles; lastUserPrompt/historyBeforeLastUser; chatCompletionResponse/modelsResponse/errorResponse in OpenAI shape). 4 unit tests. Model wiring and settings UI not done yet.
 - etaexp.355: local chat server step two — LocalChatServer (ServerSocket bound to loopback or all interfaces; 4 worker threads; /health needs no auth, everything else requires Authorization: Bearer <token>; LocalServerStatus Stopped/Starting/Running(port, lanAccess, addresses)/Failed(reason, portInUse); port in use -> Failed(portInUse=true); stop() releases the port) + LocalChatServerTest (4 cases). Model wiring and settings UI not done yet.
 - etaexp.354: fixes the 353 unit test failure — LocalServerSettings.newToken() used android.util.Base64 (throws in plain JVM tests); switched to java.util.Base64 (URL-safe, no padding). Same as 353 otherwise.
