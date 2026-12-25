@@ -71,6 +71,8 @@ internal class AgentLoop(
      * 「再查一次 / 再试一次」上无限往返。Int.MAX_VALUE = 保持原有的无界循环。
      */
     private val maxRounds: Int = Int.MAX_VALUE,
+    /** 会话目标自动续跑：每轮自然结束时调用（传本目标回合用过的工具名）；返回续跑指令或 null。 */
+    private val goalContinuation: ((Set<String>) -> String?)? = null,
 ) {
     init {
         // 发送前把「后面没有紧跟工具结果」的 tool_calls 降级成正文：同一条 assistant
@@ -386,6 +388,8 @@ internal class AgentLoop(
         silentBudget.seed(localRequestTokens(), calibratedInputTokens,
             config.contextWindow?.takeIf { it > 0 } ?: compactPolicy.contextWindow)
         var round = 1
+        // 本目标回合（自上次续跑/用户消息以来）用过的工具名：续跑判断「有没有进展」用。
+        val goalTurnTools = linkedSetOf<String>()
 
         try {
         roundLoop@ while (true) {
@@ -631,6 +635,7 @@ internal class AgentLoop(
             // 历史、校验、执行与卡片展示都使用这一份参数，避免校验通过而执行拿到另一份。
             val toolCalls = AgentConversationCodec.parseToolCalls(assistantMessage)
                 .map(toolCallValidator::normalizeArguments)
+            toolCalls.forEach { goalTurnTools += it.name }
             toolCalls.forEachIndexed { index, call -> toolDiagnosticAttempt?.parsed(call, index) }
             toolCalls.filter { AgentSensitiveToolPolicy.isSensitive(it.name, it.argumentsJson) }
                 .forEach { sensitiveToolCallIds += it.id }
@@ -833,6 +838,14 @@ internal class AgentLoop(
                 error("模型接口第 $round 轮返回为空${finishReason.takeIf { it.isNotBlank() }?.let { "：$it" }.orEmpty()}")
             }
 
+            // 会话目标自动续跑：目标仍 active 且未达上限/未连续空转时，补一条续跑指令并继续下一轮。
+            val goalPrompt = goalContinuation?.invoke(goalTurnTools.toSet())
+            if (!goalPrompt.isNullOrBlank()) {
+                goalTurnTools.clear()
+                messages.put(AgentConversationCodec.userMessage(goalPrompt, emptyList()))
+                round += 1
+                continue
+            }
             finishPostToolReconnect("succeeded")
             onEvent(AgentEvent.RunFinished(round = round, contentChars = content.length, generatedAtMillis = System.currentTimeMillis()))
             return Result(

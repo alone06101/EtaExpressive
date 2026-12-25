@@ -196,6 +196,8 @@ internal object AgentModelClient {
         calendarFastTask: Boolean = false,
         /** 快速路径允许的模型请求轮数；仅 [calendarFastTask] 生效时读取。 */
         fastPathMaxRounds: Int = Int.MAX_VALUE,
+        /** 会话目标自动续跑回调；null = 不续跑（见 AgentGoalContinuationController）。 */
+        goalContinuation: ((Set<String>) -> String?)? = null,
     ): ModelResponse.Text {
         config.validate()
         val initialCapabilities = capabilitiesProvider()
@@ -515,6 +517,7 @@ internal object AgentModelClient {
         val loop = AgentLoop(
             sessionId = sessionId,
             maxRounds = if (fastTaskActive) fastPathMaxRounds else Int.MAX_VALUE,
+            goalContinuation = goalContinuation,
             config = config,
             messages = messages,
             tools = tools,

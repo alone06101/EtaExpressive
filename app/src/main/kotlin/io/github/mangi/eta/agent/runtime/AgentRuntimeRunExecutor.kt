@@ -929,17 +929,26 @@ internal class AgentRuntimeRunExecutor(
                     )
                 }
             }
-            // 会话目标（get_goal/create_goal/update_goal 读写的那份）：有目标时注入系统上下文。
-            val goalContext = runCatching {
-                val cid = request.effectiveModelSessionId.trim()
-                if (cid.isEmpty()) null
-                else io.github.mangi.eta.agent.goal.ConversationTaskPolicy.let { policy ->
-                    val store = io.github.mangi.eta.agent.goal.FileConversationTaskStore(
-                        io.github.mangi.eta.agent.goal.FileConversationTaskStore.directory(appContext),
-                    )
-                    store.read(cid).goal?.let(policy::goalContext)
-                }
+            // 会话目标（get_goal/create_goal/update_goal 读写的那份）：注入系统上下文并接上自动续跑。
+            val goalTaskStore = io.github.mangi.eta.agent.goal.FileConversationTaskStore(
+                io.github.mangi.eta.agent.goal.FileConversationTaskStore.directory(appContext),
+            )
+            val goalConversationId = request.effectiveModelSessionId.trim()
+            val goalController = runCatching {
+                if (goalConversationId.isEmpty()) null
+                else io.github.mangi.eta.agent.goal.AgentGoalContinuationController(
+                    goalTaskStore, goalConversationId,
+                ).also { it.onRunStart() }
             }.getOrNull()
+            val goalContext = runCatching {
+                if (goalConversationId.isEmpty()) null
+                else goalTaskStore.read(goalConversationId).goal
+                    ?.let(io.github.mangi.eta.agent.goal.ConversationTaskPolicy::goalContext)
+            }.getOrNull()
+            // 纯对话（零工具）不自动续跑目标：那种会话本来就不该带工具工作。
+            val goalContinuationCallback: ((Set<String>) -> String?)? =
+                if (pureChatRun) null
+                else goalController?.let { controller -> { used: Set<String> -> controller.onNaturalFinish(used) } }
             val completedResponse = AgentModelClient.complete(
                 // 助手级收窄必须同时作用于目录与执行：只收窄执行会让模型看到一批
                 // 调用后必然被拒的工具，白付 schema token 还误导规划。
@@ -967,6 +976,7 @@ internal class AgentRuntimeRunExecutor(
                 fastPathMaxRounds = AgentVoiceToolPresets.CALENDAR_FAST_MAX_ROUNDS,
                 sessionId = request.effectiveModelSessionId,
                 goalContext = goalContext,
+                goalContinuation = goalContinuationCallback,
                 capabilitiesProvider = { AgentToolCapabilities.captureForRound(appContext).copy(virtualDisplay = runVirtualDisplay()) },
                 // 延迟工具域：tools_use_group 成功后由执行器累积，下一轮重建目录时生效。
                 // 屏幕上下文命中时并上屏幕组：非预设 run 的目录首轮即含 observe_screen。
