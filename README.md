@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.358**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.359**。
 
+- 本版（etaexp.359）：本地聊天服务第六步——生命周期管理：`LocalChatServerManager`（start：读设置→首次生成 token→起 LocalChatServer(LocalChatBackend.router())→发布 StatusFlow；stop：停服并把 enabled 写回 false）。设置页开关 UI 还没挂。
 - 本版（etaexp.358）：本地聊天服务第五步——模型后端：`LocalChatBackend`（models() 列 ProviderRepository 全部启用模型的 modelId；complete() 按 modelId 找 provider+模型 → `RuntimeConfigRepository.configForProviderAndModel` → `AgentModelClient.complete`，工具执行器只回 TOOLS_DISABLED；`router()` 组装 LocalChatRouter）。设置页开关（enabled/LAN/port/token）尚未做。
 - 本版（etaexp.357）：本地聊天服务第四步——路由：`LocalChatRouter`（GET /health、GET /v1/models、POST /v1/chat/completions；未知路径 404、坏请求体 400、stream=true 400、model 为空回落到第一个可用模型、无可用模型 400、模型调用失败 502；响应按 OpenAI 形状）。单测 3 例。模型回调（ProviderRepository/AgentModelClient）与设置页开关尚未接线。
 - 本版（etaexp.356）：本地聊天服务第三步——OpenAI 兼容协议：`LocalOpenAiProtocol`（`parseChatRequest` 解析 model/messages/stream/max_tokens、content 支持字符串或多模态数组、容忍 system/user/assistant 角色；`lastUserPrompt`/`historyBeforeLastUser`；`chatCompletionResponse`/`modelsResponse`/`errorResponse` 按 OpenAI 形状输出）。单测 4 例。模型调用接线与设置 UI 尚未做。
