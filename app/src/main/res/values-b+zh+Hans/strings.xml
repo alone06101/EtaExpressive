@@ -3786,4 +3786,11 @@
   <string name="character_lorebook_save">保存</string>
   <string name="character_lorebook_cancel">取消</string>
   <string name="character_lorebook_delete">删除</string>
+  <string name="local_server_title">本地对话服务</string>
+  <string name="local_server_summary">本机上的 OpenAI 兼容 /v1 接口：不支持流式与工具</string>
+  <string name="local_server_off">已关闭</string>
+  <string name="local_server_starting">启动中...</string>
+  <string name="local_server_failed">启动失败：%1$s</string>
+  <string name="local_server_token">令牌</string>
+  <string name="local_server_lan">允许局域网访问</string>
 </resources>

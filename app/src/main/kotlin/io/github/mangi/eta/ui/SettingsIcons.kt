@@ -143,6 +143,7 @@ internal object SettingsIcons {
         SettingsKeys.GITHUB_ACCOUNT -> Icons.Rounded.Hub
         SettingsKeys.SCHEDULED_TASKS -> Icons.Rounded.Schedule
         SettingsKeys.CHARACTER_LIST -> Icons.Rounded.Face
+        SettingsKeys.LOCAL_SERVER -> Icons.Rounded.Lan
         SettingsKeys.DIAGNOSTICS_EXPORT -> Icons.Rounded.BugReport
         SettingsKeys.HIDE_THINKING -> Icons.Rounded.VisibilityOff
         SettingsKeys.OPTION_DIALOG -> Icons.Rounded.RadioButtonChecked

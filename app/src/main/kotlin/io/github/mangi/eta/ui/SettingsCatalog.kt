@@ -68,6 +68,7 @@ internal object SettingsKeys {
     // 定时任务
     const val SCHEDULED_TASKS = "scheduled_tasks"
     const val CHARACTER_LIST = "character_list"
+    const val LOCAL_SERVER = "local_server"
 
     // 答复自查
     const val SELF_REVIEW = "self_review"
@@ -419,6 +420,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 summary = null,
                 keywords = "diagnostics 诊断 导出 打包 日志 zip 排障 反馈 logs export",
                 icon = SettingsIcons.of(SettingsKeys.DIAGNOSTICS_EXPORT),
+                group = groupContextExtensions,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.LOCAL_SERVER,
+                title = stringResource(R.string.local_server_title),
+                summary = null,
+                keywords = "local server 本地 服务 对话 http openai 接口 api localhost 局域网 lan",
+                icon = SettingsIcons.of(SettingsKeys.LOCAL_SERVER),
                 group = groupContextExtensions,
                 destination = SettingsDestination.Inline,
             ),

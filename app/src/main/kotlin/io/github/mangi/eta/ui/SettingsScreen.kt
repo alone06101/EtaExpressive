@@ -55,6 +55,7 @@ import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.app.EnhancementSettingsHistory
 import io.github.mangi.eta.ui.adaptive.EtaSwitchRow
+import io.github.mangi.eta.ui.components.LocalServerSettings
 import io.github.mangi.eta.ui.adaptive.EtaDialog
 import io.github.mangi.eta.ui.adaptive.EtaClickableRow
 import io.github.mangi.eta.ui.adaptive.EtaDialogActions
@@ -797,6 +798,10 @@ internal fun SettingsScreen(
                 selectedKey = selectedKey,
             ) {
                 // 角色卡放在「扩展」最前：roleplay 的入口，不该埋在「Agent 工具能力」里翻七八屏才找到。
+                row(key = SettingsKeys.LOCAL_SERVER) {
+                    LocalServerSettings()
+                }
+
                 row(key = SettingsKeys.CHARACTER_LIST) {
                     EtaClickableRow(
                         title = stringResource(R.string.character_list_title),

@@ -3821,4 +3821,11 @@
   <string name="character_lorebook_save">Save</string>
   <string name="character_lorebook_cancel">Cancel</string>
   <string name="character_lorebook_delete">Delete</string>
+  <string name="local_server_title">Local chat server</string>
+  <string name="local_server_summary">OpenAI-compatible /v1 endpoint on this device: no streaming, no tools</string>
+  <string name="local_server_off">Off</string>
+  <string name="local_server_starting">Starting...</string>
+  <string name="local_server_failed">Failed: %1$s</string>
+  <string name="local_server_token">Token</string>
+  <string name="local_server_lan">Allow LAN access</string>
 </resources>
