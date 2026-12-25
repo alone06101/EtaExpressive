@@ -15,6 +15,7 @@
 
 import glob
 import io
+import hashlib
 import json
 import os
 import re
@@ -502,6 +503,33 @@ def check_known_symbol_usage(path):
     problems.append(path + ' 使用了 withContext 但缺少 import：import kotlinx.coroutines.withContext')
 
 
+def check_builtin_skill_archives():
+    """内置 skill 归档索引与 ZIP 摘要必须一致（BuiltinSkillArchive.extractVerified 会据此硬校验）。"""
+    index_path = os.path.join('app', 'src', 'main', 'assets', 'builtin_skill_archives', 'index.json')
+    archive_dir = os.path.dirname(index_path)
+    if not os.path.exists(index_path):
+        problems.append('内置 skill 归档索引缺失：' + index_path)
+        return
+    with open(index_path, encoding='utf-8') as handle:
+        index = json.load(handle)
+    listed = set()
+    for item in index.get('archives', []):
+        rel = item.get('archiveAssetPath', '')
+        expected = item.get('archiveSha256', '')
+        full = os.path.join('app', 'src', 'main', 'assets', rel)
+        if not os.path.exists(full):
+            problems.append('内置 skill 归档缺失：' + rel)
+            continue
+        with open(full, 'rb') as handle:
+            actual = hashlib.sha256(handle.read()).hexdigest()
+        if actual != expected:
+            problems.append('内置 skill 归档摘要不符：' + rel + '（索引 ' + expected + '，实际 ' + actual + '）')
+        listed.add(os.path.basename(rel))
+    for name in sorted(os.listdir(archive_dir)):
+        if name.endswith('.zip') and name not in listed:
+            problems.append('内置 skill 归档未登记进 index.json：' + name)
+
+
 def main():
     for path in sorted(glob.glob('app/src/main/kotlin/**/*Dao.kt', recursive=True)):
         check_dao_annotation_pairs(path)
@@ -514,6 +542,7 @@ def main():
         check_known_symbol_usage(path)
         check_loading_indicator_wrappers(path)
     check_strings_locales()
+    check_builtin_skill_archives()
     check_string_apostrophes()
     check_readme_follows_version_bump()
 

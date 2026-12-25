@@ -212,3 +212,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - **5 本地聊天服务（localserver）**：本 fork 没有（grep `localserver|LocalChatServer` = 0）。Maple 的做法：`agent/localserver/LocalChatServer.kt`（HttpServer + OpenAI 兼容 chat）+ `LocalServerSettings`（端口/局域网）+ `LocalServerStatus` 状态流。若要开工，下一步先做设置与端口管理 + 纯解析层。
 - **7 社区库**：生态型（GitHub 仓库 + Device Flow + fork/PR），最后做。
 
+## 推进记录：Maple 清单 6 内置 Skill 按需物化（2026-12-25，etaexp.362）
+
+- 新增 `agent/skill/BuiltinSkillArchive.kt`：`sha256Hex` + `extractVerified(archive, expectedSha256, targetDir)`，先验摘要再解包，拒 `..`／绝对路径／越界条目／超 512 条目／超 32MiB。
+- 新增资产 `app/src/main/assets/builtin_skill_archives/`：4 个内置 skill（self-improving-agent / skill-creator / skill-installer / plugin-builder）确定性 ZIP（固定 1980 时间戳，可复现），`index.json` 记 `id / archiveAssetPath / archiveSha256 / bytes`。
+- `BuiltinSkillAssetStore`：`withArchiveIndex()` 把 index 并进 manifest 条目（manifest 本身不动，避免碰到用户侧 dsh 改动）；`installBuiltinInternal` 有归档则走校验物化，报错即失败，无归档回落目录复制。
+- `tools/preflight.py` 增 `check_builtin_skill_archives()`：索引缺失／ZIP 摘要不符／未登记 ZIP 均报错。
+- 单测 `BuiltinSkillArchiveTest` 4 例（已知向量、正常解包、摘要不符、路径越界）。
+- 下一步（可选）：把 assets 目录形态的内置 skill 目录彻底换成 ZIP-only，assetPath 只留占位。

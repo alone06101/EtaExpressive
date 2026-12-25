@@ -1,0 +1,28 @@
+{
+  "archives": [
+    {
+      "id": "self-improving-agent",
+      "archiveAssetPath": "builtin_skill_archives/self-improving-agent.zip",
+      "archiveSha256": "342ee675831d0269b1ca055d56200f9ca10aa98dd5c015aa0e1aea426449ee28",
+      "bytes": 1289
+    },
+    {
+      "id": "skill-creator",
+      "archiveAssetPath": "builtin_skill_archives/skill-creator.zip",
+      "archiveSha256": "24c8b9c95c378125c0994e353f6a2014b35bff3b4651ed723ff1f67e0fb3002b",
+      "bytes": 1919
+    },
+    {
+      "id": "skill-installer",
+      "archiveAssetPath": "builtin_skill_archives/skill-installer.zip",
+      "archiveSha256": "c185e8b7f08c64f3aedcc8904ffb7cb104189af44862a1adab5cb8d28cef4577",
+      "bytes": 1446
+    },
+    {
+      "id": "plugin-builder",
+      "archiveAssetPath": "builtin_skill_archives/plugin-builder.zip",
+      "archiveSha256": "bd0f6998ba9cbb6a98a33832b4f4ffa8552ed73aefc51a644b30729dfb86de80",
+      "bytes": 3483
+    }
+  ]
+}

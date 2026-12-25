@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.361**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.362**。
 
+- 本版（etaexp.362）：Maple 清单第 6 项落第一步——内置 Skill 归档按需物化：新增 `BuiltinSkillArchive`（SHA-256 校验 + 安全解包，拒 `..`／绝对路径／超量条目）与 `builtin_skill_archives/` 资产（4 个内置 skill 的确定性 ZIP + `index.json` 记录逐包 SHA-256）；`BuiltinSkillAssetStore` 安装内置 skill 时优先走归档校验物化，摘要不符直接报错，归档缺失才回落目录复制；`tools/preflight.py` 增 `check_builtin_skill_archives`（索引与 ZIP 摘要必须一致，未登记 ZIP 报错）。
 - 本版（etaexp.361）：本地聊天服务第七步（收尾）——设置页开关与信息展示：`SettingsScreen` 扩展分组新增「本地对话服务」行（`ui/components/LocalServerSettings.kt`，行首图标走 `SettingsIcons.of(LOCAL_SERVER)`），开关驱动 `LocalChatServerManager.start/stop`，展示运行中端点地址与令牌；运行时追加「允许局域网访问」开关（写设置后重启服务）。至此本地聊天服务完整：设置开关 → 起服 → 外部客户端可用 `/health`、`/v1/models`、`/v1/chat/completions`（同步、无工具、Bearer 鉴权）。
 - 本版（etaexp.359）：本地聊天服务第六步——生命周期管理：`LocalChatServerManager`（start：读设置→首次生成 token→起 LocalChatServer(LocalChatBackend.router())→发布 StatusFlow；stop：停服并把 enabled 写回 false）。设置页开关 UI 还没挂。
 - 本版（etaexp.358）：本地聊天服务第五步——模型后端：`LocalChatBackend`（models() 列 ProviderRepository 全部启用模型的 modelId；complete() 按 modelId 找 provider+模型 → `RuntimeConfigRepository.configForProviderAndModel` → `AgentModelClient.complete`，工具执行器只回 TOOLS_DISABLED；`router()` 组装 LocalChatRouter）。设置页开关（enabled/LAN/port/token）尚未做。

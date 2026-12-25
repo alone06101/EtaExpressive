@@ -15,6 +15,7 @@ import java.nio.file.Files
 import java.nio.file.LinkOption
 
 private const val BUILTIN_SKILL_MANIFEST_ASSET = "builtin_skills/manifest.json"
+private const val BUILTIN_SKILL_ARCHIVE_INDEX_ASSET = "builtin_skill_archives/index.json"
 internal const val BUILTIN_SKILL_SOURCE = "builtin"
 internal const val USER_SKILL_SOURCE = "user"
 private const val BUILTIN_SOURCE = BUILTIN_SKILL_SOURCE
@@ -35,6 +36,8 @@ private data class BuiltinSkillAsset(
     val name: String = "",
     val description: String = "",
     val assetPath: String = "",
+    val archiveAssetPath: String = "",
+    val archiveSha256: String = "",
     val hasScripts: Boolean = false,
     val hasReferences: Boolean = false,
     val hasAssets: Boolean = false,
@@ -142,7 +145,33 @@ private class BuiltinSkillAssetStore(
                     )
                 }.filter { it.id.isNotBlank() && it.assetPath.isNotBlank() }
             }
-        }.getOrElse { emptyList() }
+        }.getOrElse { emptyList() }.let(::withArchiveIndex)
+    }
+
+    /**
+     * 用 `builtin_skill_archives/index.json` 给内置 skill 补上归档路径与 SHA-256。
+     * 索引与 manifest 分开存放：manifest 允许用户侧改动，归档摘要只随打包产物走。
+     */
+    private fun withArchiveIndex(list: List<BuiltinSkillAsset>): List<BuiltinSkillAsset> {
+        val index = runCatching {
+            context.assets.open(BUILTIN_SKILL_ARCHIVE_INDEX_ASSET).bufferedReader().use { reader ->
+                val arr = JSONObject(reader.readText()).optJSONArray("archives")
+                    ?: return@use emptyMap<String, Pair<String, String>>()
+                (0 until arr.length()).mapNotNull { i ->
+                    val obj = arr.optJSONObject(i) ?: return@mapNotNull null
+                    val id = obj.optString("id")
+                    val path = obj.optString("archiveAssetPath")
+                    val sha = obj.optString("archiveSha256")
+                    if (id.isBlank() || path.isBlank() || sha.isBlank()) null else id to (path to sha)
+                }.toMap()
+            }
+        }.getOrElse { emptyMap() }
+        if (index.isEmpty()) return list
+        return list.map { builtin ->
+            val found = index[builtin.id] ?: return@map builtin
+            if (builtin.archiveAssetPath.isNotBlank()) builtin
+            else builtin.copy(archiveAssetPath = found.first, archiveSha256 = found.second)
+        }
     }
 
     fun listBuiltins(): List<BuiltinSkillAsset> = builtins
@@ -190,6 +219,11 @@ private class BuiltinSkillAssetStore(
             if (!deleteSkillPathWithoutFollowingLinks(skillsRoot, targetDir)) {
                 error("无法安全清理内置 Skill 目录：${builtin.id}")
             }
+        }
+        if (builtin.archiveAssetPath.isNotBlank() && builtin.archiveSha256.isNotBlank()) {
+            val archive = context.assets.open(builtin.archiveAssetPath).use { it.readBytes() }
+            BuiltinSkillArchive.extractVerified(archive, builtin.archiveSha256, targetDir)
+            return
         }
         copyAssetRecursively(context.assets, builtin.assetPath, targetDir)
     }
