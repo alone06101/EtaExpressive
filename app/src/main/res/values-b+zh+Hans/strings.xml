@@ -3774,4 +3774,16 @@
   <string name="goal_status_paused">已暂停</string>
   <string name="goal_status_blocked">受阻</string>
   <string name="goal_status_complete">已完成</string>
+  <string name="character_lorebook_title">世界书</string>
+  <string name="character_lorebook_add">添加条目</string>
+  <string name="character_lorebook_empty">还没有条目</string>
+  <string name="character_lorebook_keys">关键词（逗号分隔）</string>
+  <string name="character_lorebook_secondary">次关键词（可选）</string>
+  <string name="character_lorebook_content">内容</string>
+  <string name="character_lorebook_constant">常驻</string>
+  <string name="character_lorebook_case_sensitive">区分大小写</string>
+  <string name="character_lorebook_order">顺序</string>
+  <string name="character_lorebook_save">保存</string>
+  <string name="character_lorebook_cancel">取消</string>
+  <string name="character_lorebook_delete">删除</string>
 </resources>

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Bookmark
 import androidx.compose.material.icons.rounded.BookmarkBorder
+import androidx.compose.material.icons.automirrored.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material3.Card
@@ -73,6 +74,7 @@ internal fun CharacterListScreen(
         mutableStateOf(CharacterBindingStore.of(context, activeConversationId.orEmpty()))
     }
     var notice by remember { mutableStateOf<String?>(null) }
+    var loreEditing by remember { mutableStateOf<io.github.mangi.eta.agent.character.CharacterCard?>(null) }
 
     fun reload() {
         cards = CharacterCardStore.list(context)
@@ -261,6 +263,12 @@ internal fun CharacterListScreen(
                                         },
                                     )
                                 }
+                                IconButton(onClick = { loreEditing = card }) {
+                                    Icon(
+                                        imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                        contentDescription = stringResource(R.string.character_lorebook_title),
+                                    )
+                                }
                                 IconButton(onClick = {
                                     val dir = File(
                                         context.getExternalFilesDir(null) ?: context.filesDir,
@@ -303,5 +311,17 @@ internal fun CharacterListScreen(
                 }
             }
         }
+    }
+
+    loreEditing?.let { card ->
+        LorebookEditDialog(
+            initial = card.loreEntries,
+            onDismiss = { loreEditing = null },
+            onSave = { entries ->
+                CharacterCardStore.save(context, card.copy(loreEntries = entries))
+                loreEditing = null
+                reload()
+            },
+        )
     }
 }

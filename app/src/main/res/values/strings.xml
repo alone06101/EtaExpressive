@@ -3809,4 +3809,16 @@
   <string name="goal_status_paused">Paused</string>
   <string name="goal_status_blocked">Blocked</string>
   <string name="goal_status_complete">Complete</string>
+  <string name="character_lorebook_title">Lorebook</string>
+  <string name="character_lorebook_add">Add entry</string>
+  <string name="character_lorebook_empty">No entries yet</string>
+  <string name="character_lorebook_keys">Keys (comma separated)</string>
+  <string name="character_lorebook_secondary">Secondary keys (optional)</string>
+  <string name="character_lorebook_content">Content</string>
+  <string name="character_lorebook_constant">Constant</string>
+  <string name="character_lorebook_case_sensitive">Case sensitive</string>
+  <string name="character_lorebook_order">Order</string>
+  <string name="character_lorebook_save">Save</string>
+  <string name="character_lorebook_cancel">Cancel</string>
+  <string name="character_lorebook_delete">Delete</string>
 </resources>
