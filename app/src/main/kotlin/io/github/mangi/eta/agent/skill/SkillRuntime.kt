@@ -225,6 +225,11 @@ private class BuiltinSkillAssetStore(
             BuiltinSkillArchive.extractVerified(archive, builtin.archiveSha256, targetDir)
             return
         }
+        val hasDirAsset = runCatching {
+            context.assets.list(builtin.assetPath).orEmpty().isNotEmpty() ||
+                context.assets.open(builtin.assetPath).use { true }
+        }.getOrElse { false }
+        check(hasDirAsset) { "内置 Skill 资产缺失（既无归档也无目录）：${builtin.id}" }
         copyAssetRecursively(context.assets, builtin.assetPath, targetDir)
     }
 

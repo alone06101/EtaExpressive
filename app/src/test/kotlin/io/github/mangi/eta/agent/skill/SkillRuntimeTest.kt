@@ -81,8 +81,21 @@ class SkillRuntimeTest {
             .map { skills.getJSONObject(it) }
             .single { it.getString("id") == "skill-installer" }
 
+        // ZIP-only：正文只在归档里，assetPath 目录已移除，装包路径就是校验 + 解包。
+        val archives = JSONObject(File(assetsRoot, "builtin_skill_archives/index.json").readText())
+            .getJSONArray("archives")
+        val archiveEntry = (0 until archives.length())
+            .map { archives.getJSONObject(it) }
+            .single { it.getString("id") == "skill-installer" }
+        val extracted = temporaryFolder.newFolder("builtin-skill-installer")
+        BuiltinSkillArchive.extractVerified(
+            File(assetsRoot, archiveEntry.getString("archiveAssetPath")).readBytes(),
+            archiveEntry.getString("archiveSha256"),
+            extracted,
+        )
+
         assertTrue(installer.getString("description").isNotBlank())
-        val parsed = SkillParser.parseSkillFile(File(assetsRoot, installer.getString("assetPath") + "/SKILL.md"))
+        val parsed = SkillParser.parseSkillFile(File(extracted, "SKILL.md"))
         assertEquals("skill-installer", parsed?.frontmatter?.get("name"))
         assertTrue(parsed?.frontmatter?.get("description").orEmpty().isNotBlank())
     }

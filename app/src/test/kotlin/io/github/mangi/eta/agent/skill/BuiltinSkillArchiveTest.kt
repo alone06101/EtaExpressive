@@ -62,6 +62,37 @@ class BuiltinSkillArchiveTest {
         assertTrue(File(tempFolder.root, "escape.txt").exists().not())
     }
 
+    @Test
+    fun shippedArchivesCoverManifestSkillsWithSkillFileInside() {
+        val workingDirectory = File(requireNotNull(System.getProperty("user.dir")))
+        val assetsRoot = listOf(
+            File(workingDirectory, "app/src/main/assets"),
+            File(workingDirectory, "src/main/assets"),
+        ).first { it.isDirectory }
+        val manifest = org.json.JSONObject(File(assetsRoot, "builtin_skills/manifest.json").readText())
+        val manifestSkills = manifest.getJSONArray("skills")
+        val manifestIds = (0 until manifestSkills.length())
+            .map { manifestSkills.getJSONObject(it).getString("id") }
+            .toSet()
+        val archives = org.json.JSONObject(File(assetsRoot, "builtin_skill_archives/index.json").readText())
+            .getJSONArray("archives")
+        val entries = (0 until archives.length()).map { archives.getJSONObject(it) }
+        assertTrue(entries.isNotEmpty())
+
+        entries.forEach { entry ->
+            val id = entry.getString("id")
+            assertTrue("归档 $id 不在 manifest 里", manifestIds.contains(id))
+            val target = tempFolder.newFolder("archive-" + id)
+            BuiltinSkillArchive.extractVerified(
+                File(assetsRoot, entry.getString("archiveAssetPath")).readBytes(),
+                entry.getString("archiveSha256"),
+                target,
+            )
+            assertTrue("归档 $id 缺 SKILL.md", File(target, "SKILL.md").isFile)
+            assertTrue("assetPath 目录仍然存在：$id", File(assetsRoot, "builtin_skills/$id").exists().not())
+        }
+    }
+
     private fun zipOf(vararg entries: Pair<String, String>): ByteArray {
         val buffer = ByteArrayOutputStream()
         ZipOutputStream(buffer).use { zip ->

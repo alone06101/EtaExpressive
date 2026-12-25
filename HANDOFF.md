@@ -220,3 +220,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `tools/preflight.py` 增 `check_builtin_skill_archives()`：索引缺失／ZIP 摘要不符／未登记 ZIP 均报错。
 - 单测 `BuiltinSkillArchiveTest` 4 例（已知向量、正常解包、摘要不符、路径越界）。
 - 下一步（可选）：把 assets 目录形态的内置 skill 目录彻底换成 ZIP-only，assetPath 只留占位。
+
+## 推进记录：Maple 清单 6 收尾 —— 内置 Skill ZIP-only（2026-12-25，etaexp.363）
+
+- 删除 `builtin_skills/{self-improving-agent,skill-creator,skill-installer,plugin-builder}/SKILL.md`（git rm）；正文只在 `builtin_skill_archives/<id>.zip`，manifest 的 `assetPath` 仅作占位（用户侧未归档的 dsh-delivery / eta-playbooks / redteam-playbook 仍是目录形态，未动）。
+- `installBuiltinInternal`：归档缺失时先判 `hasDirAsset`，两者皆无直接抛「内置 Skill 资产缺失（既无归档也无目录）：<id>」。
+- 测试：`SkillRuntimeTest.builtinSkillInstallerManifestAndFileHaveValidMetadata` 改为从 ZIP 解包读 `SKILL.md`；`BuiltinSkillArchiveTest` 新增 `shippedArchivesCoverManifestSkillsWithSkillFileInside`（归档 id ⊆ manifest、解包含 SKILL.md、assetPath 目录确已消失）。
+- 第 6 项（内置 Skill 按需物化）至此完成，清单只剩第 7 项社区库。
