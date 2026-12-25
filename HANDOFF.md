@@ -194,3 +194,14 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 
 不适合照搬：Maple_AI 云账户/同步/分享、T3 设备身份心跳（依赖其自家后端）；小米超级岛等 HyperOS 专属（本 fork 无）。
 
+## 推进记录：Maple 清单 2 性能审计 + 3 世界书第一步（2026-12-25 续）
+
+- 性能重构清单（Maple docs/PERFORMANCE_REFACTOR.md）逐项对照结论：**本 fork 已做过大部分**——
+  - 启动快照：`AgentAppState.init` 已是 `hydrateConversations()` 异步（不在主线程 runBlocking 读完整快照）
+  - 流式消息：`AgentAppState` 已有 `runEventCoalescer` / 帧内预算 / `flushPendingRunDelta` 聚合
+  - 图片：`rememberDataUrlBitmap` 已用 `produceState` + `Dispatchers.IO` + `ChatPreviewBitmapCache`
+  - 侧栏：`groups = remember(visibleConversations)`、Lazy 行有 `contentType`
+  - Markdown：`DocumentCache`（LruCache）
+  - 结论：清单不单独开工，遇具体热点再按它对照。
+- 350：世界书升级第一步——`agent/character/LoreBookEntry.kt`（`LoreBookEntry`：keys/secondaryKeys/content/enabled/constant/caseSensitive/insertionOrder；`CharacterLorebook.match(entries, userText, budgetChars=2000)`：启用过滤→常驻/主次关键词命中→insertionOrder 稳定排序→预算截断）；`CharacterCard` 加 `@SerialName("lore_entries") loreEntries`（旧 `lorebook` map 仍生效）；`CharacterCardInjector` 同时用旧 map 与新条目。单测 5 例。下一步：编辑 UI 能编辑条目、PNG 卡 chara/ccv3 兼容。
+
