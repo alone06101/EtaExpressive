@@ -1,7 +1,6 @@
 package io.github.mangi.eta.agent.localserver
 
 import android.content.Context
-import android.util.Base64
 import java.security.SecureRandom
 
 /** 本机对话服务的设置；默认关闭。令牌在第一次开启时生成。 */
@@ -53,10 +52,10 @@ internal object LocalServerSettings {
     /** 端口越界时钳到 [MIN_PORT, MAX_PORT]。 */
     fun sanitizePort(port: Int): Int = port.coerceIn(MIN_PORT, MAX_PORT)
 
-    /** 256 位随机令牌。 */
+    /** 256 位随机令牌（java.util.Base64：纯 JVM 可测，不走 android.util）。 */
     fun newToken(): String {
         val bytes = ByteArray(32)
         SecureRandom().nextBytes(bytes)
-        return "eta-" + Base64.encodeToString(bytes, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        return "eta-" + java.util.Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
     }
 }

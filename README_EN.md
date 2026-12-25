@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.353**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.354**.
 
+- etaexp.354: fixes the 353 unit test failure — LocalServerSettings.newToken() used android.util.Base64 (throws in plain JVM tests); switched to java.util.Base64 (URL-safe, no padding). Same as 353 otherwise.
 - etaexp.353: local chat server step one (Maple checklist #5) — agent/localserver/LocalServerSettings.kt (LocalServerConfig: enabled/token/lanAccess/port; SharedPreferences eta_local_server; default port 11435; clamp 1024-65535; newToken() = eta- + 256-bit URL-safe Base64) and LocalHttp.kt (LocalHttpRequest with header()/bearerToken; LocalHttpParser.read(InputStream) parses request line + headers + Content-Length body; rejects chunked(411)/oversized body(413)/oversized headers(431)/bad request line(400)). 7 unit tests. Server and model wiring not done yet.
 - etaexp.352: lorebook step three (PNG card blocks) — parsePngDetailed now scans all tEXt/iTXt chunks first and prefers ccv3 when both chara and ccv3 exist; a present-but-broken ccv3 fails loudly instead of silently falling back to chara; chara-only behavior unchanged. 2 unit tests (ccv3 priority, corrupt ccv3 error).
 - etaexp.351: lorebook step two — edit UI: each character card gains a Lorebook button (MenuBook icon) opening LorebookEditDialog (add/delete entries, comma-separated primary/secondary keys, content, constant, case sensitive, order); Save writes back via CharacterCardStore.save (loreEntries); entries with blank content are dropped. +12 strings in three locales.
