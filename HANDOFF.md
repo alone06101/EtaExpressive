@@ -205,3 +205,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - 结论：清单不单独开工，遇具体热点再按它对照。
 - 350：世界书升级第一步——`agent/character/LoreBookEntry.kt`（`LoreBookEntry`：keys/secondaryKeys/content/enabled/constant/caseSensitive/insertionOrder；`CharacterLorebook.match(entries, userText, budgetChars=2000)`：启用过滤→常驻/主次关键词命中→insertionOrder 稳定排序→预算截断）；`CharacterCard` 加 `@SerialName("lore_entries") loreEntries`（旧 `lorebook` map 仍生效）；`CharacterCardInjector` 同时用旧 map 与新条目。单测 5 例。下一步：编辑 UI 能编辑条目、PNG 卡 chara/ccv3 兼容。
 
+## 推进记录：Maple 清单 4/6 审计、5 未做（2026-12-25 续）
+
+- **4 审批中心**：本 fork 已有等价物——`agent/tool/AgentDangerousOperationPolicy.kt`（`AgentRiskPolicy` 静态风险表 + `decisionForMcp` 按 MCP `readOnlyHint`/`destructiveHint` 分级：只读放行 / 破坏性逐次确认 / 未声明本会话确认一次）+ `AgentToolReviewCoordinator`（智能复核档，捕获本次 run 的请求与配置）+ `AgentToolReviewMode`（审查模式）。结论：不另造 Maple 的 ApprovalCenter；如需「批量确认队列」只在现有策略上补 UI。
+- **6 内置 Skill 按需物化**：`SkillPackageInstaller` 已有 `archiveSha256` 校验与 `materializeArchive`；但本 fork 的内置 skill 在 assets 里是**目录**（`builtin_skills/<id>/`，manifest 是 `assetPath`、无 `archiveAssetPath`/`archiveSha256`）。要做按需物化得先把内置 skill 打 ZIP + 改 manifest 字段，属打包改造，暂缓。
+- **5 本地聊天服务（localserver）**：本 fork 没有（grep `localserver|LocalChatServer` = 0）。Maple 的做法：`agent/localserver/LocalChatServer.kt`（HttpServer + OpenAI 兼容 chat）+ `LocalServerSettings`（端口/局域网）+ `LocalServerStatus` 状态流。若要开工，下一步先做设置与端口管理 + 纯解析层。
+- **7 社区库**：生态型（GitHub 仓库 + Device Flow + fork/PR），最后做。
+
