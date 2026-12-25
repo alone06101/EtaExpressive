@@ -66,7 +66,8 @@ internal object CharacterCardCodec {
     fun parsePngDetailed(bytes: ByteArray): Result<CharacterCard> = runCatching {
         require(bytes.size >= 8 && bytes.copyOfRange(0, 8).contentEquals(pngSignature)) { "不是有效的 PNG 文件" }
         var offset = 8
-        var sawChara = false
+        var charaText: String? = null
+        var ccv3Text: String? = null
         while (offset + 12 <= bytes.size) {
             val length = readInt(bytes, offset)
             if (length < 0 || offset + 12 + length > bytes.size) break
@@ -76,7 +77,6 @@ internal object CharacterCardCodec {
                 val payload = String(bytes, dataStart, length, Charsets.UTF_8)
                 val keyword = payload.substringBefore('\u0000', "")
                 if (keyword == "chara" || keyword == "ccv3") {
-                    sawChara = true
                     val text = if (type == "tEXt") {
                         payload.substringAfter('\u0000', "")
                     } else {
@@ -90,14 +90,28 @@ internal object CharacterCardCodec {
                             .getOrElse { encoded }
                     }
                     if (!decoded.isNullOrBlank()) {
-                        parseJson(decoded)?.let { return@runCatching it }
+                        if (keyword == "ccv3") {
+                            if (ccv3Text == null) ccv3Text = decoded
+                        } else if (charaText == null) {
+                            charaText = decoded
+                        }
                     }
                 }
             }
             offset = dataStart + length + 4
         }
+        // 同时含两个角色块时优先读 ccv3；ccv3 损坏就直接报错，不静默切换成 chara 那份设定。
+        val preferred = when {
+            ccv3Text != null -> "ccv3" to ccv3Text!!
+            charaText != null -> "chara" to charaText!!
+            else -> null
+        }
+        val (source, raw) = preferred
+            ?: throw IllegalStateException("PNG 里没有 chara 文本块，这张图可能只是普通图片")
+        parseJson(raw)?.let { return@runCatching it }
         throw IllegalStateException(
-            if (sawChara) "卡片里的 chara 数据解析失败，可能不是酒馆角色卡" else "PNG 里没有 chara 文本块，这张图可能只是普通图片",
+            if (source == "ccv3") "卡片里的 ccv3 数据解析失败（不会退回 chara 块，请检查卡片文件）"
+            else "卡片里的 chara 数据解析失败，可能不是酒馆角色卡",
         )
     }
 

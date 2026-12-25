@@ -53,6 +53,52 @@ class CharacterCardCodecTest {
         assertTrue(!miss.contains("世界书："))
     }
 
+    @Test
+    fun prefersCcv3WhenBothBlocksExist() {
+        val charaEncoded = Base64.getEncoder().encodeToString(
+            """{"name":"FromChara","description":"旧块"}""".toByteArray(),
+        )
+        val ccv3Encoded = Base64.getEncoder().encodeToString(
+            """{"spec":"chara_card_v3","spec_version":"3.0","data":{"name":"FromCcv3","description":"新块"}}""".toByteArray(),
+        )
+        // 文件里 chara 在前、ccv3 在后：应优先读 ccv3
+        val png = pngWithTextChunks(listOf("chara" to charaEncoded, "ccv3" to ccv3Encoded))
+        val card = CharacterCardCodec.parsePng(png)
+        assertNotNull(card)
+        assertEquals("FromCcv3", card!!.name)
+    }
+
+    @Test
+    fun corruptCcv3FailsInsteadOfFallingBackToChara() {
+        val charaEncoded = Base64.getEncoder().encodeToString("""{"name":"FromChara"}""".toByteArray())
+        val badCcv3 = Base64.getEncoder().encodeToString("{not-json".toByteArray())
+        val png = pngWithTextChunks(listOf("chara" to charaEncoded, "ccv3" to badCcv3))
+        val result = CharacterCardCodec.parsePngDetailed(png)
+        assertTrue(result.isFailure)
+        assertTrue(result.exceptionOrNull()!!.message!!.contains("ccv3"))
+    }
+
+    private fun pngWithTextChunks(chunks: List<Pair<String, String>>): ByteArray {
+        val out = ByteArrayOutputStream()
+        out.write(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
+        chunks.forEach { (keyword, value) ->
+            val data = (keyword + "\u0000" + value).toByteArray(Charsets.UTF_8)
+            out.write(intBytes(data.size))
+            out.write("tEXt".toByteArray(Charsets.US_ASCII))
+            out.write(data)
+            val crc = CRC32()
+            crc.update("tEXt".toByteArray(Charsets.US_ASCII))
+            crc.update(data)
+            out.write(intBytes(crc.value.toInt()))
+        }
+        out.write(intBytes(0))
+        out.write("IEND".toByteArray(Charsets.US_ASCII))
+        val iendCrc = CRC32()
+        iendCrc.update("IEND".toByteArray(Charsets.US_ASCII))
+        out.write(intBytes(iendCrc.value.toInt()))
+        return out.toByteArray()
+    }
+
     private fun pngWithTextChunk(keyword: String, value: String): ByteArray {
         val out = ByteArrayOutputStream()
         out.write(byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A))
