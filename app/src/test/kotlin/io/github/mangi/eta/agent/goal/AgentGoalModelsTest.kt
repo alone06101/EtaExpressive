@@ -112,6 +112,20 @@ class AgentGoalModelsTest {
     }
 
     @Test
+    fun goalContextEscapesObjectiveAndReflectsStatus() {
+        val goal = stateWithGoal().goal!!
+        val text = ConversationTaskPolicy.goalContext(goal)
+        assertTrue(text.contains("<goal_objective>\n把 X 做完\n</goal_objective>"))
+        assertTrue(text.contains("目标状态：active"))
+        assertTrue(text.contains("update_goal"))
+        val escaped = ConversationTaskPolicy.goalContext(goal.copy(objective = "看 <tag> & 东西"))
+        assertTrue(escaped.contains("看 &lt;tag&gt; &amp; 东西"))
+        val blocked = ConversationTaskPolicy.goalContext(goal.copy(status = AgentGoalStatus.BLOCKED, statusNote = "缺 <权限>"))
+        assertTrue(blocked.contains("缺 &lt;权限&gt;"))
+        assertTrue(blocked.contains("目标状态：blocked"))
+    }
+
+    @Test
     fun unknownStatusWireValuesAreRejected() {
         assertNull(AgentGoalStatus.fromWire("nope"))
         assertEquals(AgentGoalStatus.ACTIVE, AgentGoalStatus.fromWire("active"))

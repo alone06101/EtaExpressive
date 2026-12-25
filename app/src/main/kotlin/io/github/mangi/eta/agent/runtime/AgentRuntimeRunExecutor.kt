@@ -929,6 +929,17 @@ internal class AgentRuntimeRunExecutor(
                     )
                 }
             }
+            // 会话目标（get_goal/create_goal/update_goal 读写的那份）：有目标时注入系统上下文。
+            val goalContext = runCatching {
+                val cid = request.effectiveModelSessionId.trim()
+                if (cid.isEmpty()) null
+                else io.github.mangi.eta.agent.goal.ConversationTaskPolicy.let { policy ->
+                    val store = io.github.mangi.eta.agent.goal.FileConversationTaskStore(
+                        io.github.mangi.eta.agent.goal.FileConversationTaskStore.directory(appContext),
+                    )
+                    store.read(cid).goal?.let(policy::goalContext)
+                }
+            }.getOrNull()
             val completedResponse = AgentModelClient.complete(
                 // 助手级收窄必须同时作用于目录与执行：只收窄执行会让模型看到一批
                 // 调用后必然被拒的工具，白付 schema token 还误导规划。
@@ -955,6 +966,7 @@ internal class AgentRuntimeRunExecutor(
                 calendarFastTask = calendarFastTask,
                 fastPathMaxRounds = AgentVoiceToolPresets.CALENDAR_FAST_MAX_ROUNDS,
                 sessionId = request.effectiveModelSessionId,
+                goalContext = goalContext,
                 capabilitiesProvider = { AgentToolCapabilities.captureForRound(appContext).copy(virtualDisplay = runVirtualDisplay()) },
                 // 延迟工具域：tools_use_group 成功后由执行器累积，下一轮重建目录时生效。
                 // 屏幕上下文命中时并上屏幕组：非预设 run 的目录首轮即含 observe_screen。

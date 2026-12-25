@@ -24,6 +24,8 @@ internal object AgentPromptBuilder {
         history: List<AgentModelClient.ConversationMessage>,
         skillContext: SkillContext,
         memoryContext: AgentMemoryContext = AgentMemoryContext.DISABLED,
+        /** 目标上下文（系统消息）：main 会话有目标时注入；见 ConversationTaskPolicy.goalContext。 */
+        goalContext: String? = null,
         rootAvailable: Boolean = false,
         delegationAvailable: Boolean = false,
         shellTools: AgentShellToolAvailability.Snapshot? = null,
@@ -99,6 +101,7 @@ internal object AgentPromptBuilder {
             groupDiscoveryUnrestricted = groupDiscoveryUnrestricted,
             dynamicToolGroups = dynamicToolGroups,
             pureChatMode = pureChatMode,
+            goalContext = goalContext,
             presetRunAt = presetRunAt,
             screenObservationRule = screenObservationRule,
             entryScreenFallback = entryScreenFallback,
@@ -286,6 +289,7 @@ internal object AgentPromptBuilder {
         config: AgentModelClient.ModelConfig,
         skillContext: SkillContext,
         memoryContext: AgentMemoryContext,
+        goalContext: String? = null,
         rootAvailable: Boolean,
         delegationAvailable: Boolean = false,
         shellTools: AgentShellToolAvailability.Snapshot? = null,
@@ -436,6 +440,8 @@ internal object AgentPromptBuilder {
             )
             return finish()
         }
+        // 会话目标：用户提供的数据段（转义后围在 <goal_objective> 里），放在常驻规则之前先给模型看到。
+        goalContext?.takeIf { it.isNotBlank() }?.let { emit("goal_context", it) }
         // 日程快速路径：人格 + 一条自洽的短规则即为全部系统约束，提前收口。
         if (calendarFastTask) {
             messages.put(systemMessage(calendarFastTaskRule(presetRunAt ?: Instant.now())))

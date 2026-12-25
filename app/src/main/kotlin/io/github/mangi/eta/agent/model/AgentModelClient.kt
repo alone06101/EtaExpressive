@@ -89,6 +89,8 @@ internal object AgentModelClient {
         runController: AgentRunController = AgentRunController(),
         skillContext: SkillContext = SkillContext.EMPTY,
         memoryContext: AgentMemoryContext = AgentMemoryContext.DISABLED,
+        /** 目标上下文（系统消息）；有会话目标时由 Runtime 传入，见 AgentGoalModels.kt。 */
+        goalContext: String? = null,
         /** 调度台身份才为 true：目录追加派发工具（见 AgentDispatchAssistant / AgentDispatchToolCatalog）。 */
         dispatchTools: Boolean = false,
         /**
@@ -441,6 +443,7 @@ internal object AgentModelClient {
             outboundHistory,
             skillContext,
             memoryContext,
+            goalContext = goalContext,
             rootAvailable = initialCapabilities.rootAvailable,
             delegationAvailable = delegationAvailable,
             shellTools = initialCapabilities.shellTools,
@@ -610,6 +613,7 @@ internal object AgentModelClient {
                             interactiveModeEnabled = interactiveModeEnabled,
                             // 纯对话跨轮同样只发人格 + 纯对话约束，重建不能把常驻段换回来。
                             pureChatMode = pureChat,
+                            goalContext = goalContext,
                             // 缓存优先档按会话级原生组渲染 system：任何组开/关都不改文本。
                             openedToolGroups = if (suffixMode) nativeGroups.orEmpty() else nextOpenedGroups,
                             groupCallsViaToolCall = suffixMode,
