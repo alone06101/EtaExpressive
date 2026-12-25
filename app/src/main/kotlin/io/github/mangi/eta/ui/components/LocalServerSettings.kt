@@ -18,7 +18,10 @@ import io.github.mangi.eta.ui.adaptive.EtaSwitchRow
  * 开关直接驱动 [LocalChatServerManager]；状态取自其 StateFlow，配置取自 [LocalServerSettings]。
  */
 @Composable
-internal fun LocalServerSettings(modifier: Modifier = Modifier) {
+internal fun LocalServerSettings(
+    modifier: Modifier = Modifier,
+    leading: (@Composable () -> Unit)? = null,
+) {
     val context = LocalContext.current
     val status by LocalChatServerManager.status.collectAsState()
     val config = remember(status) { LocalServerSettings.load(context) }
@@ -35,6 +38,7 @@ internal fun LocalServerSettings(modifier: Modifier = Modifier) {
         summaryOff = stringResource(R.string.local_server_summary),
         checked = running,
         modifier = modifier,
+        leading = leading,
         onCheckedChange = { enabled ->
             if (enabled) LocalChatServerManager.start(context) else LocalChatServerManager.stop(context)
         },

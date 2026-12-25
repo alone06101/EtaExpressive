@@ -799,7 +799,9 @@ internal fun SettingsScreen(
             ) {
                 // 角色卡放在「扩展」最前：roleplay 的入口，不该埋在「Agent 工具能力」里翻七八屏才找到。
                 row(key = SettingsKeys.LOCAL_SERVER) {
-                    LocalServerSettings()
+                    LocalServerSettings(
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.LOCAL_SERVER)) },
+                    )
                 }
 
                 row(key = SettingsKeys.CHARACTER_LIST) {
