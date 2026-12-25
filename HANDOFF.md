@@ -250,3 +250,13 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 新增 `ui/screens/assistants/CommunityPromptDialog.kt`：`AlertDialog` 内垂直滚动列表，`CommunityPromptSource(OkHttpClient())` 拉索引（IO 线程），条目按钮按「未安装→安装 / 已安装→移除」切换，状态行显示加载中/失败原因（含 HTTP 码、字节超限）/已安装名。
 - `AssistantEditScreen`：场景预设弹窗的确认区加「社区提示词库」按钮，`presetsReload` 计数驱动 `PromptPresets.load(context)` 重新取列表。
 - 下一步：投稿流（fork + PR 或 issue 模板），以及社区 Skill 库入口的对照补齐（已有 PublicGitHubSkillSource，缺 UI）。
+
+## 推进记录：Maple 清单 7 第四步 —— 投稿流离线层（2026-12-25，etaexp.368）
+
+- 新增 `agent/community/CommunityPromptSubmission.kt`：`CommunityPromptSubmissionBuilder.prepare(id, presetJson, author, repo, branch)`。
+  - 产出：规范化正文（`JSONObject.toString(2)`）、`community/prompts/presets/<id>.json`、`index.json` 条目片段（含 downloadPath/version）、issue 标题 `prompt: <name> (<id>)`、issue 正文（投稿内容 + 要新增的文件 + JSON 代码块）。
+  - 链接：`https://github.com/<repo>/issues/new?title=&body=` 与 `https://github.com/<repo>/new/<branch>?filename=&value=`，`URLEncoder` 后把 `+` 换 `%20`。
+  - 校验：id 走 `CommunityPromptIndexParser.isValidId`；JSON 解析失败抛 `CommunityPromptException("提示词 JSON 解析失败")`；author/name/description 做引号与换行转义。
+- 单测 `CommunityPromptSubmissionTest` 3 例（路径/条目/链接形态与 %20 编码、非法 id 与坏 JSON、无 name 回退 id 且 author 转义）。
+- 367 是并行会话的 `fix(community): 弹窗补 EtaDimens 令牌`，本次在 367 之上推进。
+- 下一步：把投稿写到 UI（预设列表项「投稿到社区」按钮 → 打开 issueUrl / newFileUrl），或先补社区 Skill 库 UI 入口。
