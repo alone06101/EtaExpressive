@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.354**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.355**。
 
+- 本版（etaexp.355）：本地聊天服务第二步——`LocalChatServer`（ServerSocket 绑回环或全网卡、4 线程处理、`/health` 免鉴权、其余需 `Authorization: Bearer <token>`；`LocalServerStatus` Stopped/Starting/Running(port, lanAccess, addresses)/Failed(reason, portInUse)；端口占用报 `Failed(portInUse=true)`；`stop()` 释放端口）+ `LocalChatServerTest` 4 例（health 免鉴权与 /v1 401/200、handler 收到方法与正文、handler 抛错→500、stop 后可重新绑定）。模型调用接线与设置 UI 尚未做。
 - 本版（etaexp.354）：修 353 的单测失败——`LocalServerSettings.newToken()` 用了 `android.util.Base64`（JVM 单测未 mock 会抛），改用 `java.util.Base64`（URL-safe 无填充）。其余同 353。
 - 本版（etaexp.353）：本地聊天服务第一步（Maple 清单第 5 项）——`agent/localserver/LocalServerSettings.kt`（`LocalServerConfig`：enabled/token/lanAccess/port，SharedPreferences `eta_local_server`，默认端口 11435，端口钳 1024–65535，`newToken()` 生成 `eta-` + 256 位 URL-safe Base64）与 `LocalHttp.kt`（`LocalHttpRequest` 含 `header()`/`bearerToken`；`LocalHttpParser.read(InputStream)` 解析请求行 + 头部 + Content-Length 正文，拒 chunked(411)/超大正文(413)/超大头部(431)/坏请求行(400)）。单测 7 例。HTTP 服务与模型接线尚未做。
 - 本版（etaexp.352）：世界书第三步（PNG 角色卡块规则）——`parsePngDetailed` 改为先扫完全部 tEXt/iTXt 块，同时存在 `chara` 与 `ccv3` 时**优先 ccv3**；ccv3 存在但解析失败直接报错（不静默退回 chara）；只有 chara 时行为不变。单测 2 例（ccv3 优先、坏 ccv3 报错）。
