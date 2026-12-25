@@ -244,3 +244,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 默认索引：`https://raw.githubusercontent.com/alone06101/EtaExpressive/main/community/prompts/index.json`，仓库内落地 `community/prompts/index.json` + `community/prompts/presets/rigorous-review.json`。
 - 单测 `CommunityPromptSourceTest` 4 例（相对路径解析、非法 URL/路径、stub 客户端拉索引与正文、404 与超限）。
 - 下一步：设置页/助手页入口（浏览社区索引、安装、移除）+ 投稿（fork/PR 模板）。
+
+## 推进记录：Maple 清单 7 第三步 —— 社区提示词库界面入口（2026-12-25，etaexp.366）
+
+- 新增 `ui/screens/assistants/CommunityPromptDialog.kt`：`AlertDialog` 内垂直滚动列表，`CommunityPromptSource(OkHttpClient())` 拉索引（IO 线程），条目按钮按「未安装→安装 / 已安装→移除」切换，状态行显示加载中/失败原因（含 HTTP 码、字节超限）/已安装名。
+- `AssistantEditScreen`：场景预设弹窗的确认区加「社区提示词库」按钮，`presetsReload` 计数驱动 `PromptPresets.load(context)` 重新取列表。
+- 下一步：投稿流（fork + PR 或 issue 模板），以及社区 Skill 库入口的对照补齐（已有 PublicGitHubSkillSource，缺 UI）。

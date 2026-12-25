@@ -208,7 +208,9 @@ internal fun AssistantEditScreen(
     }
 
     if (showPresetPicker) {
-        val presets = remember { PromptPresets.load(context) }
+        var presetsReload by remember { mutableStateOf(0) }
+        var showCommunityLibrary by remember { mutableStateOf(false) }
+        val presets = remember(presetsReload) { PromptPresets.load(context) }
         AlertDialog(
             onDismissRequest = { showPresetPicker = false },
             title = { M3Text(text = "场景预设") },
@@ -237,9 +239,16 @@ internal fun AssistantEditScreen(
                 }
             },
             confirmButton = {
+                TextButton(onClick = { showCommunityLibrary = true }) { M3Text(text = "社区提示词库") }
                 TextButton(onClick = { showPresetPicker = false }) { M3Text(text = "取消") }
             },
         )
+        if (showCommunityLibrary) {
+            CommunityPromptDialog(
+                onDismiss = { showCommunityLibrary = false },
+                onInstalled = { presetsReload += 1 },
+            )
+        }
     }
 
     val saveEnabled = dirty && !saving && !memoryOverLimit
