@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.352**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.353**。
 
+- 本版（etaexp.353）：本地聊天服务第一步（Maple 清单第 5 项）——`agent/localserver/LocalServerSettings.kt`（`LocalServerConfig`：enabled/token/lanAccess/port，SharedPreferences `eta_local_server`，默认端口 11435，端口钳 1024–65535，`newToken()` 生成 `eta-` + 256 位 URL-safe Base64）与 `LocalHttp.kt`（`LocalHttpRequest` 含 `header()`/`bearerToken`；`LocalHttpParser.read(InputStream)` 解析请求行 + 头部 + Content-Length 正文，拒 chunked(411)/超大正文(413)/超大头部(431)/坏请求行(400)）。单测 7 例。HTTP 服务与模型接线尚未做。
 - 本版（etaexp.352）：世界书第三步（PNG 角色卡块规则）——`parsePngDetailed` 改为先扫完全部 tEXt/iTXt 块，同时存在 `chara` 与 `ccv3` 时**优先 ccv3**；ccv3 存在但解析失败直接报错（不静默退回 chara）；只有 chara 时行为不变。单测 2 例（ccv3 优先、坏 ccv3 报错）。
 - 本版（etaexp.351）：世界书第二步——编辑 UI：角色列表每张卡加「世界书」按钮（MenuBook 图标）打开 `LorebookEditDialog`（增删条目、主次关键词逗号分隔、内容、常驻、区分大小写、顺序）；保存写回 `CharacterCardStore.save`（`loreEntries`），空内容条目自动丢弃。三语 +12 键。
 - 本版（etaexp.350）：世界书升级第一步——`LoreBookEntry`（结构化条目：启用/常驻/主次关键词/大小写/插入顺序）+ `CharacterLorebook.match(entries, userText, budgetChars=2000)` 纯匹配器（启用过滤→常驻或主关键词命中→次关键词再命中→按顺序稳定排序→预算截断）；`CharacterCard` 加 `@SerialName("lore_entries") loreEntries`（旧 `lorebook` map 仍兼容生效）；`CharacterCardInjector` 同时注入旧 map 与新条目。单测 5 例。附：Maple 的性能重构清单本 fork 已大部分做过（启动异步 hydrate、流式聚合、图片 IO 解码缓存、侧栏 remember、DocumentCache）。
