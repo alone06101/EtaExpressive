@@ -10,8 +10,10 @@ internal object CharacterCardInjector {
 
     fun blockFor(card: CharacterCard, userText: String): String {
         val lore = loreHit(card, userText)
+        val entries = CharacterLorebook.match(card.loreEntries, userText)
         if (card.description.isBlank() && card.personality.isBlank() &&
-            card.scenario.isBlank() && card.systemPrompt.isBlank() && lore.isEmpty()
+            card.scenario.isBlank() && card.systemPrompt.isBlank() &&
+            lore.isEmpty() && entries.isEmpty()
         ) {
             return ""
         }
@@ -24,9 +26,10 @@ internal object CharacterCardInjector {
             if (card.exampleMessages.isNotBlank()) {
                 append("对话示例：\n").append(card.exampleMessages.trim().take(1200)).append('\n')
             }
-            if (lore.isNotEmpty()) {
+            if (lore.isNotEmpty() || entries.isNotEmpty()) {
                 append("世界书：\n")
                 lore.forEach { (key, value) -> append("- ").append(key).append("：").append(value.trim()).append('\n') }
+                entries.forEach { entry -> append("- ").append(entry.content.trim()).append('\n') }
             }
             append("[以上为角色背景，请在该设定内回答]\n\n")
         }

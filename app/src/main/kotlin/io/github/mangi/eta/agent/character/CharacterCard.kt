@@ -22,6 +22,8 @@ internal data class CharacterCard(
     @SerialName("character_version") val characterVersion: String = "",
     /** 世界书条目（键 → 内容），命中关键字时注入上下文。 */
     val lorebook: Map<String, String> = emptyMap(),
+    /** 结构化世界书条目（启用/常驻/主次关键词/顺序等）；为空时只用上面的旧 [lorebook]。 */
+    @SerialName("lore_entries") val loreEntries: List<LoreBookEntry> = emptyList(),
 )
 
 /**
