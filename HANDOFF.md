@@ -275,3 +275,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `CommunityPromptDialog`：已安装条目追加「投稿到社区（生成 issue）」按钮；`submit()` 读 `files/prompt_presets/<id>.json` → `CommunityPromptSubmissionBuilder.prepare(id, raw, author)` → `Intent(ACTION_VIEW, submission.issueUrl)` 加 `FLAG_ACTIVITY_NEW_TASK` 打开外部浏览器。
 - 失败分支都在状态行：找不到本地文件 / 投稿失败（JSON 解析或 id 非法）/ 无法打开浏览器。
 - 剩余：社区 Skill 库 UI 入口（`PublicGitHubSkillSource` 已有，缺浏览/安装界面）。
+
+## 推进记录：Maple 清单 7 第六步 —— 社区 Skill 库安装编排（2026-12-26，etaexp.372）
+
+- 新增 `agent/skill/GitHubSkillInstallService.kt`（object）：
+  - `pinnedRepository(inspection)`：`GitHubSkillRepositoryParser.resolve(repository = inspection.repository, explicitRef = inspection.ref, null)`，把安装 ref 钉死。
+  - `install(source, installer, inspection, selectedPaths, replaceUserSkills, expectedReplacementIds)`：`require(selectedPaths.isNotEmpty())` → `source.downloadArchive(pinned)` → `installer.installRepositoryZip { archive.file.inputStream() }` → finally `archive.close()` + `archive.file.delete()`。
+- 单测 `GitHubSkillInstallServiceTest` 3 例（slug 与 ref 钉死、URL 形式 repository 归一、非法 repository 报错）。
+- 下一步：UI 入口——Skills 页加「从 GitHub 安装」按钮 + 弹窗（curated 列表 + 自定义仓库输入 + 单条安装），装完需要刷新 `skillsState`（当前 refresh 只挂在 ToggleSkill/Zip 导入路径上）。
