@@ -269,3 +269,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `ui/app/AgentConversationStore.kt`（`AgentMessageUi` → `ConversationMessageEntity`，`content` 落库前）
   - `ui/components/ChatMessageItem.kt`（`displayContent` 渲染前，与 `NumericCitationMarkup.strip` 串联）
 - 单测 `TranscriptMarkerSanitizerTest` 4 例。
+
+## 推进记录：Maple 清单 7 第五步 —— 投稿按钮接进弹窗（2026-12-26，etaexp.371）
+
+- `CommunityPromptDialog`：已安装条目追加「投稿到社区（生成 issue）」按钮；`submit()` 读 `files/prompt_presets/<id>.json` → `CommunityPromptSubmissionBuilder.prepare(id, raw, author)` → `Intent(ACTION_VIEW, submission.issueUrl)` 加 `FLAG_ACTIVITY_NEW_TASK` 打开外部浏览器。
+- 失败分支都在状态行：找不到本地文件 / 投稿失败（JSON 解析或 id 非法）/ 无法打开浏览器。
+- 剩余：社区 Skill 库 UI 入口（`PublicGitHubSkillSource` 已有，缺浏览/安装界面）。

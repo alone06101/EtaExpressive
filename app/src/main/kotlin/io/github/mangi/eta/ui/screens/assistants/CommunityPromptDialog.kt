@@ -1,5 +1,7 @@
 package io.github.mangi.eta.ui.screens.assistants
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,6 +23,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.mangi.eta.agent.community.CommunityPromptEntry
 import io.github.mangi.eta.agent.community.CommunityPromptSource
+import io.github.mangi.eta.agent.community.CommunityPromptSubmissionBuilder
 import io.github.mangi.eta.agent.community.CommunityPromptStore
 import io.github.mangi.eta.ui.adaptive.EtaDimens
 import kotlinx.coroutines.Dispatchers
@@ -85,6 +88,28 @@ internal fun CommunityPromptDialog(
         }
     }
 
+    fun submit(entry: CommunityPromptEntry) {
+        val file = java.io.File(CommunityPromptStore.directory(context), entry.id + ".json")
+        val raw = runCatching { file.readText() }.getOrNull()
+        if (raw == null) {
+            status = "投稿失败：找不到本地预设文件"
+            return
+        }
+        val submission = runCatching {
+            CommunityPromptSubmissionBuilder.prepare(entry.id, raw, author = entry.author)
+        }.getOrElse { error ->
+            status = "投稿失败：${error.message ?: "未知错误"}"
+            return
+        }
+        val opened = runCatching {
+            context.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(submission.issueUrl))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+        status = if (opened.isSuccess) "已生成投稿 issue 链接，去浏览器里提交" else "无法打开浏览器：${opened.exceptionOrNull()?.message ?: "未知错误"}"
+    }
+
     fun remove(entry: CommunityPromptEntry) {
         busy = true
         CommunityPromptStore.remove(context, entry.id)
@@ -132,6 +157,15 @@ internal fun CommunityPromptDialog(
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
+                        }
+                    }
+                    if (installed) {
+                        TextButton(
+                            onClick = { submit(entry) },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            M3Text(text = "投稿到社区（生成 issue）", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }
