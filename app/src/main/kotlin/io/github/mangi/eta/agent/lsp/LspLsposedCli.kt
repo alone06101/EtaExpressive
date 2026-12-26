@@ -46,7 +46,7 @@ object LspLsposedCli {
                     val userId = args.getOrNull(3)?.toIntOrNull() ?: 0
                     database.execSQL(
                         "INSERT OR REPLACE INTO scope(module_pkg_name, app_pkg_name, user_id) VALUES (?, ?, ?)",
-                        arrayOf(module, app, userId),
+                        arrayOf<Any>(module, app, userId),
                     )
                     println("scope-add ok: $module -> $app (user $userId)")
                     0
@@ -58,7 +58,7 @@ object LspLsposedCli {
                     val userId = args.getOrNull(3)?.toIntOrNull() ?: 0
                     database.execSQL(
                         "DELETE FROM scope WHERE module_pkg_name = ? AND app_pkg_name = ? AND user_id = ?",
-                        arrayOf(module, app, userId),
+                        arrayOf<Any>(module, app, userId),
                     )
                     println("scope-remove ok: $module -> $app (user $userId)")
                     0
@@ -83,7 +83,7 @@ object LspLsposedCli {
                     database.execSQL(
                         "INSERT OR REPLACE INTO module_configs(module_pkg_name, user_id, group_name, key_name, data) " +
                             "VALUES (?, 0, ?, ?, ?)",
-                        arrayOf(module, group, key, serialize(text)),
+                        arrayOf<Any>(module, group, key, serialize(text)),
                     )
                     println("pref-put ok: $module $group/${key} (${text.length} chars)")
                     0
@@ -95,7 +95,7 @@ object LspLsposedCli {
                     val key = args.getOrNull(3) ?: return usage()
                     database.execSQL(
                         "DELETE FROM module_configs WHERE module_pkg_name = ? AND group_name = ? AND key_name = ?",
-                        arrayOf(module, group, key),
+                        arrayOf<Any>(module, group, key),
                     )
                     println("pref-del ok: $module $group/$key")
                     0
@@ -106,7 +106,7 @@ object LspLsposedCli {
                     val userId = args.getOrNull(2)?.toIntOrNull() ?: 0
                     database.execSQL(
                         "UPDATE modules_state SET enabled = 1 WHERE module_pkg_name = ? AND user_id = ?",
-                        arrayOf(module, userId),
+                        arrayOf<Any>(module, userId),
                     )
                     println("enable ok: $module (user $userId)")
                     0
