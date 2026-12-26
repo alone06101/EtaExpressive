@@ -290,3 +290,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `AgentSkillsScreen`：顶栏加 `TopBarIconButton(Icons.Rounded.CloudDownload, "从 GitHub 安装")`（operationPending 时禁用）；`showGitHubDialog` 状态与弹窗挂载。
 - `AgentUiActions.kt` 新增 `AgentSkillsAction.RefreshSkills`，`AgentAppRoot` 派发到 `agentState.refreshSkills()`，装完立即刷新列表。
 - Maple 清单 1–7 全部落地。
+
+## 交接：会话长度到顶（2026-12-26，HEAD 84d5a84e1 = etaexp.376）
+
+- 主线：`origin/main` = `84d5a84e1` `feat(skill): 社区 Skill 弹窗加转圈、仓库信息与已安装标记 (etaexp.376)`；该提交的 CI run `51910189727` 当时 `in_progress`，**结论未确认**。
+- 设备实测：`5.7.6-etaexp.375`（versionCode 2026120830），社区 Skill 弹窗可用；376 的转圈/已安装标记逻辑未上机验收。
+- 新会话第一件事：查 run `51910189727`（绿了就装 376：`. /tmp/cred.env && curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/alone06101/EtaExpressive/actions/runs/51910189727`），失败就读 jobs 日志按 import / EtaDimens 令牌两类历史坑修。
+- 用户侧未提交文件（别 add）：`app/src/main/assets/builtin_skills/{dsh-delivery,eta-playbooks,redteam-playbook}`、`assets/prompt_presets/{dsh-delivery,execution-first}.json`、`docs/dsh-port-map.md`、被改动的 `assets/builtin_skills/manifest.json`。
+- Maple 清单 1–7 全落地。可选下一步：①候选行懒加载 `SKILL.md` 描述（当前 `GitHubSkillCandidate` 只有 name/path）；②用户侧验收：本地对话服务开关（361）、内置 Skill ZIP-only 安装（363）、社区提示词投稿按钮（371）。
