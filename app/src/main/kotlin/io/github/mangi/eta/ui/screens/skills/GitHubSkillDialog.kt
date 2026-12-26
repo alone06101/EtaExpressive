@@ -2,6 +2,7 @@ package io.github.mangi.eta.ui.screens.skills
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -26,6 +27,7 @@ import io.github.mangi.eta.agent.skill.PublicGitHubSkillSource
 import io.github.mangi.eta.agent.skill.SkillInstallResult
 import io.github.mangi.eta.agent.skill.SkillPackageInstaller
 import io.github.mangi.eta.agent.skill.SkillRuntime
+import io.github.mangi.eta.ui.adaptive.EtaDimens
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -102,7 +104,7 @@ internal fun GitHubSkillDialog(
         onDismissRequest = onDismiss,
         title = { M3Text(text = "从 GitHub 安装 Skill") },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = EtaDimens.SpaceSm)) {
                 status?.let { line ->
                     Text(
                         text = line,
