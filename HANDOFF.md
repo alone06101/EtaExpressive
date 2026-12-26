@@ -298,3 +298,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 新会话第一件事：查 run `51910189727`（绿了就装 376：`. /tmp/cred.env && curl -s -H "Authorization: Bearer $GH_TOKEN" https://api.github.com/repos/alone06101/EtaExpressive/actions/runs/51910189727`），失败就读 jobs 日志按 import / EtaDimens 令牌两类历史坑修。
 - 用户侧未提交文件（别 add）：`app/src/main/assets/builtin_skills/{dsh-delivery,eta-playbooks,redteam-playbook}`、`assets/prompt_presets/{dsh-delivery,execution-first}.json`、`docs/dsh-port-map.md`、被改动的 `assets/builtin_skills/manifest.json`。
 - Maple 清单 1–7 全落地。可选下一步：①候选行懒加载 `SKILL.md` 描述（当前 `GitHubSkillCandidate` 只有 name/path）；②用户侧验收：本地对话服务开关（361）、内置 Skill ZIP-only 安装（363）、社区提示词投稿按钮（371）。
+
+## 推进记录：候选 Skill 行懒加载 SKILL.md 描述（2026-12-26，etaexp.377）
+
+- `PublicGitHubSkillSource.candidateDescription(inspection, candidate)`：拼 `https://raw.githubusercontent.com/{owner}/{repo}/{commitSha}/{path}/SKILL.md`（commit 固定、不跟随重定向、上限 128 KiB、不消耗 GitHub API 限额），用 `SkillParser.parseSkillContent` 解 frontmatter，取 `description` 截 240 字；缺失返回 null。
+- `SkillParser.parseSkillContent(raw)` 从 `parseSkillFile` 抽出，文件路径与字符串路径共用一套 frontmatter 规则。
+- `GitHubSkillDialog`：共享一个 `PublicGitHubSkillSource`（`remember` + `DisposableEffect` 关闭），候选行入组合后 `LaunchedEffect(candidate.path)` 拉一次描述，结果进 `descriptions` map，显示在 path 下方；拉取失败或没写 description 时该行留空，不阻安装。
+- 单测 `PublicGitHubSkillSourceTest` 新增 2 例：raw 主机路径 + 固定 commitSha、description 缺失返回 null。本地 `testDebugUnitTest` 卡在 aapt2（x86 二进制在 arm64 环境报 syntax error），验证走 CI。

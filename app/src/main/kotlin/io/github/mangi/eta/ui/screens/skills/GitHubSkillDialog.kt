@@ -13,6 +13,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -40,7 +41,8 @@ import kotlinx.coroutines.withContext
  * 社区 Skill 库弹窗：拉 curated 仓库（`openai/skills`）候选并单条安装。
  *
  * 加载与安装中都有 [EtaLoadingSlot] 转圈；已安装的候选直接标「已安装」并禁用点击。
- * 候选来自 git tree，只有 name/path——SKILL.md 的描述要额外抓取，这里不逐条拉。
+ * 候选来自 git tree（只有 name/path）；每行入组合后懒拉一次该路径的 SKILL.md，
+ * 只取 frontmatter 的 description 显示在 path 下方，在加载失败时不阻断安装。
  */
 @Composable
 internal fun GitHubSkillDialog(
@@ -55,14 +57,13 @@ internal fun GitHubSkillDialog(
     var loading by remember { mutableStateOf(true) }
     var busyPath by remember { mutableStateOf<String?>(null) }
     var justInstalled by remember { mutableStateOf(emptySet<String>()) }
+    var descriptions by remember { mutableStateOf(emptyMap<String, String>()) }
+    val source = remember { PublicGitHubSkillSource(context.cacheDir, AgentHttpClient.client) }
+    DisposableEffect(Unit) { onDispose { source.close() } }
 
     LaunchedEffect(Unit) {
         val result = withContext(Dispatchers.IO) {
-            runCatching {
-                PublicGitHubSkillSource(context.cacheDir, AgentHttpClient.client).use { source ->
-                    source.listCurated()
-                }
-            }
+            runCatching { source.listCurated() }
         }
         loading = false
         result.onSuccess { loaded ->
@@ -80,13 +81,13 @@ internal fun GitHubSkillDialog(
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
-                    PublicGitHubSkillSource(context.cacheDir, AgentHttpClient.client).use { source ->
+                    PublicGitHubSkillSource(context.cacheDir, AgentHttpClient.client).use { installSource ->
                         val installer = SkillPackageInstaller(
                             skillsRoot = SkillRuntime.skillsRoot(context),
                             indexService = SkillRuntime.createIndexService(context),
                         )
                         GitHubSkillInstallService.install(
-                            source = source,
+                            source = installSource,
                             installer = installer,
                             inspection = current,
                             selectedPaths = listOf(candidate.path),
@@ -139,6 +140,17 @@ internal fun GitHubSkillDialog(
                 inspection?.candidates.orEmpty().forEach { candidate ->
                     val installed = candidate.name in justInstalled || candidate.name in installedSkillIds
                     val installing = busyPath == candidate.path
+                    val info = inspection
+                    if (info != null && candidate.path !in descriptions) {
+                        LaunchedEffect(candidate.path) {
+                            val loaded = withContext(Dispatchers.IO) {
+                                runCatching { source.candidateDescription(info, candidate) }.getOrNull()
+                            }
+                            if (!loaded.isNullOrBlank()) {
+                                descriptions = descriptions + (candidate.path to loaded)
+                            }
+                        }
+                    }
                     TextButton(
                         onClick = { install(candidate) },
                         enabled = busyPath == null && !installed,
@@ -155,6 +167,13 @@ internal fun GitHubSkillDialog(
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
+                                descriptions[candidate.path]?.let { line ->
+                                    M3Text(
+                                        text = line,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
                             }
                             when {
                                 installing -> EtaLoadingSlot(progress = null, size = EtaDimens.DenseIconSize)

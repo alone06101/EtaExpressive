@@ -16,7 +16,11 @@ internal object SkillParser {
      */
     fun parseSkillFile(skillFile: File): ParsedSkillFile? {
         if (!skillFile.exists() || !skillFile.isFile) return null
-        val raw = skillFile.readText()
+        return parseSkillContent(skillFile.readText())
+    }
+
+    /** 解析 SKILL.md 文本（不读盘），与 [parseSkillFile] 共用同一套 frontmatter 规则。 */
+    fun parseSkillContent(raw: String): ParsedSkillFile {
         if (!raw.startsWith("---")) {
             return ParsedSkillFile(frontmatter = emptyMap(), body = raw.trim())
         }

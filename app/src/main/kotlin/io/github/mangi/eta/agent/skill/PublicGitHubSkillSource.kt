@@ -294,6 +294,29 @@ internal class PublicGitHubSkillSource(
         }
     }
 
+    /**
+     * 抓单个候选的 SKILL.md 简介；走 raw 主机，不消耗 GitHub API 限额，也不重定向。
+     * 以 inspection.commitSha 固定版本，避免分支推进导致描述与候选不一致。
+     */
+    fun candidateDescription(
+        inspection: GitHubSkillInspection,
+        candidate: GitHubSkillCandidate,
+    ): String? {
+        ensureOpen()
+        val repository = GitHubSkillRepositoryParser.parse(inspection.repository)
+        val filePath = if (candidate.path == ".") SKILL_FILE_NAME else "${candidate.path}/$SKILL_FILE_NAME"
+        val bytes = getBytes(
+            rawUrl(repository, inspection.commitSha, filePath),
+            MAX_SKILL_FILE_BYTES,
+            "text/plain",
+        )
+        return SkillParser.parseSkillContent(bytes.toString(Charsets.UTF_8))
+            .frontmatter["description"]
+            ?.trim()
+            ?.takeIf { it.isNotBlank() }
+            ?.take(MAX_DESCRIPTION_LENGTH)
+    }
+
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
         activeCalls.forEach(Call::cancel)
@@ -334,7 +357,19 @@ internal class PublicGitHubSkillSource(
     }
 
     private fun getJson(url: HttpUrl, maxBytes: Long): JSONObject {
-        val bytes = execute(url) { response ->
+        val bytes = getBytes(url, maxBytes, "application/vnd.github+json")
+        return runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }
+            .getOrElse { throwable ->
+                throw GitHubSkillSourceException(
+                    "INVALID_GITHUB_RESPONSE",
+                    "GitHub 返回了无效 JSON",
+                    throwable,
+                )
+            }
+    }
+
+    private fun getBytes(url: HttpUrl, maxBytes: Long, accept: String): ByteArray =
+        execute(url, accept = accept) { response ->
             val contentLength = response.body.contentLength()
             if (contentLength > maxBytes) responseTooLarge()
             response.body.byteStream().use { input ->
@@ -351,15 +386,6 @@ internal class PublicGitHubSkillSource(
                 output.toByteArray()
             }
         }
-        return runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }
-            .getOrElse { throwable ->
-                throw GitHubSkillSourceException(
-                    "INVALID_GITHUB_RESPONSE",
-                    "GitHub 返回了无效 JSON",
-                    throwable,
-                )
-            }
-    }
 
     private fun downloadTo(url: HttpUrl, target: File, maxBytes: Long) {
         execute(url, accept = "application/zip") { response ->
@@ -452,6 +478,19 @@ internal class PublicGitHubSkillSource(
             .addPathSegment(commitSha)
             .build()
 
+    private fun rawUrl(
+        repository: GitHubSkillRepository,
+        commitSha: String,
+        path: String,
+    ): HttpUrl = HttpUrl.Builder()
+        .scheme("https")
+        .host(RAW_HOST)
+        .addPathSegment(repository.owner)
+        .addPathSegment(repository.repository)
+        .addPathSegment(commitSha)
+        .apply { path.split('/').forEach(::addPathSegment) }
+        .build()
+
     private fun ensureOpen() {
         if (closed.get()) {
             throw GitHubSkillSourceException("GITHUB_REQUEST_CANCELLED", "GitHub 请求已取消")
@@ -517,12 +556,15 @@ internal class PublicGitHubSkillSource(
         const val SKILL_FILE_NAME = "SKILL.md"
         const val API_HOST = "api.github.com"
         const val CODELOAD_HOST = "codeload.github.com"
+        const val RAW_HOST = "raw.githubusercontent.com"
         const val USER_AGENT = "Eta-Skill-Installer"
         const val GITHUB_API_VERSION = "2022-11-28"
         const val MAX_CANDIDATES = 200
         const val MAX_METADATA_RESPONSE_BYTES = 1L * 1024 * 1024
         const val MAX_TREE_RESPONSE_BYTES = 8L * 1024 * 1024
         const val MAX_ARCHIVE_BYTES = 32L * 1024 * 1024
+        const val MAX_SKILL_FILE_BYTES = 128L * 1024
+        const val MAX_DESCRIPTION_LENGTH = 240
         const val STALE_ARCHIVE_AGE_MILLIS = 24L * 60 * 60 * 1_000
         val COMMIT_SHA_PATTERN = Regex("[a-fA-F0-9]{40,64}")
     }

@@ -164,6 +164,61 @@ class PublicGitHubSkillSourceTest {
         source.close()
     }
 
+    @Test
+    fun `candidate description is pinned to inspection commit on raw host`() {
+        val requests = mutableListOf<Request>()
+        val client = fakeClient { request ->
+            requests += request
+            when (request.url.host) {
+                "raw.githubusercontent.com" -> response(
+                    request,
+                    "---\nname: demo\ndescription: >\n  first line\n  second line\n---\n# body\n"
+                        .toResponseBody("text/plain".toMediaType()),
+                )
+                else -> error("unexpected host ${request.url.host}")
+            }
+        }
+        val source = PublicGitHubSkillSource(temporaryFolder.root, client)
+        val inspection = GitHubSkillInspection(
+            repository = "example/skills",
+            ref = "main",
+            commitSha = COMMIT_SHA,
+            prefix = "skills",
+            candidates = listOf(GitHubSkillCandidate(name = "demo", path = "skills/demo")),
+        )
+
+        val description = source.candidateDescription(inspection, inspection.candidates.single())
+
+        assertEquals("first line second line", description)
+        val request = requests.single()
+        assertEquals("/example/skills/$COMMIT_SHA/skills/demo/SKILL.md", request.url.encodedPath)
+        assertNull(request.header("Authorization"))
+        source.close()
+    }
+
+    @Test
+    fun `candidate description is null when skill file has no description`() {
+        val requests = mutableListOf<Request>()
+        val client = fakeClient { request ->
+            requests += request
+            response(request, "---\nname: demo\n---\nbody\n".toResponseBody("text/plain".toMediaType()))
+        }
+        val source = PublicGitHubSkillSource(temporaryFolder.root, client)
+        val inspection = GitHubSkillInspection(
+            repository = "example/skills",
+            ref = "main",
+            commitSha = COMMIT_SHA,
+            prefix = null,
+            candidates = listOf(GitHubSkillCandidate(name = "demo", path = ".")),
+        )
+
+        val description = source.candidateDescription(inspection, inspection.candidates.single())
+
+        assertNull(description)
+        assertEquals("/example/skills/$COMMIT_SHA/SKILL.md", requests.single().url.encodedPath)
+        source.close()
+    }
+
     private fun fakeClient(handler: (Request) -> Response): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor { chain -> handler(chain.request()) }
