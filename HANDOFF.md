@@ -334,3 +334,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `CommunityPromptDialog.submit(entry, newFile = false)`：`newFile=true` 时打开 `CommunityPromptSubmissionBuilder` 的 `newFileUrl`（`/new/main?filename=community/prompts/presets/<id>.json&value=<预设 JSON>`），成功文案「已生成新建文件链接，去浏览器里提交 PR」；issue 分支文案与行为不变。
 - 已安装行下方新增第二个 `TextButton`「在 GitHub 新建预设文件（预填 JSON）」。
 - 仓库侧已开 fork 的 Issues 开关（`PATCH /repos/alone06101/EtaExpressive {"has_issues":true}`）；371 时 404 的根因记录在上一节。
+
+## 新目标立项：Eta × LSPosed 直连 hook（2026-12-27，用户追加）
+
+- 需求：主人对 AI 说「把 X 应用的高级版功能解掉」后，Eta 自己写 hook 规则、把 X 应用勾进 Eta 这个 LSPosed 模块的作用域并启用、重启 X 应用生效并回报日志。方案与设备实测证据见 `docs/lsp-hook-bridge.md`。
+- 设备现状：LSPosed v2.2.3 (7989)，API 102，developer mode 已开，`lspctl status` 可跑；`module`/`scope` 子命令只允许 adbd 拉起的 root shell，Eta 的 `su -c` 调用被拒（`developer commands are only allowed from an ADB root shell`）；无 `sqlite3` 可执行文件；`/data/adb/lspd/config/modules_config.db` 结构已抓全（modules / modules_state / scope / app_configs / module_configs / lspd_configs）。
+- 里程碑：M1 只读探测 → M2 作用域写入（复制 db 用 SQLiteDatabase 改后回写 + kill lspd 重载；备选带静态 sqlite3）→ M3 Eta 加 xposed 元数据与配置驱动 hook 引擎 → M4 工具层（lsp_status/lsp_scope_set/lsp_hook_write/lsp_restart/lsp_hook_log）→ M5 端到端验收。
+- 开工前待主人定：首个演示目标包名与判定点、M2 选 A/B、规则引擎是否要改参/跳原方法。
