@@ -319,3 +319,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `PublicGitHubSkillSource.candidateDescription`：先查 `cacheDir/skill-github/descriptions/<sha256(owner/repo|commitSha|SKILL.md 路径)>.txt`，命中直接返回；未命中拉 raw 解析后写盘（正描述 `D\n<文本>`，无 description 写 `N`）。缓存读写异常一律降级为未命中，不阻安装。
 - 单测 `PublicGitHubSkillSourceTest` 新增 2 例：二次调用（含新建 source 复用同一 cacheRoot）只发 1 次请求；缺失描述同样落盘缓存。旧用例的 pinned raw 请求断言不变（TemporaryFolder 每个用例独立，互不污染）。
 - 379 首轮 CI `51975735452` 红：单测里 `/` 被写成 `\/`，`compileDebugUnitTestKotlin` 报 `Unsupported escape sequence`；修于 `c04767ab8`。该提交未改 versionName，push 触发的 Auto Release 主动跳过，用 `workflow_dispatch` 补发（run `51976761849` 绿），Release `v5.7.6-etaexp.379` 已出（app-release.apk 48.8 MB）。
+
+## 验收（2026-12-27，设备 5.7.6-etaexp.379 / 2026120834）
+
+- 379 描述缓存：`/data/user/0/io.github.mangi.eta/cache/skill-github/descriptions/` 已有 39 个 `<sha256>.txt`（全部 00:57 首次开窗写入，首行 `D` + 文本），键含 commitSha，换提交自然失效。
+- 361 本地对话服务（我在主屏实测后已还原为关闭状态）：设置 → 搜索「本地对话服务」→ 打开开关，状态行显示 `http://198.18.0.1:11435 · http://192.168.3.243:11435 · http://10.19.172.17:11435`；`GET /v1/models`（Bearer token）返回 200 与模型清单（deepseek-ai/DeepSeek-V4.1-Flash 等）；`POST /v1/chat/completions` 用 `model=deepseek-ai/DeepSeek-V4.1-Flash` 返回 200 与正文，用不存在的 `model=eta` 返回 502 `upstream_error: unknown model: eta`（符合预期）。测试完把 `enabled` 关回 false，`lan_access=true` 保留。
+- 363 内置 Skill ZIP-only：`assets/builtin_skill_archives/{self-improving-agent,skill-creator,skill-installer,plugin-builder}.zip` 存在，`assets/builtin_skills/manifest.json` 指向的 4 个内置目录已无 `SKILL.md`（仓库里现在只剩用户自带的 dsh-delivery / eta-playbooks / redteam-playbook 三目录）；设备 `files/skills/` 下 skill-creator、skill-installer、self-improving-agent 均为归档解包结果。
+- 371 社区提示词投稿：`CommunityPromptSubmissionTest.kt` 4 例存在且 CI 绿；设备 `files/prompt_presets/` 目前为空，投稿按钮（社区提示词库弹窗内的「投稿到社区（生成 issue）」）只在已安装社区预设的行上出现，需先在该弹窗安装一条社区预设再点。
