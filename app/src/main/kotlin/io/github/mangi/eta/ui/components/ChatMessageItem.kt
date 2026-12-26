@@ -1586,7 +1586,9 @@ private fun AgentMessageBlock(
     val keepStreamingMarkdown = message.isStreaming || retainedStreamingState != null
     val displayContent = remember(message.content) {
         StreamPerformanceDiagnostics.measure("markdown.citation.strip", message.content.length.toLong()) {
-            NumericCitationMarkup.strip(message.content)
+            NumericCitationMarkup.strip(
+                io.github.mangi.eta.agent.model.TranscriptMarkerSanitizer.strip(message.content),
+            )
         }
     }
     // Completion belongs to an exact source revision. Late text must not inherit

@@ -689,7 +689,7 @@ internal object AgentConversationStore {
                         conversationId = conversationId,
                         sortIndex = sortIndex,
                         type = TYPE_ASSISTANT,
-                        content = content,
+                        content = io.github.mangi.eta.agent.model.TranscriptMarkerSanitizer.strip(content),
                         renderMarkdown = renderMarkdown,
                         contextTokens = usage?.contextTokens,
                         inputTokens = usage?.inputTokens,

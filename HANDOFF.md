@@ -260,3 +260,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 单测 `CommunityPromptSubmissionTest` 3 例（路径/条目/链接形态与 %20 编码、非法 id 与坏 JSON、无 name 回退 id 且 author 转义）。
 - 367 是并行会话的 `fix(community): 弹窗补 EtaDimens 令牌`，本次在 367 之上推进。
 - 下一步：把投稿写到 UI（预设列表项「投稿到社区」按钮 → 打开 issueUrl / newFileUrl），或先补社区 Skill 库 UI 入口。
+
+## 推进记录：修「历史工具调用记录」漏进聊天气泡（2026-12-26，etaexp.369）
+
+- 现象：聊天正文里出现 `[历史工具调用记录：…]` + 原始 `[{"id":"call_…","type":"function"…}]` + `[历史工具结果 call_…]`。设备实证：`eta.db` 命中 81 处、`eta.db-wal` 11 处，是存库文本不只是渲染。
+- 来源：`agent/model/ResponsesRequestBuilder.kt:94` 与 `:100`（DeepSeek 推理回放，把老 tool_calls/tool 消息改写成带标记的普通文本进请求）；模型照抄格式 → 回灌成 assistant 正文。
+- 修法：新增 `agent/model/TranscriptMarkerSanitizer.strip()`——命中任一标记即从该行行首截断到消息末尾；接入两处：
+  - `ui/app/AgentConversationStore.kt`（`AgentMessageUi` → `ConversationMessageEntity`，`content` 落库前）
+  - `ui/components/ChatMessageItem.kt`（`displayContent` 渲染前，与 `NumericCitationMarkup.strip` 串联）
+- 单测 `TranscriptMarkerSanitizerTest` 4 例。
