@@ -126,3 +126,8 @@
     public java.lang.String call(java.lang.String, java.lang.String);
 }
 -keepattributes *Annotation*
+
+# LSPosed 配置库写入口：由 root 侧 app_process 按反射类名调用，不能被 R8 改名或裁掉。
+-keep class io.github.mangi.eta.agent.lsp.LspLsposedCli {
+    public static void main(java.lang.String[]);
+}

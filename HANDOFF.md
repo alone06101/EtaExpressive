@@ -356,3 +356,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `Prefs.Keys` 新增 `DYNAMIC_HOOK_RULES = "dynamic_hook_rules"`（string，RemotePreferences 供 hook 进程读）。
 - `ModuleMain`：`onModuleLoaded` 把 `getRemotePreferences` + `Prefs.attachRemote` 提到 `shouldKeepLifecycleCallbacks` 判断之前（否则读不到规则）；`shouldKeepLifecycleCallbacks` 追加 `DynamicRuleHooks.matchesProcess(processName, dynamicRules())`——**关键**：原逻辑对不在白名单的进程直接 `detach()`，第三方包根本进不到 hook 阶段；`onPackageReady` 加 `else` 分支装动态规则。
 - 单测 `DynamicHookRuleParserTest` 5 例（对象包裹/裸数组丢弃坏条/空串/过滤与进程匹配/coerce）。静态预检通过。验证只能走 CI（本机 aapt2 在 arm64 挂）。
+
+## 推进记录：LSPosed 配置库 root 写入口（2026-12-27，etaexp.382）
+
+- 新增 `agent/lsp/LspLsposedCli`（`@JvmStatic main`）：root 侧 `app_process -Djava.class.path=<base.apk> /system/bin io.github.mangi.eta.agent.lsp.LspLsposedCli <cmd>`，用 `SQLiteDatabase.openDatabase(DB_PATH, null, OPEN_READWRITE)` 直连 `/data/adb/lspd/config/modules_config.db`。
+- 子命令：`scope-add/scope-remove <module> <app> [userId]`、`scope-list <module>`、`pref-put <module> <group> <key> <text>`（写 `module_configs`，值用 ObjectOutputStream 序列化，实测同库字符串值是 `AC ED 00 05 74 <len> <utf8>`）、`pref-del`、`enable <module> [userId]`。
+- `proguard-rules.pro` 加 `-keep class io.github.mangi.eta.agent.lsp.LspLsposedCli { public static void main(java.lang.String[]); }`（release 走 R8，不然壳里按类名调不到）。
+- 试过但走不通：`su 2000` 跑 lspctl 报 `lspctl must be run as root`；root 跑（ksu 域）报 `developer commands are only allowed from an ADB root shell` —— 推断 lspd 判的是 SELinux 上下文（adb root shell = `u:r:su:s0`，ksu su = `u:r:ksu:s0`）。
+- 下一步：装 382 后从 root shell 跑 `scope-add io.github.mangi.eta io.github.hyperisland 0`、`pref-put io.github.mangi.eta eta_prefs dynamic_hook_rules '<规则 JSON>'`，再 `am force-stop io.github.hyperisland` 重开，看 logcat 里 `已安装 Hook` 和捐赠门禁是否放行。
