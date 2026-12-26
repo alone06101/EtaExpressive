@@ -83,3 +83,21 @@ CREATE TABLE lspd_configs (key_name text NOT NULL PRIMARY KEY, data blob NOT NUL
 - 试过「root chmod 0660 db 让 app uid 直写」：`getenforce` = `Enforcing`，`su 10330 -c 'echo x >> modules_config.db'` 仍 `Permission denied`（SELinux 拦 untrusted_app 进 `/data/adb`）。所以 app 进程自己写不了。
 - 决定（M2 实现路线）：**root 侧 `app_process` 跑 Eta 自己的写入类**——`su -c 'app_process -Djava.class.path=<Eta base.apk> /system/bin io.github.mangi.eta.agent.lsp.LspSqlCli <sql>'`，在 root JVM 里用 `android.database.sqlite.SQLiteDatabase.openDatabase(..., OPEN_READWRITE)` 直连 `/data/adb/lspd/config/modules_config.db`，靠 SQLite 自身的 WAL 锁跟 lspd 并发；不需要外部 sqlite3 二进制、也不需要停 daemon。M1 只读复用同一条通道（`openDatabase(..., OPEN_READONLY)`）。
 - 仍需验证：lspd 是否缓存了内存里的 scope（写完 DB 后新起的应用进程是否就吃到新作用域），这一步等 M2 落地后拿一个无害目标（如给 `io.github.mangi.eta` 自身加/减一个已存在模块的 scope）A/B 验。
+
+## 既有基座与第一个演示靶（2026-12-27 01:4x）
+
+**Eta 本身就是 LSPosed 模块**，不必从零搭：
+- `app/build.gradle.kts`：`compileOnly(libs.libxposed.api)` 102.0.0 + `implementation(libs.libxposed.service)` 102.0.0；`packaging.merges += "META-INF/xposed/*"`。
+- `resources/META-INF/xposed/module.prop`：`minApiVersion=102 / targetApiVersion=102 / staticScope=true / exceptionMode=protective`，`java_init.list` = `io.github.mangi.eta.ModuleMain`，`scope.list` 声明 7 项（`system`、`com.android.systemui`、`com.google.android.googlequicksearchbox`、`com.coloros.colordirectservice`、`com.heytap.speechassist`、`com.oplus.aimemory`、`com.miui.voiceassist`、`com.miui.home`、`com.mi.android.globallauncher`）。
+- 入口 `ModuleMain : XposedModule`（libxposed API 102）：`onModuleLoaded` 里 `getRemotePreferences(Prefs.GROUP)`，`onPackageReady` 分派给各 `hook/*Hooks.install(...)`，日志走 `ModuleLogger`；配置写入走 `Prefs.remotePreferencesForUi(XposedService)`（`EtaApp` 实现了 `XposedServiceHelper.OnServiceListener`）。
+- 现有 hook 组：SystemServer / SystemUI / GoogleEligibility / GoogleApp / HyperOsLauncher / HyperOsScreenSearch / ColorDirect / Breeno / ColorOsMemory / XiaoAi 等。
+
+**DB 直读已跑通**（root 拷到 `/sdcard/Download/lspdb/` → 宿主机 python3 sqlite3 读）：
+- `modules` 里 `io.github.mangi.eta` → `/data/app/~~7OIBuXnuVxZADa7BW1n_LQ==/io.github.mangi.eta-DS41dS8h2nI8NzGERvR0Fw==/base.apk`；`modules_state` = `(io.github.mangi.eta, user 0, enabled=1, scope_request_blocked=0)`；`scope` 现有 4 条：`com.android.systemui` / `com.miui.home` / `com.miui.voiceassist` / `system`。`modules` 表 41 行。
+- `io.github.hyperisland` 自己也是模块（作用域 10 条：Settings / ScreenRecorder / SecurityCenter / Notification / system / SystemUI / milink / downloads 等）。
+
+**第一个演示靶：HyperIsland 捐赠门禁**（承接上一个会话的实机结论）
+- 旧方案：smali 改 `defpackage.t4.e(Context)` 返回 `0x7fffffffffffffff`，`smali assemble` + 自写 zip 对齐器 + `apksigner` 重打包重签名（原数据备份 `/data/local/tmp/eta/re/hyper_data.tar`，签名 CN=czero）。
+- 新方案（目标形态）：不重打包，`io.github.mangi.eta` 模块作用域加 `io.github.hyperisland` → 动态规则 hook `t4.e` 返回 `Long.MAX_VALUE`。
+- 需要先在代码里做：①`module.prop` 的 `staticScope=true` 要研究是否能保持（静态作用域下能否给任意第三方包勾选，还是必须改 false/换动态 scope 请求），②动态规则引擎（规则 JSON 从 RemotePreferences 读，`onPackageReady` 里按包名装链），③工具层与 scope 写入（M2）。
+- 对照：CZero（`com.web.czero` 1.3.4）门禁在 `defpackage.ct0.c(Context)`（读 `czero_prefs/license_token`），是同规格的第二个演示靶，但云端接口 `app.czeropage.top/api/app` 仍 401 `supporter_required`，本地 hook 只解本地门禁。
