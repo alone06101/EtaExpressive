@@ -313,3 +313,8 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 修法：候选行改成 `Row(Modifier.fillMaxWidth().clickable(...).padding(vertical = EtaDimens.SpaceSm))`；name / path 限 1 行，description 限 2 行，三者统一 `TextOverflow.Ellipsis`；列表 Column 补 `fillMaxWidth()`；安装中转圈与「已安装」徽标保留在行尾。
 - 未能本机跑单测（aapt2 在 arm64 报错），验证走 CI。
 - 验收（2026-12-26 20:4x，用户实测 378）：社区 Skill 弹窗候选行显示正常，左右不再裁切、行高正常，溢出问题关闭。
+
+## 推进记录：社区 Skill 候选行描述磁盘缓存（2026-12-26，etaexp.379）
+
+- `PublicGitHubSkillSource.candidateDescription`：先查 `cacheDir/skill-github/descriptions/<sha256(owner/repo|commitSha|SKILL.md 路径)>.txt`，命中直接返回；未命中拉 raw 解析后写盘（正描述 `D\n<文本>`，无 description 写 `N`）。缓存读写异常一律降级为未命中，不阻安装。
+- 单测 `PublicGitHubSkillSourceTest` 新增 2 例：二次调用（含新建 source 复用同一 cacheRoot）只发 1 次请求；缺失描述同样落盘缓存。旧用例的 pinned raw 请求断言不变（TemporaryFolder 每个用例独立，互不污染）。

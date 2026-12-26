@@ -219,6 +219,55 @@ class PublicGitHubSkillSourceTest {
         source.close()
     }
 
+    @Test
+    fun `candidate description is served from disk cache on second call`() {
+        val requests = mutableListOf<Request>()
+        val client = fakeClient { request ->
+            requests += request
+            response(
+                request,
+                "---\nname: demo\ndescription: cached description\n---\n".toResponseBody("text\/plain".toMediaType()),
+            )
+        }
+        val inspection = GitHubSkillInspection(
+            repository = "example\/skills",
+            ref = "main",
+            commitSha = COMMIT_SHA,
+            prefix = "skills",
+            candidates = listOf(GitHubSkillCandidate(name = "demo", path = "skills\/demo")),
+        )
+        PublicGitHubSkillSource(temporaryFolder.root, client).use { source ->
+            assertEquals("cached description", source.candidateDescription(inspection, inspection.candidates.single()))
+        }
+        PublicGitHubSkillSource(temporaryFolder.root, client).use { source ->
+            assertEquals("cached description", source.candidateDescription(inspection, inspection.candidates.single()))
+        }
+
+        assertEquals(1, requests.size)
+    }
+
+    @Test
+    fun `candidate description caches the missing description case too`() {
+        val requests = mutableListOf<Request>()
+        val client = fakeClient { request ->
+            requests += request
+            response(request, "---\nname: demo\n---\nbody\n".toResponseBody("text\/plain".toMediaType()))
+        }
+        val inspection = GitHubSkillInspection(
+            repository = "example\/skills",
+            ref = "main",
+            commitSha = COMMIT_SHA,
+            prefix = null,
+            candidates = listOf(GitHubSkillCandidate(name = "demo", path = ".")),
+        )
+        PublicGitHubSkillSource(temporaryFolder.root, client).use { source ->
+            assertNull(source.candidateDescription(inspection, inspection.candidates.single()))
+            assertNull(source.candidateDescription(inspection, inspection.candidates.single()))
+        }
+
+        assertEquals(1, requests.size)
+    }
+
     private fun fakeClient(handler: (Request) -> Response): OkHttpClient =
         OkHttpClient.Builder()
             .addInterceptor { chain -> handler(chain.request()) }

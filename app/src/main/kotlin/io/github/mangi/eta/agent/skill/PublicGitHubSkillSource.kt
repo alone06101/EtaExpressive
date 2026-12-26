@@ -7,6 +7,7 @@ import java.io.IOException
 import java.net.URI
 import java.nio.file.Files
 import java.nio.file.LinkOption
+import java.security.MessageDigest
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -305,17 +306,64 @@ internal class PublicGitHubSkillSource(
         ensureOpen()
         val repository = GitHubSkillRepositoryParser.parse(inspection.repository)
         val filePath = if (candidate.path == ".") SKILL_FILE_NAME else "${candidate.path}/$SKILL_FILE_NAME"
+        val cacheFile = descriptionCacheFile(repository, inspection.commitSha, filePath)
+        readCachedDescription(cacheFile).let { cached ->
+            if (cached.hit) return cached.value
+        }
         val bytes = getBytes(
             rawUrl(repository, inspection.commitSha, filePath),
             MAX_SKILL_FILE_BYTES,
             "text/plain",
         )
-        return SkillParser.parseSkillContent(bytes.toString(Charsets.UTF_8))
+        val description = SkillParser.parseSkillContent(bytes.toString(Charsets.UTF_8))
             .frontmatter["description"]
             ?.trim()
             ?.takeIf { it.isNotBlank() }
             ?.take(MAX_DESCRIPTION_LENGTH)
+        writeCachedDescription(cacheFile, description)
+        return description
     }
+
+    /** 描述缓存按 owner/repo + commitSha + SKILL.md 路径哈希落盘，换 commit 自然失效。 */
+    private fun descriptionCacheFile(
+        repository: GitHubSkillRepository,
+        commitSha: String,
+        filePath: String,
+    ): File {
+        val key = "${repository.slug}|$commitSha|$filePath"
+        val digest = MessageDigest.getInstance("SHA-256")
+            .digest(key.toByteArray(Charsets.UTF_8))
+            .joinToString("") { byte -> "%02x".format(byte) }
+        return File(File(cacheDirectory, "descriptions"), "$digest.txt")
+    }
+
+    private fun readCachedDescription(file: File): CachedDescription {
+        if (!file.isFile) return CachedDescription(hit = false, value = null)
+        val text = runCatching { file.readText(Charsets.UTF_8) }.getOrNull()
+            ?: return CachedDescription(hit = false, value = null)
+        return when {
+            text == NO_DESCRIPTION_MARKER -> CachedDescription(hit = true, value = null)
+            text.startsWith(DESCRIPTION_MARKER) -> CachedDescription(
+                hit = true,
+                value = text.removePrefix(DESCRIPTION_MARKER)
+                    .take(MAX_DESCRIPTION_LENGTH)
+                    .takeIf { it.isNotBlank() },
+            )
+            else -> CachedDescription(hit = false, value = null)
+        }
+    }
+
+    private fun writeCachedDescription(file: File, description: String?) {
+        runCatching {
+            file.parentFile?.mkdirs()
+            file.writeText(
+                if (description == null) NO_DESCRIPTION_MARKER else DESCRIPTION_MARKER + description,
+                Charsets.UTF_8,
+            )
+        }
+    }
+
+    private data class CachedDescription(val hit: Boolean, val value: String?)
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return
@@ -565,6 +613,8 @@ internal class PublicGitHubSkillSource(
         const val MAX_ARCHIVE_BYTES = 32L * 1024 * 1024
         const val MAX_SKILL_FILE_BYTES = 128L * 1024
         const val MAX_DESCRIPTION_LENGTH = 240
+        const val DESCRIPTION_MARKER = "D\n"
+        const val NO_DESCRIPTION_MARKER = "N"
         const val STALE_ARCHIVE_AGE_MILLIS = 24L * 60 * 60 * 1_000
         val COMMIT_SHA_PATTERN = Regex("[a-fA-F0-9]{40,64}")
     }
