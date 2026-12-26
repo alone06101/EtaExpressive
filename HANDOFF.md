@@ -364,3 +364,14 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `proguard-rules.pro` 加 `-keep class io.github.mangi.eta.agent.lsp.LspLsposedCli { public static void main(java.lang.String[]); }`（release 走 R8，不然壳里按类名调不到）。
 - 试过但走不通：`su 2000` 跑 lspctl 报 `lspctl must be run as root`；root 跑（ksu 域）报 `developer commands are only allowed from an ADB root shell` —— 推断 lspd 判的是 SELinux 上下文（adb root shell = `u:r:su:s0`，ksu su = `u:r:ksu:s0`）。
 - 下一步：装 382 后从 root shell 跑 `scope-add io.github.mangi.eta io.github.hyperisland 0`、`pref-put io.github.mangi.eta eta_prefs dynamic_hook_rules '<规则 JSON>'`，再 `am force-stop io.github.hyperisland` 重开，看 logcat 里 `已安装 Hook` 和捐赠门禁是否放行。
+
+## LSPosed 作用域 + 动态规则写入（2026-12-27 02:49，待重启生效）
+
+- 备份：`/data/local/tmp/eta/re/lspdb-bak/`（三件套原样）。
+- 改法：`modules_config.db` 拷到 `/sdcard/Download/lspdb2/`（三件套）→ 宿主机 python sqlite3：
+  - `INSERT OR IGNORE INTO scope(module_pkg_name,app_pkg_name,user_id) VALUES('io.github.mangi.eta','io.github.hyperisland',0)`（现有 5 条：system/systemui/miui.home/voiceassist/hyperisland）
+  - `INSERT OR REPLACE INTO module_configs(module_pkg_name,user_id,group_name,key_name,data) VALUES('io.github.mangi.eta',0,'eta_prefs','dynamic_hook_rules', <Java 序列化 String blob>)`
+  - blob 格式：`AC ED 00 05` + `74`(TC_STRING) + 2 字节大端长度 + UTF-8 JSON；JSON = `{"rules":[{"pkg":"io.github.hyperisland","class":"defpackage.t4","method":"e","params":["android.content.Context"],"action":"return_const","value":"9223372036854775807"}]}`（178 字节 blob）
+  - `PRAGMA wal_checkpoint(TRUNCATE)` 后只剩单文件 `modules_config.db`（389120 字节，`integrity_check=ok`）
+- 回写：`cp` 到 `/data/adb/lspd/config/modules_config.db`，删掉 `-wal`/`-shm`，`chown root:root`、`chmod 600`、`sync`。lspd 进程仍在（握旧 inode），**必须重启**后它才读到新库：`service.sh` 只在开机跑 `daemon --force`，手动杀 lspd 不会自拉，只能重启。
+- 重启后待验：① 启动 HyperIsland，logcat 搜 `LSPosed`/`eta` 看「已安装 Hook: defpackage.t4.e -> return_const」是否出现；② 捐赠门禁是否解锁；③ 若没加载，先查 `staticScope=true` 是否让 LSPosed 忽略手工加的 scope 行（那就改 module.prop 为 false 发 382）。
