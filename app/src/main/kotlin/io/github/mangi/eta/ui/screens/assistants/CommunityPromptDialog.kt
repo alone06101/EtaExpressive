@@ -88,7 +88,7 @@ internal fun CommunityPromptDialog(
         }
     }
 
-    fun submit(entry: CommunityPromptEntry) {
+    fun submit(entry: CommunityPromptEntry, newFile: Boolean = false) {
         val file = java.io.File(CommunityPromptStore.directory(context), entry.id + ".json")
         val raw = runCatching { file.readText() }.getOrNull()
         if (raw == null) {
@@ -101,13 +101,19 @@ internal fun CommunityPromptDialog(
             status = "投稿失败：${error.message ?: "未知错误"}"
             return
         }
+        val target = if (newFile) submission.newFileUrl else submission.issueUrl
         val opened = runCatching {
             context.startActivity(
-                Intent(Intent.ACTION_VIEW, Uri.parse(submission.issueUrl))
+                Intent(Intent.ACTION_VIEW, Uri.parse(target))
                     .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
-        status = if (opened.isSuccess) "已生成投稿 issue 链接，去浏览器里提交" else "无法打开浏览器：${opened.exceptionOrNull()?.message ?: "未知错误"}"
+        val success = if (newFile) {
+            "已生成新建文件链接，去浏览器里提交 PR"
+        } else {
+            "已生成投稿 issue 链接，去浏览器里提交"
+        }
+        status = if (opened.isSuccess) success else "无法打开浏览器：${opened.exceptionOrNull()?.message ?: "未知错误"}"
     }
 
     fun remove(entry: CommunityPromptEntry) {
@@ -166,6 +172,16 @@ internal fun CommunityPromptDialog(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             M3Text(text = "投稿到社区（生成 issue）", style = MaterialTheme.typography.bodySmall)
+                        }
+                        TextButton(
+                            onClick = { submit(entry, newFile = true) },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            M3Text(
+                                text = "在 GitHub 新建预设文件（预填 JSON）",
+                                style = MaterialTheme.typography.bodySmall,
+                            )
                         }
                     }
                 }

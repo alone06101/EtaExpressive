@@ -328,3 +328,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 371 社区提示词投稿：`CommunityPromptSubmissionTest.kt` 4 例存在且 CI 绿；设备 `files/prompt_presets/` 目前为空，投稿按钮（社区提示词库弹窗内的「投稿到社区（生成 issue）」）只在已安装社区预设的行上出现，需先在该弹窗安装一条社区预设再点。
 - 371 首次点击投稿打开 GitHub 显示 404：根因是仓库 `alone06101/EtaExpressive` 是 fork（`fork=true`），GitHub 给 fork 默认关掉 Issues（`has_issues=false`），`/issues/new?...` 因此 404。已用 API `PATCH /repos/alone06101/EtaExpressive {"has_issues":true}` 打开，复核 `issues` 列表 200、`issues/new?title=...&body=...` 未登录时 302 到 `/login?return_to=...`（登录态浏览器直接进预填页）。应用侧代码无需改。
 - 371 验收通过（2026-12-27 01:04，用户截图）：投稿按钮打开 GitHub「Create new issue」预填页——标题 `prompt: 严审·逐条对照 (rigorous-review)`，正文含「### 投稿内容」（id `rigorous-review`、名称、说明、作者 caudi、版本 1）与「### 要新增的文件」（`community/prompts/presets/rigorous-review.json`、`community/prompts/index.json` 追加入目）。至此 361 / 363 / 371 三项用户侧验收全部通过。
+
+## 推进记录：社区提示词「新建文件」投稿入口（2026-12-27，etaexp.380）
+
+- `CommunityPromptDialog.submit(entry, newFile = false)`：`newFile=true` 时打开 `CommunityPromptSubmissionBuilder` 的 `newFileUrl`（`/new/main?filename=community/prompts/presets/<id>.json&value=<预设 JSON>`），成功文案「已生成新建文件链接，去浏览器里提交 PR」；issue 分支文案与行为不变。
+- 已安装行下方新增第二个 `TextButton`「在 GitHub 新建预设文件（预填 JSON）」。
+- 仓库侧已开 fork 的 Issues 开关（`PATCH /repos/alone06101/EtaExpressive {"has_issues":true}`）；371 时 404 的根因记录在上一节。

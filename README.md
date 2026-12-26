@@ -96,13 +96,14 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.379**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.380**。
 
 - 本版（etaexp.367）：修复社区提示词库弹窗未使用 `EtaDimens` 令牌导致 `DesignSystemRulesTest.screenComposablesUseEtaDimensTokens` 失败：弹窗列表改用 `Arrangement.spacedBy(EtaDimens.SpaceSm)`。功能同 366（助手编辑页场景预设弹窗 →「社区提示词库」→ 浏览/安装/移除，装完刷新预设列表）。
 - 本版（etaexp.366）：Maple 清单第 7 项第三步——社区提示词库界面入口：新增 `ui/screens/assistants/CommunityPromptDialog`（拉索引 → 列条目 → 一键安装/移除；网络与磁盘在 IO 线程，状态行显示「加载中…／加载失败：HTTP 404…／安装失败：响应过大…／已安装：<名>」），挂到助手编辑页「场景预设」弹窗的「社区提示词库」按钮；安装/移除后重新 `PromptPresets.load` 刷新可选预设列表。
 - 本版（etaexp.365）：Maple 清单第 7 项第二步——社区提示词索引抓取：新增 `agent/community/CommunityPromptSource`（`CommunityPromptUrls.normalizeIndexUrl` 只收 https 的 `.json`；`resolve` 以索引所在目录为基准解析相对 `downloadPath`，拒绝对路径/跨协议/`..`；`fetchIndex`／`fetchPreset` 走注入的 OkHttpClient，单响应上限 512 KiB，HTTP 非 2xx 与超限都抛 `CommunityPromptException`）；仓库内新增社区索引本体 `community/prompts/index.json` 与示例预设 `community/prompts/presets/rigorous-review.json`，默认索引地址指向本仓 raw。单测 4 例。
 - 本版（etaexp.364）：Maple 清单第 7 项第一步——社区提示词库领域层：新增 `agent/community/CommunityPromptIndex`（`{"prompts":[...]}` 索引解析，id 只收 `[a-z0-9][a-z0-9_-]{1,48}`、重复 id／绝对路径／`..`／非 `.json`／空索引／超 200 条一律整份报错）与 `CommunityPromptStore`（落 `files/prompt_presets/<id>.json`，先校验正文可解析再写盘，支持 install/installed/remove）；`PromptPresets.load` 改为「内置 + 社区」合并加载，同 id 时内置优先。单测 6 例。
 - 本版（etaexp.363）：Maple 清单第 6 项收尾——内置 Skill 转 ZIP-only：删掉 4 个内置 skill 的 `builtin_skills/<id>/SKILL.md` 目录形态（正文只留在归档里，assetPath 仅作占位），`installBuiltinInternal` 目录分支加「资产缺失」硬校验（既无归档也无目录直接报错，不再静默装空壳）；单测改为从归档解包校验 `skill-installer` 正文，并新增「归档覆盖 manifest + 解包内含 SKILL.md + assetPath 目录已不存在」的守门用例。
+- 本版（etaexp.380）：社区提示词库补第二条投稿入口——已安装的预设那一行除了「投稿到社区（生成 issue）」，再加「在 GitHub 新建预设文件（预填 JSON）」，直接打开 `CommunityPromptSubmissionBuilder` 早已算好的 `newFileUrl`（`https://github.com/alone06101/EtaExpressive/new/main?filename=community/prompts/presets/<id>.json&value=<预设 JSON>`），走 GitHub 登录态新建文件并提交 PR；成功文案「已生成新建文件链接，去浏览器里提交 PR」，失败仍是「无法打开浏览器：<原因>」。另：把 fork 仓库 `alone06101/EtaExpressive` 的 Issues 开关打开（fork 默认关闭，导致 371 首次点投稿打开 404 页）。
 - 本版（etaexp.379）：社区 Skill 候选行描述加磁盘缓存——`candidateDescription` 先查 `cacheDir/skill-github/descriptions/<sha256>.txt`（键为 owner/repo + commitSha + SKILL.md 路径，换 commit 自然失效），命中直接返回；未命中拉 raw 后写入，正描述写 `D\n<文本>`、无 description 写 `N` 记号，所以「确实没写简介」也不会每次重开弹窗都再请求一遍。缓存读写失败只当未命中处理，不阻安装。单测新增 2 例（二次调用只发 1 次请求、缺失描述同样被缓存）。
 - 本版（etaexp.378）：修 377 弹窗行布局溢出——候选行从 `TextButton` 改为 `Row + clickable`（去掉按钮内置 minWidth/内距），标题与 path 限 1 行、description 限 2 行并 `TextOverflow.Ellipsis`，列表 Column 补 `fillMaxWidth()`，不再左右被裁切。
 - 本版（etaexp.377）：社区 Skill 弹窗候选行懒加载简介——每行进入列表后各自向 raw.githubusercontent.com 抓一次该路径的 `SKILL.md`（URL 按 inspect 解析出的 commitSha 固定），用 `SkillParser.parseSkillContent` 解析 frontmatter 的 description（支持 `>`／`|` 多行块），截到 240 字显示在 path 下方；抓取失败或无 description 时该行留空，不影响安装；raw 主机不消耗 GitHub API 限额。
