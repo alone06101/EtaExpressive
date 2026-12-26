@@ -74,3 +74,12 @@ CREATE TABLE lspd_configs (key_name text NOT NULL PRIMARY KEY, data blob NOT NUL
 - 首个演示目标应用包名与它「高级版」的判定点（由主人指定）。
 - M2 选 A 还是 B（A 无二进制资产，B 少绕一圈但需引资产）。
 - 规则引擎第一版要不要支持「改写入参」「跳过原方法调自己实现」两条（支持的话工作量翻倍）。
+
+## 追加探测（2026-12-27 01:3x）
+
+- root 方案是 **KernelSU**（`/data/adb/ksu`、`/data/adb/ksud`、`/system/bin/su` 为 KSU su），不是 Magisk；`/data/adb/ksu/bin/busybox` 里也没有 sqlite3（`busybox --list` 无 sqlite 子命令），全盘 `find` 也没找到 sqlite3 可执行文件。
+- `/data/adb/ksu/bin/lspctl` 是 `zygisk_lsposed/lspctl` 的软链，同样受 adbd 限制；`lspctl status` 可用、`module list` / `scope list` 报 `developer commands are only allowed from an ADB root shell`。这句提示在 `daemon.apk`（jadx 解出的 `CliMain`/`CliCommand`）、`framework.dex`、`lspd`、`zygisk/*.so` 里都搜不到，是 lspd daemon 侧按调用方身份判的，改不了。
+- `lspd`（pid 3319）同时持有 `modules_config.db`、`-wal`、`-shm` 三个 fd，且 `/proc/3319/maps` 映射了 `-shm` → **不能在它活着时直接替换文件**，只能走 SQLite 协议并发写。
+- 试过「root chmod 0660 db 让 app uid 直写」：`getenforce` = `Enforcing`，`su 10330 -c 'echo x >> modules_config.db'` 仍 `Permission denied`（SELinux 拦 untrusted_app 进 `/data/adb`）。所以 app 进程自己写不了。
+- 决定（M2 实现路线）：**root 侧 `app_process` 跑 Eta 自己的写入类**——`su -c 'app_process -Djava.class.path=<Eta base.apk> /system/bin io.github.mangi.eta.agent.lsp.LspSqlCli <sql>'`，在 root JVM 里用 `android.database.sqlite.SQLiteDatabase.openDatabase(..., OPEN_READWRITE)` 直连 `/data/adb/lspd/config/modules_config.db`，靠 SQLite 自身的 WAL 锁跟 lspd 并发；不需要外部 sqlite3 二进制、也不需要停 daemon。M1 只读复用同一条通道（`openDatabase(..., OPEN_READONLY)`）。
+- 仍需验证：lspd 是否缓存了内存里的 scope（写完 DB 后新起的应用进程是否就吃到新作用域），这一步等 M2 落地后拿一个无害目标（如给 `io.github.mangi.eta` 自身加/减一个已存在模块的 scope）A/B 验。
