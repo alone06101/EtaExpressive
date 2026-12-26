@@ -37,9 +37,9 @@ object LspLsposedCli {
 
     private fun dispatch(args: Array<String>): Int {
         val command = args.firstOrNull() ?: return usage()
-        val db = SQLiteDatabase.openDatabase(DB_PATH, null, SQLiteDatabase.OPEN_READWRITE)
-        return db.use { database ->
-            when (command) {
+        val database = SQLiteDatabase.openDatabase(DB_PATH, null, SQLiteDatabase.OPEN_READWRITE)
+        try {
+            return when (command) {
                 "scope-add" -> {
                     val module = args.getOrNull(1) ?: return usage()
                     val app = args.getOrNull(2) ?: return usage()
@@ -114,6 +114,8 @@ object LspLsposedCli {
 
                 else -> usage()
             }
+        } finally {
+            database.close()
         }
     }
 
