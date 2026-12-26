@@ -341,3 +341,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 设备现状：LSPosed v2.2.3 (7989)，API 102，developer mode 已开，`lspctl status` 可跑；`module`/`scope` 子命令只允许 adbd 拉起的 root shell，Eta 的 `su -c` 调用被拒（`developer commands are only allowed from an ADB root shell`）；无 `sqlite3` 可执行文件；`/data/adb/lspd/config/modules_config.db` 结构已抓全（modules / modules_state / scope / app_configs / module_configs / lspd_configs）。
 - 里程碑：M1 只读探测 → M2 作用域写入（复制 db 用 SQLiteDatabase 改后回写 + kill lspd 重载；备选带静态 sqlite3）→ M3 Eta 加 xposed 元数据与配置驱动 hook 引擎 → M4 工具层（lsp_status/lsp_scope_set/lsp_hook_write/lsp_restart/lsp_hook_log）→ M5 端到端验收。
 - 开工前待主人定：首个演示目标包名与判定点、M2 选 A/B、规则引擎是否要改参/跳原方法。
+
+## LSPosed 目标准备：HyperIsland 换回官方签名包（2026-12-27 01:40）
+
+- 备份：`/data/data` 打 tar 到 `/data/local/tmp/eta/re/hyper_data_20261227.tar`（3.24 MB）。
+- 包：`/data/local/tmp/eta/re/hyperisland.apk`（10.86 MB，签名块 v2 cert sha256 `478E2039…5AAB`）拷到 `/data/local/tmp/hyper-orig.apk` 后 `pm install -r -d` 成功（CorePatch 核心破解放行签名不一致 + 版本号 2026121001 覆盖）。
+- 结果：`Signatures: [68:1A:02:6A…A7:B5]`（官方签名，不再是 czero 重签）、`versionName=3.3.8 / versionCode=2026121001`、`lastUpdateTime` 更新；`/data/data/io.github.hyperisland/shared_prefs/` 与 `files/` 都还在（FlutterSharedPreferences 37 KB、HyperIslandPresets 34 KB 等，时间戳仍是 12-22/12-09），数据没丢。
+- 现状：HyperIsland 恢复成官方包 → 捐赠门禁重新生效，正好当 M3 动态 hook 的靶（规则：`io.github.hyperisland` → `defpackage.t4.e(Context)` → 返回 `Long.MAX_VALUE`）。
