@@ -1,6 +1,8 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
@@ -17,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import io.github.mangi.eta.agent.model.AgentHttpClient
@@ -28,26 +31,30 @@ import io.github.mangi.eta.agent.skill.SkillInstallResult
 import io.github.mangi.eta.agent.skill.SkillPackageInstaller
 import io.github.mangi.eta.agent.skill.SkillRuntime
 import io.github.mangi.eta.ui.adaptive.EtaDimens
+import io.github.mangi.eta.ui.adaptive.EtaLoadingSlot
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * 社区 Skill 库弹窗：列 curated 仓库（openai/skills）的候选，单条安装。
+ * 社区 Skill 库弹窗：拉 curated 仓库（`openai/skills`）候选并单条安装。
  *
- * 网络与安装都在 IO 线程；归档下载 → 校验 → 按路径安装全走
- * [GitHubSkillInstallService.install]，失败原因写在状态行。
+ * 加载与安装中都有 [EtaLoadingSlot] 转圈；已安装的候选直接标「已安装」并禁用点击。
+ * 候选来自 git tree，只有 name/path——SKILL.md 的描述要额外抓取，这里不逐条拉。
  */
 @Composable
 internal fun GitHubSkillDialog(
+    installedSkillIds: Set<String>,
     onDismiss: () -> Unit,
     onInstalled: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var inspection by remember { mutableStateOf<GitHubSkillInspection?>(null) }
-    var status by remember { mutableStateOf<String?>("加载中…") }
-    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(true) }
+    var busyPath by remember { mutableStateOf<String?>(null) }
+    var justInstalled by remember { mutableStateOf(emptySet<String>()) }
 
     LaunchedEffect(Unit) {
         val result = withContext(Dispatchers.IO) {
@@ -57,9 +64,10 @@ internal fun GitHubSkillDialog(
                 }
             }
         }
+        loading = false
         result.onSuccess { loaded ->
             inspection = loaded
-            status = if (loaded.candidates.isEmpty()) "curated 仓库里没有 Skill" else "共 ${loaded.candidates.size} 个可安装 Skill"
+            status = if (loaded.candidates.isEmpty()) "curated 仓库里没有 Skill" else null
         }.onFailure { error ->
             status = "加载失败：${error.message ?: "未知错误"}"
         }
@@ -67,8 +75,8 @@ internal fun GitHubSkillDialog(
 
     fun install(candidate: GitHubSkillCandidate) {
         val current = inspection ?: return
-        busy = true
-        status = "安装 ${candidate.name}…"
+        busyPath = candidate.path
+        status = null
         scope.launch {
             val result = withContext(Dispatchers.IO) {
                 runCatching {
@@ -90,13 +98,14 @@ internal fun GitHubSkillDialog(
             when {
                 result.isFailure -> status = "安装失败：${result.exceptionOrNull()?.message ?: "未知错误"}"
                 outcome is SkillInstallResult.Success -> {
+                    justInstalled = justInstalled + candidate.name
                     status = "已安装：${candidate.name}"
                     onInstalled()
                 }
                 outcome is SkillInstallResult.Conflict -> status = "与本地 Skill 冲突：${candidate.name}"
                 else -> status = "安装未完成：${candidate.name}"
             }
-            busy = false
+            busyPath = null
         }
     }
 
@@ -105,6 +114,21 @@ internal fun GitHubSkillDialog(
         title = { M3Text(text = "从 GitHub 安装 Skill") },
         text = {
             Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = EtaDimens.SpaceSm)) {
+                inspection?.let { info ->
+                    Text(
+                        text = "${info.repository} · ${info.commitSha.take(7)} · 共 ${info.candidates.size} 个候选",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (loading || busyPath != null) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(vertical = EtaDimens.SpaceSm),
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        EtaLoadingSlot(progress = null, size = EtaDimens.DenseIconSize)
+                    }
+                }
                 status?.let { line ->
                     Text(
                         text = line,
@@ -113,18 +137,33 @@ internal fun GitHubSkillDialog(
                     )
                 }
                 inspection?.candidates.orEmpty().forEach { candidate ->
+                    val installed = candidate.name in justInstalled || candidate.name in installedSkillIds
+                    val installing = busyPath == candidate.path
                     TextButton(
                         onClick = { install(candidate) },
-                        enabled = !busy,
+                        enabled = busyPath == null && !installed,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
-                        Column {
-                            M3Text(text = candidate.name, style = MaterialTheme.typography.bodyLarge)
-                            M3Text(
-                                text = candidate.path,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                M3Text(text = candidate.name, style = MaterialTheme.typography.bodyLarge)
+                                M3Text(
+                                    text = candidate.path,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            when {
+                                installing -> EtaLoadingSlot(progress = null, size = EtaDimens.DenseIconSize)
+                                installed -> M3Text(
+                                    text = "已安装",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.primary,
+                                )
+                            }
                         }
                     }
                 }

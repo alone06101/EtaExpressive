@@ -451,6 +451,7 @@ fun AgentSkillsScreen(
 
     if (showGitHubDialog) {
         GitHubSkillDialog(
+            installedSkillIds = state.skills.filter { it.installed }.map { it.id }.toSet(),
             onDismiss = { showGitHubDialog = false },
             onInstalled = { onAction(AgentSkillsAction.RefreshSkills) },
         )

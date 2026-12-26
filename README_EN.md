@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.375**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.376**.
 
+- etaexp.376: community Skill dialog feedback — EtaLoadingSlot spinners while loading and while a row installs (one at the list top plus one on the installing row), a header line with repository, short commit and candidate count, and an "installed" badge that disables the row for skills already installed on the page.
 - etaexp.375: fixes the 374 unit-test failure — DesignSystemRulesTest.screenComposablesUseEtaDimensTokens requires EtaDimens tokens in screen composables, so the GitHubSkillDialog list Column gained padding(vertical = EtaDimens.SpaceSm).
 - etaexp.374: fixes the 373 compile error — TopBarIconButton lives in ui.components (not ui.adaptive), import corrected; same feature set as 373 (GitHub install entry on the Skills page).
 - etaexp.373: Maple checklist item seven wrap-up — community Skill library UI entry: the Skills top bar gains a cloud-download icon opening GitHubSkillDialog (loads curated openai/skills, lists name and path per candidate, installs one at a time via GitHubSkillInstallService plus SkillPackageInstaller, with the status line reporting load failure, install failure, installed, or local conflict); new AgentSkillsAction.RefreshSkills is wired in AgentAppRoot to agentState.refreshSkills() so the list refreshes right after an install. All seven Maple checklist items are now delivered.
