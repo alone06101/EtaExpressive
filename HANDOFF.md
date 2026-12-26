@@ -312,3 +312,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 根因：候选行用 `TextButton`（内置 minWidth + contentPadding）套 `Row`，内层 Column 虽然是 `weight(1f)` 但列表 Column 没有 `fillMaxWidth()`，长文本把超宽内容挤出对话框切。
 - 修法：候选行改成 `Row(Modifier.fillMaxWidth().clickable(...).padding(vertical = EtaDimens.SpaceSm))`；name / path 限 1 行，description 限 2 行，三者统一 `TextOverflow.Ellipsis`；列表 Column 补 `fillMaxWidth()`；安装中转圈与「已安装」徽标保留在行尾。
 - 未能本机跑单测（aapt2 在 arm64 报错），验证走 CI。
+- 验收（2026-12-26 20:4x，用户实测 378）：社区 Skill 弹窗候选行显示正常，左右不再裁切、行高正常，溢出问题关闭。
