@@ -348,3 +348,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 包：`/data/local/tmp/eta/re/hyperisland.apk`（10.86 MB，签名块 v2 cert sha256 `478E2039…5AAB`）拷到 `/data/local/tmp/hyper-orig.apk` 后 `pm install -r -d` 成功（CorePatch 核心破解放行签名不一致 + 版本号 2026121001 覆盖）。
 - 结果：`Signatures: [68:1A:02:6A…A7:B5]`（官方签名，不再是 czero 重签）、`versionName=3.3.8 / versionCode=2026121001`、`lastUpdateTime` 更新；`/data/data/io.github.hyperisland/shared_prefs/` 与 `files/` 都还在（FlutterSharedPreferences 37 KB、HyperIslandPresets 34 KB 等，时间戳仍是 12-22/12-09），数据没丢。
 - 现状：HyperIsland 恢复成官方包 → 捐赠门禁重新生效，正好当 M3 动态 hook 的靶（规则：`io.github.hyperisland` → `defpackage.t4.e(Context)` → 返回 `Long.MAX_VALUE`）。
+
+## 推进记录：动态 hook 规则引擎（2026-12-27，etaexp.381）
+
+- 新增 `hook/dynamic/DynamicHookRule.kt`：`DynamicHookAction{RETURN_TRUE,RETURN_FALSE,RETURN_NULL,RETURN_CONST}`、`DynamicHookRule(pkg,className,method,params,action,value)`、`DynamicHookRuleParser.parse(raw)`（支持 `{"rules":[...]}` 与裸数组，坏条目丢弃）、`DynamicHookValueCoercer.coerce(value, returnTypeName)`（long/int/short/byte/double/float/boolean/char/其他回落原串）。
+- 新增 `hook/dynamic/DynamicRuleHooks.kt`：`rulesForPackage`、`matchesProcess`（`pkg` 或 `pkg:xxx`）、`install(...)` 用 `HookRegistrar` 按 `declaredMethods` 名字 + 参数类型全名匹配并 intercept；找不到类/方法走 `missing`，一条规则多个重载各自装链（id `dynamic.ruleN.mM`）。
+- `Prefs.Keys` 新增 `DYNAMIC_HOOK_RULES = "dynamic_hook_rules"`（string，RemotePreferences 供 hook 进程读）。
+- `ModuleMain`：`onModuleLoaded` 把 `getRemotePreferences` + `Prefs.attachRemote` 提到 `shouldKeepLifecycleCallbacks` 判断之前（否则读不到规则）；`shouldKeepLifecycleCallbacks` 追加 `DynamicRuleHooks.matchesProcess(processName, dynamicRules())`——**关键**：原逻辑对不在白名单的进程直接 `detach()`，第三方包根本进不到 hook 阶段；`onPackageReady` 加 `else` 分支装动态规则。
+- 单测 `DynamicHookRuleParserTest` 5 例（对象包裹/裸数组丢弃坏条/空串/过滤与进程匹配/coerce）。静态预检通过。验证只能走 CI（本机 aapt2 在 arm64 挂）。

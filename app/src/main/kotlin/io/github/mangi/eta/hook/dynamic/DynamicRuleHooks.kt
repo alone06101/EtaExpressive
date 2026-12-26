@@ -1,0 +1,73 @@
+package io.github.mangi.eta.hook.dynamic
+
+import io.github.libxposed.api.XposedModule
+import io.github.mangi.eta.core.HookInstallation
+import io.github.mangi.eta.core.HookRegistrar
+import io.github.mangi.eta.core.HookSupport
+import io.github.mangi.eta.core.ModuleLogger
+import java.lang.reflect.Method
+
+/**
+ * 动态规则 hook：规则来自 RemotePreferences（key 见 Prefs.Keys.DYNAMIC_HOOK_RULES），
+ * 模块进程启动时按包名过滤安装。找不到类 / 方法只记 missing，不影响内置 hook 组。
+ */
+internal object DynamicRuleHooks {
+
+    /** 当前进程是否被某条动态规则覆盖（`pkg` 或其子进程 `pkg:xxx`）。 */
+    fun matchesProcess(processName: String?, rules: List<DynamicHookRule>): Boolean {
+        if (processName.isNullOrBlank()) return false
+        return rules.any { rule ->
+            processName == rule.pkg || processName.startsWith(rule.pkg + ":")
+        }
+    }
+
+    fun rulesForPackage(rules: List<DynamicHookRule>, packageName: String): List<DynamicHookRule> =
+        rules.filter { it.pkg == packageName }
+
+    fun install(
+        module: XposedModule,
+        rootLogger: ModuleLogger,
+        classLoader: ClassLoader,
+        packageName: String,
+        rules: List<DynamicHookRule>,
+    ): HookInstallation {
+        val hooks = HookRegistrar(module, rootLogger, "Dynamic")
+        return hooks.install {
+            rulesForPackage(rules, packageName).forEachIndexed { index, rule ->
+                val description = "${rule.className}.${rule.method} -> ${rule.action.wire}"
+                val id = "dynamic.rule$index"
+                val clazz = HookSupport.findClassOrNull(classLoader, rule.className)
+                if (clazz == null) {
+                    hooks.missing(id, description, "未找到类 ${rule.className}")
+                    return@forEachIndexed
+                }
+                val targets = runCatching {
+                    clazz.declaredMethods.filter { method -> method.name == rule.method && paramMatches(method, rule.params) }
+                }.getOrDefault(emptyList())
+                if (targets.isEmpty()) {
+                    val signature = rule.params.joinToString(", ")
+                    hooks.missing(id, description, "未找到方法 ${rule.method}($signature)")
+                    return@forEachIndexed
+                }
+                targets.forEachIndexed { methodIndex, method ->
+                    hooks.intercept(
+                        id = "$id.m$methodIndex",
+                        executable = method,
+                        description = "$description (${method.parameterCount} args)",
+                    ) {
+                        when (rule.action) {
+                            DynamicHookAction.RETURN_TRUE -> true
+                            DynamicHookAction.RETURN_FALSE -> false
+                            DynamicHookAction.RETURN_NULL -> null
+                            DynamicHookAction.RETURN_CONST ->
+                                DynamicHookValueCoercer.coerce(rule.value, method.returnType.name)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun paramMatches(method: Method, params: List<String>): Boolean =
+        params.isEmpty() || method.parameterTypes.map { it.name } == params
+}

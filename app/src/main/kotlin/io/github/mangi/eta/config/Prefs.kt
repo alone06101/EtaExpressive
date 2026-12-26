@@ -56,6 +56,8 @@ internal object Prefs {
         const val SCREEN_ON_VOICE_COMMAND = "screen_on_voice_command"
         const val AGENT_CUSTOM_MODEL = "agent_custom_model"
         const val AGENT_REQUIRE_PREFIX = "agent_require_prefix"
+        /** 动态 hook 规则（JSON 文本，由 agent 写入，模块进程读取）。 */
+        const val DYNAMIC_HOOK_RULES = "dynamic_hook_rules"
         const val AGENT_TERMINAL_TOOLS = "agent_terminal_tools"
 
         /**

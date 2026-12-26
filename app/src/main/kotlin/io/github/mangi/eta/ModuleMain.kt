@@ -10,6 +10,9 @@ import io.github.mangi.eta.core.HookInstallation
 import io.github.mangi.eta.core.ModuleConfig
 import io.github.mangi.eta.core.ModuleLogger
 import io.github.mangi.eta.core.safeLogType
+import io.github.mangi.eta.hook.dynamic.DynamicHookRule
+import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import io.github.mangi.eta.hook.dynamic.DynamicRuleHooks
 import io.github.mangi.eta.hook.aimemory.ColorOsMemoryHooks
 import io.github.mangi.eta.hook.breeno.BreenoHooks
 import io.github.mangi.eta.hook.colordirect.ColorDirectHooks
@@ -30,12 +33,7 @@ class ModuleMain : XposedModule() {
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         currentProcessName = param.processName
-        if (!shouldKeepLifecycleCallbacks(param)) {
-            detach()
-            return
-        }
-        // 缓存框架提供的只读 remote preferences，供所有 hook 拦截回调即时读取。
-        // getRemotePreferences 是 XposedInterface 的方法，XposedModule 继承自其 Wrapper 可直接调用。
+        // 先挂 remote preferences：动态规则是否覆盖当前进程要读配置才能判断。
         // 调用失败时保留历史默认行为，但必须留下可诊断日志，不能伪装成配置同步正常。
         val remotePreferences = try {
             getRemotePreferences(Prefs.GROUP)
@@ -44,6 +42,10 @@ class ModuleMain : XposedModule() {
             null
         }
         Prefs.attachRemote(remotePreferences)
+        if (!shouldKeepLifecycleCallbacks(param)) {
+            detach()
+            return
+        }
         logger.debug {
             "模块已加载 process=${param.processName}, framework=$frameworkName($frameworkVersionCode), api=$apiVersion"
         }
@@ -115,8 +117,26 @@ class ModuleMain : XposedModule() {
                     )
                 }
             }
+
+            else -> {
+                val rules = dynamicRules()
+                if (DynamicRuleHooks.rulesForPackage(rules, param.packageName).isNotEmpty()) {
+                    recordInstallation(
+                        DynamicRuleHooks.install(
+                            module = this,
+                            rootLogger = logger,
+                            classLoader = param.classLoader,
+                            packageName = param.packageName,
+                            rules = rules,
+                        )
+                    )
+                }
+            }
         }
     }
+
+    private fun dynamicRules(): List<DynamicHookRule> =
+        DynamicHookRuleParser.parse(Prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, ""))
 
     private fun recordInstallation(installation: HookInstallation) {
         hookHandles += installation.handles
@@ -137,7 +157,8 @@ class ModuleMain : XposedModule() {
             isPackageProcess(processName, ModuleConfig.COLOR_DIRECT_PACKAGE) ||
             isPackageProcess(processName, ModuleConfig.BREENO_PACKAGE) ||
             processName == ModuleConfig.COLOROS_MEMORY_PACKAGE ||
-            isPackageProcess(processName, ModuleConfig.XIAOAI_PACKAGE)
+            isPackageProcess(processName, ModuleConfig.XIAOAI_PACKAGE) ||
+            DynamicRuleHooks.matchesProcess(processName, dynamicRules())
     }
 
     private fun isCurrentXiaoAiProcess(): Boolean {
