@@ -1,5 +1,6 @@
 package io.github.mangi.eta.ui.screens.skills
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -23,6 +24,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.style.TextOverflow
 import io.github.mangi.eta.agent.model.AgentHttpClient
 import io.github.mangi.eta.agent.skill.GitHubSkillCandidate
 import io.github.mangi.eta.agent.skill.GitHubSkillInstallService
@@ -114,7 +116,12 @@ internal fun GitHubSkillDialog(
         onDismissRequest = onDismiss,
         title = { M3Text(text = "从 GitHub 安装 Skill") },
         text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState()).padding(vertical = EtaDimens.SpaceSm)) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = EtaDimens.SpaceSm),
+            ) {
                 inspection?.let { info ->
                     Text(
                         text = "${info.repository} · ${info.commitSha.take(7)} · 共 ${info.candidates.size} 个候选",
@@ -151,38 +158,45 @@ internal fun GitHubSkillDialog(
                             }
                         }
                     }
-                    TextButton(
-                        onClick = { install(candidate) },
-                        enabled = busyPath == null && !installed,
-                        modifier = Modifier.fillMaxWidth(),
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable(enabled = busyPath == null && !installed) { install(candidate) }
+                            .padding(vertical = EtaDimens.SpaceSm),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Column(modifier = Modifier.weight(1f)) {
-                                M3Text(text = candidate.name, style = MaterialTheme.typography.bodyLarge)
+                        Column(modifier = Modifier.weight(1f)) {
+                            M3Text(
+                                text = candidate.name,
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            M3Text(
+                                text = candidate.path,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            descriptions[candidate.path]?.let { line ->
                                 M3Text(
-                                    text = candidate.path,
+                                    text = line,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                                descriptions[candidate.path]?.let { line ->
-                                    M3Text(
-                                        text = line,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-                            }
-                            when {
-                                installing -> EtaLoadingSlot(progress = null, size = EtaDimens.DenseIconSize)
-                                installed -> M3Text(
-                                    text = "已安装",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.primary,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                             }
+                        }
+                        when {
+                            installing -> EtaLoadingSlot(progress = null, size = EtaDimens.DenseIconSize)
+                            installed -> M3Text(
+                                text = "已安装",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
+                                maxLines = 1,
+                            )
                         }
                     }
                 }

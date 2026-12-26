@@ -96,8 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.377**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.378**.
 
+- etaexp.378: fixes the 377 dialog overflow — candidate rows switch from TextButton to Row + clickable (dropping the button min width and content padding), name and path cap at one line while description caps at two with TextOverflow.Ellipsis, and the list Column fills max width, so text no longer gets clipped on both sides.
 - etaexp.377: community Skill dialog candidate rows lazy-load their description — each row fetches the SKILL.md at that path once from raw.githubusercontent.com pinned to the commitSha from inspection, parses the frontmatter description via SkillParser.parseSkillContent (supporting `>` and `|` blocks) and shows up to 240 chars under the path; fetch failure or a missing description leaves the row blank without blocking install; the raw host costs no GitHub API quota.
 - etaexp.376: community Skill dialog feedback — EtaLoadingSlot spinners while loading and while a row installs (one at the list top plus one on the installing row), a header line with repository, short commit and candidate count, and an "installed" badge that disables the row for skills already installed on the page.
 - etaexp.375: fixes the 374 unit-test failure — DesignSystemRulesTest.screenComposablesUseEtaDimensTokens requires EtaDimens tokens in screen composables, so the GitHubSkillDialog list Column gained padding(vertical = EtaDimens.SpaceSm).

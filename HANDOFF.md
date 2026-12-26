@@ -305,3 +305,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `SkillParser.parseSkillContent(raw)` 从 `parseSkillFile` 抽出，文件路径与字符串路径共用一套 frontmatter 规则。
 - `GitHubSkillDialog`：共享一个 `PublicGitHubSkillSource`（`remember` + `DisposableEffect` 关闭），候选行入组合后 `LaunchedEffect(candidate.path)` 拉一次描述，结果进 `descriptions` map，显示在 path 下方；拉取失败或没写 description 时该行留空，不阻安装。
 - 单测 `PublicGitHubSkillSourceTest` 新增 2 例：raw 主机路径 + 固定 commitSha、description 缺失返回 null。本地 `testDebugUnitTest` 卡在 aapt2（x86 二进制在 arm64 环境报 syntax error），验证走 CI。
+
+## 推进记录：修社区 Skill 弹窗候选行溢出（2026-12-26，etaexp.378）
+
+- 现象（用户截图）：候选行 description 无行数限制，每行撑成 6 行高，且 name/path/description 左右两侧被裁掉（左侧字掉头）。
+- 根因：候选行用 `TextButton`（内置 minWidth + contentPadding）套 `Row`，内层 Column 虽然是 `weight(1f)` 但列表 Column 没有 `fillMaxWidth()`，长文本把超宽内容挤出对话框切。
+- 修法：候选行改成 `Row(Modifier.fillMaxWidth().clickable(...).padding(vertical = EtaDimens.SpaceSm))`；name / path 限 1 行，description 限 2 行，三者统一 `TextOverflow.Ellipsis`；列表 Column 补 `fillMaxWidth()`；安装中转圈与「已安装」徽标保留在行尾。
+- 未能本机跑单测（aapt2 在 arm64 报错），验证走 CI。
