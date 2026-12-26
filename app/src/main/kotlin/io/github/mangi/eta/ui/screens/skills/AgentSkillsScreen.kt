@@ -11,6 +11,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material.icons.rounded.ToggleOff
@@ -37,6 +38,7 @@ import io.github.mangi.eta.ui.adaptive.EtaExtendedFab
 import io.github.mangi.eta.ui.adaptive.EtaGroupHorizontalPadding
 import io.github.mangi.eta.ui.adaptive.EtaLoadingSlot
 import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
+import io.github.mangi.eta.ui.adaptive.TopBarIconButton
 import io.github.mangi.eta.ui.adaptive.EtaSegmentedGap
 import io.github.mangi.eta.ui.adaptive.EtaSegmentedGroupSpacing
 import io.github.mangi.eta.ui.adaptive.EtaSegmentedTitleSpacing
@@ -58,6 +60,7 @@ import io.github.mangi.eta.ui.model.canDeleteUserSkill
 import androidx.compose.material3.Button as M3Button
 import androidx.compose.material3.ButtonDefaults as M3ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text as M3Text
 
@@ -71,6 +74,7 @@ fun AgentSkillsScreen(
     var deleteTarget by remember { mutableStateOf<SkillItemUi?>(null) }
     // 多选态与勾选集合：入口在顶栏（Checklist→Close 原位切换），长按行也可进入。
     // 批量启停/删除逐条走既有单条 API（state 层循环），不新建批量 API。
+    var showGitHubDialog by remember { mutableStateOf(false) }
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf(setOf<String>()) }
     var showBatchDeleteDialog by remember { mutableStateOf(false) }
@@ -141,6 +145,12 @@ fun AgentSkillsScreen(
             null
         },
         actions = {
+            TopBarIconButton(
+                icon = Icons.Rounded.CloudDownload,
+                contentDescription = "从 GitHub 安装",
+                onClick = { if (!operationPending) showGitHubDialog = true },
+                shapes = IconButtonDefaults.shapes(),
+            )
             // 多选入口原位切换：Checklist→Close，退出并清空勾选。无技能可管时禁用。
             EtaSelectionTopBarAction(
                 selectionMode = selectionMode,
@@ -437,6 +447,13 @@ fun AgentSkillsScreen(
             },
         ) {
         }
+    }
+
+    if (showGitHubDialog) {
+        GitHubSkillDialog(
+            onDismiss = { showGitHubDialog = false },
+            onInstalled = { onAction(AgentSkillsAction.RefreshSkills) },
+        )
     }
 
     state.replacement?.let { replacement ->

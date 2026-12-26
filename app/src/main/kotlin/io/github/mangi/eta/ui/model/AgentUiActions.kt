@@ -127,6 +127,9 @@ sealed interface AgentSkillsAction {
     data object ConfirmZipReplacement : AgentSkillsAction
     data object CancelZipReplacement : AgentSkillsAction
     data object DismissNotice : AgentSkillsAction
+
+    /** 从 GitHub 安装完 Skill 后刷新列表。 */
+    data object RefreshSkills : AgentSkillsAction
     data class ToggleSkill(val skillId: String, val enabled: Boolean) : AgentSkillsAction
     data class DeleteSkill(val skillId: String) : AgentSkillsAction
     data class ReinstallBuiltin(val skillId: String) : AgentSkillsAction

@@ -1520,6 +1520,7 @@ fun AgentAppRoot(
                             is AgentSkillsAction.ReinstallBuiltin -> agentState.reinstallBuiltin(action.skillId)
                             is AgentSkillsAction.ToggleSkills -> agentState.toggleSkills(action.skillIds, action.enabled)
                             is AgentSkillsAction.DeleteSkills -> agentState.deleteSkills(action.skillIds)
+                            AgentSkillsAction.RefreshSkills -> agentState.refreshSkills()
                         }
                     },
                 )

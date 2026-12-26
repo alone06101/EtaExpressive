@@ -283,3 +283,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `install(source, installer, inspection, selectedPaths, replaceUserSkills, expectedReplacementIds)`：`require(selectedPaths.isNotEmpty())` → `source.downloadArchive(pinned)` → `installer.installRepositoryZip { archive.file.inputStream() }` → finally `archive.close()` + `archive.file.delete()`。
 - 单测 `GitHubSkillInstallServiceTest` 3 例（slug 与 ref 钉死、URL 形式 repository 归一、非法 repository 报错）。
 - 下一步：UI 入口——Skills 页加「从 GitHub 安装」按钮 + 弹窗（curated 列表 + 自定义仓库输入 + 单条安装），装完需要刷新 `skillsState`（当前 refresh 只挂在 ToggleSkill/Zip 导入路径上）。
+
+## 推进记录：Maple 清单 7 收尾 —— 社区 Skill 库 UI 入口（2026-12-26，etaexp.373）
+
+- 新增 `ui/screens/skills/GitHubSkillDialog.kt`：`PublicGitHubSkillSource(cacheDir, AgentHttpClient.client).listCurated()` 拉 curated 候选（IO 线程），每条按钮显示 name + path，点击走 `GitHubSkillInstallService.install(source, SkillPackageInstaller(SkillRuntime.skillsRoot, SkillRuntime.createIndexService), inspection, listOf(path))`；状态行覆盖 加载失败/安装失败/已安装/与本地 Skill 冲突。
+- `AgentSkillsScreen`：顶栏加 `TopBarIconButton(Icons.Rounded.CloudDownload, "从 GitHub 安装")`（operationPending 时禁用）；`showGitHubDialog` 状态与弹窗挂载。
+- `AgentUiActions.kt` 新增 `AgentSkillsAction.RefreshSkills`，`AgentAppRoot` 派发到 `agentState.refreshSkills()`，装完立即刷新列表。
+- Maple 清单 1–7 全部落地。
