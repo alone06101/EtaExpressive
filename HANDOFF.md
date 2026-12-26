@@ -318,3 +318,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 
 - `PublicGitHubSkillSource.candidateDescription`：先查 `cacheDir/skill-github/descriptions/<sha256(owner/repo|commitSha|SKILL.md 路径)>.txt`，命中直接返回；未命中拉 raw 解析后写盘（正描述 `D\n<文本>`，无 description 写 `N`）。缓存读写异常一律降级为未命中，不阻安装。
 - 单测 `PublicGitHubSkillSourceTest` 新增 2 例：二次调用（含新建 source 复用同一 cacheRoot）只发 1 次请求；缺失描述同样落盘缓存。旧用例的 pinned raw 请求断言不变（TemporaryFolder 每个用例独立，互不污染）。
+- 379 首轮 CI `51975735452` 红：单测里 `/` 被写成 `\/`，`compileDebugUnitTestKotlin` 报 `Unsupported escape sequence`；修于 `c04767ab8`。该提交未改 versionName，push 触发的 Auto Release 主动跳过，用 `workflow_dispatch` 补发（run `51976761849` 绿），Release `v5.7.6-etaexp.379` 已出（app-release.apk 48.8 MB）。
