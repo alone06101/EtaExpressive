@@ -226,15 +226,15 @@ class PublicGitHubSkillSourceTest {
             requests += request
             response(
                 request,
-                "---\nname: demo\ndescription: cached description\n---\n".toResponseBody("text\/plain".toMediaType()),
+                "---\nname: demo\ndescription: cached description\n---\n".toResponseBody("text/plain".toMediaType()),
             )
         }
         val inspection = GitHubSkillInspection(
-            repository = "example\/skills",
+            repository = "example/skills",
             ref = "main",
             commitSha = COMMIT_SHA,
             prefix = "skills",
-            candidates = listOf(GitHubSkillCandidate(name = "demo", path = "skills\/demo")),
+            candidates = listOf(GitHubSkillCandidate(name = "demo", path = "skills/demo")),
         )
         PublicGitHubSkillSource(temporaryFolder.root, client).use { source ->
             assertEquals("cached description", source.candidateDescription(inspection, inspection.candidates.single()))
@@ -251,10 +251,10 @@ class PublicGitHubSkillSourceTest {
         val requests = mutableListOf<Request>()
         val client = fakeClient { request ->
             requests += request
-            response(request, "---\nname: demo\n---\nbody\n".toResponseBody("text\/plain".toMediaType()))
+            response(request, "---\nname: demo\n---\nbody\n".toResponseBody("text/plain".toMediaType()))
         }
         val inspection = GitHubSkillInspection(
-            repository = "example\/skills",
+            repository = "example/skills",
             ref = "main",
             commitSha = COMMIT_SHA,
             prefix = null,
