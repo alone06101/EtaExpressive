@@ -419,3 +419,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `t4.e(Context)` → `return_const 9223372036854775807`
   - `du3.i(Object,Object)` → `remap_arg "1:p4#e=>p4#f"`
 - 装 385 → `pref-put` 新规则 → 重启 → 验证首页卡片。
+- 2026-12-27 14:2x：385 装好（versionCode 2026120840），`pref-put` 新规则 312 字符（`t4.e` return_const + `du3.i` remap_arg `1:p4#e=>p4#f`）。试过「不用重启」的捷径：kill lspd → `ksud services`（没拉起）→ 手动 `sh /data/adb/modules/zygisk_lsposed/service.sh` 拉起 lspd。结果 `lspctl status` 显示 `System server: not connected / Modules: 0 installed`，force-stop + 拉起 HyperIsland 后 modules 日志里没有 Eta 的 `[Dynamic]` 行——**daemon 重启后已跑的 zygote/system_server 不再接上，hook 等于失效，还是必须重启整机**。下次不要再试 ksud services 捷径。
