@@ -469,3 +469,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `restart_app`：`am force-stop <pkg>` + `monkey -p <pkg> -c android.intent.category.LAUNCHER 1`。
 - 接入点：`AgentDeviceToolCatalog`（ACTION_NAMES 加 `lsp_hook` + 函数 schema）、`AgentStructuredDeviceTools`（实例化 + 分派）、`AgentSensitiveToolPolicy`（敏感工具名单）、`AgentToolSearch`（标签「LSPosed 动态 hook」）、`AgentTraceFormatter`（`trace_dev_lsp_hook`，三种 strings.xml 都补）。
 - 待 CI 绿 → 装 387 → 在对话里直接让 AI 调 `lsp_hook`（scope_add / rules_set / restart_app）验证免重启链路。
+
+## ✅ lsp_hook 工具实测通过（2026-12-27 16:18，etaexp.387）
+
+- 装 387（versionCode 2026120842）后直接对话里调 `lsp_hook`：
+  - `rules_get` → `local=null, remote=<6 条规则>, inSync=false`（此前规则是 CLI 直写 DB 的，本地键空）
+  - `rules_set` 同 6 条规则 → `{"ok":true,"ruleCount":6,"remoteSynced":true}` —— 本地键 + XposedService 推 RemotePreferences 一步到位，**没重启手机**
+  - `restart_app com.web.czero` → `{"forceStopped":true,"launched":true}`；日志 16:18:16 立刻出现新的 `(com.web.czero)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=1`（仍是在 15:20 开机的那次会话里，未重启）
+- 结论：「改规则 → 推远端 → restart_app 让目标重载」免整机重启链路端到端打通；`scope_add` 仍然要整机重启（lspd 只在重启后读库）。
