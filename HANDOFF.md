@@ -477,3 +477,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `rules_set` 同 6 条规则 → `{"ok":true,"ruleCount":6,"remoteSynced":true}` —— 本地键 + XposedService 推 RemotePreferences 一步到位，**没重启手机**
   - `restart_app com.web.czero` → `{"forceStopped":true,"launched":true}`；日志 16:18:16 立刻出现新的 `(com.web.czero)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=1`（仍是在 15:20 开机的那次会话里，未重启）
 - 结论：「改规则 → 推远端 → restart_app 让目标重载」免整机重启链路端到端打通；`scope_add` 仍然要整机重启（lspd 只在重启后读库）。
+
+## HyperIsland 3.3.9 重新解锁（2026-12-27 16:23，免重启）
+
+- 新版本 3.3.9（versionCode 2026121002）换了混淆：`t4.e(Context)` 门禁不变（仍 `t4.e(this) <= now → donor_access_required`），但 StateFlow 实现类从 `du3` 变成 `hv3`（`t4.g` 里 `hv3Var.i(null, p4Var)`；`p4` 枚举 d/e/f 未变，dex 里 Lt4;/Lhv3;/Lp4; 都在，仍是默认包类）。
+- 用 `lsp_hook rules_set` 改第 2 条规则为 `{"pkg":"io.github.hyperisland","class":"hv3","method":"i","params":["java.lang.Object","java.lang.Object"],"action":"remap_arg","value":"1:p4#e=>p4#f"}`（6 条，remoteSynced=true，**没重启手机**），再 `lsp_hook restart_app io.github.hyperisland`。
+- 日志 16:22:55 `(io.github.hyperisland)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=2, missing=0`（重启前那一次 16:17:57 曾报 `未找到方法 i(...)` 是因为旧规则仍指向旧类 du3/hv3 尚未换，说明换名后必须先改规则）。
+- 经验：目标 app 升级后要重新跑 jadx 看类名有没有换（版本间混淆名会变）；规则改完 + restart_app 即可，不需要整机重启。
