@@ -11,7 +11,10 @@ internal enum class DynamicHookAction(val wire: String) {
     RETURN_CONST("return_const"),
 
     /** 先取原返回值，命中 value 里的 from 常量（`类#静态字段`）就换成 to。 */
-    REMAP_FIELD("remap_field");
+    REMAP_FIELD("remap_field"),
+
+    /** 把第 N 个入参从 from 静态字段常量换成 to 后再 proceed。value 形如 `1:p4#e=>p4#f`。 */
+    REMAP_ARG("remap_arg");
 
     companion object {
         fun fromWire(value: String): DynamicHookAction? =
@@ -62,6 +65,7 @@ internal object DynamicHookRuleParser {
         val value = obj.optString("value").trim().takeIf { it.isNotEmpty() }
         if (action == DynamicHookAction.RETURN_CONST && value == null) return null
         if (action == DynamicHookAction.REMAP_FIELD && value?.contains("=>") != true) return null
+        if (action == DynamicHookAction.REMAP_ARG && value?.contains("=>") != true) return null
         return DynamicHookRule(
             pkg = pkg,
             className = className,
@@ -113,6 +117,26 @@ internal data class DynamicHookFieldRemap(
             val index = side.lastIndexOf('#')
             if (index <= 0 || index == side.length - 1) return null
             return side.substring(0, index).trim() to side.substring(index + 1).trim()
+        }
+    }
+}
+
+/** `remap_arg` 的值：`<参数下标>:fromClass#FIELD=>toClass#FIELD`。 */
+internal data class DynamicHookArgRemap(
+    val argIndex: Int,
+    val fromClass: String,
+    val fromField: String,
+    val toClass: String,
+    val toField: String,
+) {
+    companion object {
+        fun parse(raw: String): DynamicHookArgRemap? {
+            val colon = raw.indexOf(':')
+            if (colon <= 0) return null
+            val index = raw.substring(0, colon).trim().toIntOrNull() ?: return null
+            if (index < 0) return null
+            val remap = DynamicHookFieldRemap.parse(raw.substring(colon + 1)) ?: return null
+            return DynamicHookArgRemap(index, remap.fromClass, remap.fromField, remap.toClass, remap.toField)
         }
     }
 }

@@ -49,6 +49,33 @@ internal object DynamicRuleHooks {
                     hooks.missing(id, description, "未找到方法 ${rule.method}($signature)")
                     return@forEachIndexed
                 }
+                if (rule.action == DynamicHookAction.REMAP_ARG) {
+                    val remap = DynamicHookArgRemap.parse(rule.value.orEmpty())
+                    val fromValue = remap?.let { staticFieldValue(classLoader, it.fromClass, it.fromField) }
+                    val toValue = remap?.let { staticFieldValue(classLoader, it.toClass, it.toField) }
+                    if (remap == null || fromValue == null || toValue == null) {
+                        hooks.missing(id, description, "未找到静态字段 ${rule.value}")
+                        return@forEachIndexed
+                    }
+                    targets.forEachIndexed { methodIndex, method ->
+                        hooks.intercept(
+                            id = "$id.m$methodIndex",
+                            executable = method,
+                            description = "$description (${method.parameterCount} args)",
+                        ) { chain ->
+                            val args = chain.args
+                            val index = remap.argIndex
+                            if (index >= args.size || args[index] != fromValue) {
+                                chain.proceed()
+                            } else {
+                                val patched = args.toMutableList()
+                                patched[index] = toValue
+                                chain.proceed(patched.toTypedArray())
+                            }
+                        }
+                    }
+                    return@forEachIndexed
+                }
                 if (rule.action == DynamicHookAction.REMAP_FIELD) {
                     val remap = DynamicHookFieldRemap.parse(rule.value.orEmpty())
                     val fromValue = remap?.let { staticFieldValue(classLoader, it.fromClass, it.fromField) }
@@ -82,6 +109,7 @@ internal object DynamicRuleHooks {
                             DynamicHookAction.RETURN_CONST ->
                                 DynamicHookValueCoercer.coerce(rule.value, method.returnType.name)
                             DynamicHookAction.REMAP_FIELD -> null
+                            DynamicHookAction.REMAP_ARG -> null
                         }
                     }
                 }

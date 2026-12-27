@@ -104,4 +104,32 @@ class DynamicHookRuleParserTest {
         assertEquals(null, DynamicHookFieldRemap.parse("no-arrow"))
         assertEquals(null, DynamicHookFieldRemap.parse("only#one"))
     }
+    @Test
+    fun `remap_arg rule parses index and both field sides`() {
+        val raw = """
+            {"rules":[{"pkg":"io.github.hyperisland","class":"du3","method":"i",
+            "params":["java.lang.Object","java.lang.Object"],"action":"remap_arg","value":"1:p4#e=>p4#f"}]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(1, rules.size)
+        val remap = DynamicHookArgRemap.parse(rules.single().value.orEmpty())
+        assertEquals(1, remap?.argIndex)
+        assertEquals("p4", remap?.fromClass)
+        assertEquals("e", remap?.fromField)
+        assertEquals("f", remap?.toField)
+    }
+
+    @Test
+    fun `remap_arg rejects missing index or arrow`() {
+        assertEquals(null, DynamicHookArgRemap.parse("p4#e=>p4#f"))
+        assertEquals(null, DynamicHookArgRemap.parse("-1:p4#e=>p4#f"))
+        assertEquals(null, DynamicHookArgRemap.parse("1:p4#e"))
+        assertTrue(
+            DynamicHookRuleParser.parse(
+                """[{"pkg":"a.b","class":"c","method":"d","action":"remap_arg","value":"nope"}]""",
+            ).isEmpty(),
+        )
+    }
 }
