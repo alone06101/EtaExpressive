@@ -780,6 +780,7 @@
   <string name="tool_manage_app">應用管理</string>
   <string name="tool_manage_file">檔案管理</string>
   <string name="tool_system_property">系統屬性</string>
+  <string name="tool_lsp_hook">LSPosed dynamic hook</string>
   <string name="tool_display_control">顯示控制</string>
   <string name="tool_deep_launch">深度啟動</string>
   <string name="tool_package_control">套件管理</string>

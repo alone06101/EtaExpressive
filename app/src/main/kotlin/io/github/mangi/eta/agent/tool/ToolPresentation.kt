@@ -198,6 +198,7 @@ internal object ToolPresentation {
         "manage_app" -> R.string.tool_manage_app
         "manage_file" -> R.string.tool_manage_file
         "system_property" -> R.string.tool_system_property
+        "lsp_hook" -> R.string.tool_lsp_hook
         "display_control" -> R.string.tool_display_control
         "deep_launch" -> R.string.tool_deep_launch
         "package_control" -> R.string.tool_package_control
@@ -351,6 +352,7 @@ internal object ToolPresentation {
         "manage_app" -> Icons.Rounded.Apps
         "manage_file" -> Icons.Rounded.Folder
         "system_property" -> Icons.Rounded.Tune
+        "lsp_hook" -> Icons.Rounded.Extension
         "display_control" -> Icons.Rounded.AspectRatio
         "deep_launch" -> Icons.Rounded.RocketLaunch
         "package_control" -> Icons.Rounded.Apps

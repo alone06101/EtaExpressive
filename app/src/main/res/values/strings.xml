@@ -724,6 +724,7 @@
   <string name="tool_manage_app">Manage apps</string>
   <string name="tool_manage_file">File manager</string>
   <string name="tool_system_property">System property</string>
+  <string name="tool_lsp_hook">LSPosed dynamic hook</string>
   <string name="tool_display_control">Display control</string>
   <string name="tool_deep_launch">Deep launch</string>
   <string name="tool_package_control">Package control</string>
