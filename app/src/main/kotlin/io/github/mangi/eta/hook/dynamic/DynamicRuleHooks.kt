@@ -6,12 +6,24 @@ import io.github.mangi.eta.core.HookRegistrar
 import io.github.mangi.eta.core.HookSupport
 import io.github.mangi.eta.core.ModuleLogger
 import java.lang.reflect.Method
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 动态规则 hook：规则来自 RemotePreferences（key 见 Prefs.Keys.DYNAMIC_HOOK_RULES），
  * 模块进程启动时按包名过滤安装。找不到类 / 方法只记 missing，不影响内置 hook 组。
  */
 internal object DynamicRuleHooks {
+
+    /** 每条规则在当前进程的命中计数；用于「安装了但没生效」的诊断（首次命中 + 每 100 次打一条日志）。 */
+    private val hitCounts = ConcurrentHashMap<String, AtomicInteger>()
+
+    private fun noteHit(logger: ModuleLogger, key: String, description: String) {
+        val count = hitCounts.computeIfAbsent(key) { AtomicInteger() }.incrementAndGet()
+        if (count == 1 || count % 100 == 0) {
+            logger.info("命中 $description（第 $count 次）")
+        }
+    }
 
     /** 当前进程是否被某条动态规则覆盖（`pkg` 或其子进程 `pkg:xxx`）。 */
     fun matchesProcess(processName: String?, rules: List<DynamicHookRule>): Boolean {
@@ -64,6 +76,7 @@ internal object DynamicRuleHooks {
                             executable = method,
                             description = "$description (${method.parameterCount} args)",
                         ) { chain ->
+                            noteHit(hooks.logger, "$description#m$methodIndex", description)
                             val args = chain.args
                             val index = remap.argIndex
                             if (index >= args.size || args[index] != fromValue) {
@@ -91,6 +104,7 @@ internal object DynamicRuleHooks {
                             executable = method,
                             description = "$description (${method.parameterCount} args)",
                         ) { chain ->
+                            noteHit(hooks.logger, "$description#m$methodIndex", description)
                             val original = chain.proceed()
                             if (original != null && original == fromValue) toValue else original
                         }
@@ -103,6 +117,7 @@ internal object DynamicRuleHooks {
                         executable = method,
                         description = "$description (${method.parameterCount} args)",
                     ) {
+                        noteHit(hooks.logger, "$description#m$methodIndex", description)
                         when (rule.action) {
                             DynamicHookAction.RETURN_TRUE -> true
                             DynamicHookAction.RETURN_FALSE -> false

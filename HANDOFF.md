@@ -502,3 +502,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 回滚：`rules_restore` → 17:35:00 `installed=2, missing=0`，`remainingHistory=0`，`remoteSynced=true`。
 - `scope_request io.github.hyperisland`（本就在作用域内）→ `requested=true`；`EtaApp.serviceInstance` 在线、`XposedService.requestScope` 调用成功。带「未在作用域」的审批弹窗流程留给用户实际使用时验。
 - 定位脚本 `tools/locate_lsp_gate.py` py_compile 通过（jadx + 关键词）。
+
+## 推进记录：389 = 命中计数 + 升级巡检 + scope_request 实测结论（2026-12-28）
+
+- `scope_request` 实测：`lsp_hook scope_request com.android.settings` 返回 `requested=true`，但本机 LSPosed 2.2.3 **没有安装 manager 包**（`pm list packages | grep lsposed` 只有 `org.lsposed.corepatch`），既无审批弹窗也无通知（`dumpsys notification` 只有 `lsposed_module_scope` 频道，无活动通知），`scope` 表未变（`scope_list` 仍 7 条）。→ 本机这条路暂时走不通，作用域变更仍用 `scope_add` + 整机重启。
+- 命中计数：`DynamicRuleHooks.noteHit`（每进程 `ConcurrentHashMap<String, AtomicInteger>`，首命中与每 100 次打一条 info 日志）。
+- 升级巡检：`lsp_hook upgrade_check` 用 `dumpsys package <pkg>` 读 `versionCode`，与 `DYNAMIC_HOOK_PACKAGE_VERSIONS` 里上次记录比对，返回 `changed` 列表 + 提示重跑 `tools/locate_lsp_gate.py`。

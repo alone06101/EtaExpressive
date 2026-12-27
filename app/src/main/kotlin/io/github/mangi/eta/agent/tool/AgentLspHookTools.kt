@@ -45,10 +45,11 @@ internal class AgentLspHookTools(
             "rules_get" -> rulesGet()
             "rules_set" -> rulesSet(args)
             "rules_restore" -> rulesRestore()
+            "upgrade_check" -> upgradeCheck()
             "restart_app" -> restartApp(args)
             else -> error(
                 "INVALID_ARGUMENT",
-                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_restore / restart_app",
+                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_restore / upgrade_check / restart_app",
             )
         }
     }
@@ -222,6 +223,56 @@ internal class AgentLspHookTools(
         val trimmed = JSONArray()
         for (index in safeDrop until history.length()) trimmed.put(history.opt(index))
         return trimmed
+    }
+
+    /**
+     * 目标 App 升级巡检：把当前规则覆盖到的包（不含模块自己）记下 versionCode；
+     * 下次调用时和上次记录比对，列出有变化的包，提醒重新反编译并把规则里的类名改过来。
+     */
+    private fun upgradeCheck(): String {
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val rules = DynamicHookRuleParser.parse(
+            prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null) ?: return error("NO_RULES", "本地没有规则，先 rules_set"),
+        )
+        val packages = rules.map { it.pkg }.filter { it != context.packageName }.distinct()
+        if (packages.isEmpty()) return error("NO_RULES", "规则里没有目标包")
+        val previous = runCatching {
+            JSONObject(prefs.getString(Prefs.Keys.DYNAMIC_HOOK_PACKAGE_VERSIONS, null) ?: "{}")
+        }.getOrDefault(JSONObject())
+        val current = JSONObject()
+        val changed = JSONArray()
+        for (pkg in packages) {
+            val version = installedVersionCode(pkg) ?: continue
+            current.put(pkg, version)
+            val before = previous.optLong(pkg, -1L)
+            if (before > 0 && before != version) {
+                changed.put(JSONObject().put("package", pkg).put("was", before).put("now", version))
+            }
+        }
+        prefs.edit()
+            .putString(Prefs.Keys.DYNAMIC_HOOK_PACKAGE_VERSIONS, current.toString())
+            .apply()
+        return ok(
+            JSONObject()
+                .put("checked", JSONArray(packages))
+                .put("changed", changed)
+                .put(
+                    "note",
+                    if (changed.length() > 0) {
+                        "有目标 App 升级了：重新反编译它（tools/locate_lsp_gate.py），把规则里的类/方法名改对再 rules_set"
+                    } else {
+                        "目标 App 版本没变"
+                    },
+                ),
+        )
+    }
+
+    private fun installedVersionCode(packageName: String): Long? {
+        if (!PACKAGE_PATTERN.matches(packageName)) return null
+        val result = root.execute("dumpsys package $packageName", timeoutMillis = COMMAND_TIMEOUT_MS)
+        if (!result.ok) return null
+        return Regex("versionCode=(\\d+)").find(result.stdout)?.groupValues?.getOrNull(1)?.toLongOrNull()
     }
 
     // ---------------------------------------------------------------- restart

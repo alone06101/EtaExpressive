@@ -861,7 +861,7 @@ internal object AgentDeviceToolCatalog {
                         "action" to enumString(
                             "Action",
                             "scope_list", "scope_add", "scope_remove", "scope_request",
-                            "rules_get", "rules_set", "rules_restore", "restart_app",
+                            "rules_get", "rules_set", "rules_restore", "upgrade_check", "restart_app",
                         ),
                         "package" to string("Target package name for scope_add/scope_remove/restart_app", 128),
                         "rules" to string("Rules JSON for rules_set: {\"rules\":[{pkg,class,method,params?,action,value?}]}", 16000),
