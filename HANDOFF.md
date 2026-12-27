@@ -508,3 +508,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `scope_request` 实测：`lsp_hook scope_request com.android.settings` 返回 `requested=true`，但本机 LSPosed 2.2.3 **没有安装 manager 包**（`pm list packages | grep lsposed` 只有 `org.lsposed.corepatch`），既无审批弹窗也无通知（`dumpsys notification` 只有 `lsposed_module_scope` 频道，无活动通知），`scope` 表未变（`scope_list` 仍 7 条）。→ 本机这条路暂时走不通，作用域变更仍用 `scope_add` + 整机重启。
 - 命中计数：`DynamicRuleHooks.noteHit`（每进程 `ConcurrentHashMap<String, AtomicInteger>`，首命中与每 100 次打一条 info 日志）。
 - 升级巡检：`lsp_hook upgrade_check` 用 `dumpsys package <pkg>` 读 `versionCode`，与 `DYNAMIC_HOOK_PACKAGE_VERSIONS` 里上次记录比对，返回 `changed` 列表 + 提示重跑 `tools/locate_lsp_gate.py`。
+
+## 其他任务巡检：B站空降助手兼容层（2026-12-27 18:1x）
+
+- 390 已经装（versionCode 2026120845）。
+- `sbproxy` 状态一切正常：`/data/local/sbproxy/handler` 3072B md5 `6dd48b02…9af`（v3）、`nc -lk -p 8129 -s 127.0.0.1 -e handler` 在跑（pid 9089，`/proc/net/tcp` 有 1FC1 监听）、`/data/adb/service.d/sbproxy.sh` 在位、`biliroaming.xml` 的 `sb_server` = `http://127.0.0.1:8129`、bili 9.13.0（9130500）。
+- 冒烟：`GET http://127.0.0.1:8129/api/skipSegments?videoID=BV1GJ411x7h7&categories=["sponsor"]` → 200 `[]`；连续 8 次 → 全 200，`/data/local/sbproxy/tmp` 请求后仍 0 个文件（v3 trap 清理有效，没再堆积）。
