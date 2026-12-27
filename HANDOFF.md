@@ -451,3 +451,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 反编译（/tmp/cy-dec + /tmp/cy-sm）：`F0.V(Context,String)` 验 blob（`CY1|data|k(context)` + ECDSA）；`F0.W(String,String)` 同款校验；`F0.a(StyleActivity)` 弹激活框；`StyleActivity.onResume` 见 `chengyin_license`(MODE=4) 里有 `blob` 就 `F0.H` 广播 `chengyin_lic` 给 SystemUI，不再校验；`F0.E/F/p` 编译期恒 true。
 - 处理：`scope-add io.github.mangi.eta io.github.lbao39913_png.chengyin 0`（现 7 条 scope）；`pref-put` 规则共 6 条（963 字符）新增三条：`io.github.lbao39913_png.chengyin.F0.V(Context,String)->return_true`、`F0.W(String,String)->return_true`、`F0.a(StyleActivity)->return_null`；另写假 blob 进 `/data/data/io.github.lbao39913_png.chengyin/shared_prefs/chengyin_license.xml`（`blob=AAAAAAAA|BBBBBBBB`、`code=CY-FAKE-FAKE-FAKE`，备份 `/data/local/tmp/eta/re/chengyin_license_20261227.bak`，改前 force-stop）。
 - 注意：距上次重启（14:26）没再重启过，所以 **CZero 那条也还没生效**；下次重启后一并验。
+
+## ✅ 三个目标全部生效（2026-12-27 15:37）
+
+- 重启（uptime 17 min，lspd pid 3181）后日志：
+  - `(io.github.lbao39913_png.chengyin)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=3, missing=0, failed=0, skipped=0`（15:22:05 / 15:27:43，含 `:fx` 子进程）
+  - `(com.web.czero)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=1, missing=0, failed=0, skipped=0`（15:24:28）
+  - `(io.github.hyperisland)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=2, missing=0, failed=0, skipped=0`（前一轮已验证）
+- 用户确认：重启后 CZero / CHENGYin 均正常生效。三个靶（HyperIsland 捐赠版、CZero 支持者、CHENGYin 激活码）全部走「Eta 动态规则 + LpsLpsosedCli 写库」完成，未重打包任何 APK。
+- 现有规则 6 条（963 字符，`eta_prefs/dynamic_hook_rules`）：hyperisland `t4.e` return_const、hyperisland `du3.i` remap_arg、czero `ct0.c` return_true、chengyin `F0.V`/`F0.W` return_true、chengyin `F0.a` return_null。scope 7 条。
