@@ -114,6 +114,8 @@ internal object AgentToolRequirements {
             // Root 深度控制：全部依赖系统命令直达，无 Root 时对模型隐藏，避免必然失败的调用。
             "search_settings", "dumpsys_diag", "system_property", "display_control",
             "deep_launch", "package_control", "user_control", "appops_control", "power_control",
+            // LSPosed 动态 hook：作用域写库与规则下发都要 Root（app_process 直连配置库）。
+            "lsp_hook",
         )
         // 日历读写优先走运行时权限 + CalendarContract；无 Root 且未授权时，写入降级为预填界面。
         register(
