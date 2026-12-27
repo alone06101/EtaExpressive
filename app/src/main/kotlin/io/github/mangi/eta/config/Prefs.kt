@@ -58,6 +58,8 @@ internal object Prefs {
         const val AGENT_REQUIRE_PREFIX = "agent_require_prefix"
         /** 动态 hook 规则（JSON 文本，由 agent 写入，模块进程读取）。 */
         const val DYNAMIC_HOOK_RULES = "dynamic_hook_rules"
+        /** 动态 hook 规则的历史快照（JSON 数组，最多 5 条，供 rules_restore 回滚）。 */
+        const val DYNAMIC_HOOK_RULES_HISTORY = "dynamic_hook_rules_history"
         const val AGENT_TERMINAL_TOOLS = "agent_terminal_tools"
 
         /**

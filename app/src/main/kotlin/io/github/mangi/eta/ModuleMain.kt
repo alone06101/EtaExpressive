@@ -1,5 +1,6 @@
 package io.github.mangi.eta
 
+import android.content.SharedPreferences
 import io.github.libxposed.api.XposedModule
 import io.github.libxposed.api.XposedInterface.HookHandle
 import io.github.libxposed.api.XposedModuleInterface.ModuleLoadedParam
@@ -7,6 +8,7 @@ import io.github.libxposed.api.XposedModuleInterface.PackageReadyParam
 import io.github.libxposed.api.XposedModuleInterface.SystemServerStartingParam
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.core.HookInstallation
+import io.github.mangi.eta.core.HookInstallReport
 import io.github.mangi.eta.core.ModuleConfig
 import io.github.mangi.eta.core.ModuleLogger
 import io.github.mangi.eta.core.safeLogType
@@ -28,8 +30,13 @@ class ModuleMain : XposedModule() {
 
     private val logger = ModuleLogger(this)
     private var currentProcessName: String? = null
-    // 当前未启用热重载；保留句柄用于未来显式 unhook/replace，而不是维持 Hook 生效。
+    // 保留句柄用于显式 unhook/replace：动态规则热重载要靠它们卸载旧链再装新链。
     private val hookHandles = mutableListOf<HookHandle>()
+    private var dynamicHandles: List<HookHandle> = emptyList()
+    private var dynamicPackage: String? = null
+    private var dynamicClassLoader: ClassLoader? = null
+    private var dynamicListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var dynamicGeneration: Int = 0
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
         currentProcessName = param.processName
@@ -118,25 +125,73 @@ class ModuleMain : XposedModule() {
                 }
             }
 
-            else -> {
-                val rules = dynamicRules()
-                if (DynamicRuleHooks.rulesForPackage(rules, param.packageName).isNotEmpty()) {
-                    recordInstallation(
-                        DynamicRuleHooks.install(
-                            module = this,
-                            rootLogger = logger,
-                            classLoader = param.classLoader,
-                            packageName = param.packageName,
-                            rules = rules,
-                        )
-                    )
-                }
-            }
+            else -> installDynamicHooks(param)
         }
     }
 
     private fun dynamicRules(): List<DynamicHookRule> =
         DynamicHookRuleParser.parse(Prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, ""))
+
+    /**
+     * 动态规则安装（ontPackageReady 的 else 分支）。只有包名被规则命中才装；
+     * 装完挂一个 RemotePreferences 监听：规则被改（rules_set 经 XposedService 推送）时
+     * 卸载旧链、按新规则重装，不必重启目标应用。
+     */
+    private fun installDynamicHooks(param: PackageReadyParam) {
+        val rules = dynamicRules()
+        if (DynamicRuleHooks.rulesForPackage(rules, param.packageName).isEmpty()) return
+        dynamicPackage = param.packageName
+        dynamicClassLoader = param.classLoader
+        recordInstallation(reloadDynamicHooks(install = true))
+        ensureDynamicRuleListener()
+    }
+
+    private fun ensureDynamicRuleListener() {
+        if (dynamicListener != null) return
+        val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+            if (key == null || key == Prefs.Keys.DYNAMIC_HOOK_RULES) {
+                runCatching { reloadDynamicHooks(install = false) }
+                    .onFailure { error -> logger.error("动态规则热重载失败", error) }
+            }
+        }
+        if (Prefs.registerRemoteListener(listener)) {
+            dynamicListener = listener
+        }
+    }
+
+    private fun reloadDynamicHooks(install: Boolean): HookInstallation {
+        val packageName = dynamicPackage ?: return emptyDynamicInstallation()
+        val classLoader = dynamicClassLoader ?: return emptyDynamicInstallation()
+        dynamicHandles.forEach { handle ->
+            runCatching { handle.unhook() }
+                .onFailure { error -> logger.warn("卸载旧动态 hook 失败: ${error.javaClass.simpleName}") }
+        }
+        hookHandles.removeAll(dynamicHandles.toSet())
+        dynamicHandles = emptyList()
+        val rules = dynamicRules()
+        if (DynamicRuleHooks.rulesForPackage(rules, packageName).isEmpty()) {
+            logger.scoped("Dynamic").info("规则已清空，动态 hook 已全部卸载")
+            return emptyDynamicInstallation()
+        }
+        dynamicGeneration += 1
+        val installation = DynamicRuleHooks.install(
+            module = this,
+            rootLogger = logger,
+            classLoader = classLoader,
+            packageName = packageName,
+            rules = rules,
+            generation = dynamicGeneration,
+        )
+        dynamicHandles = installation.handles
+        if (!install) {
+            hookHandles += installation.handles
+            logger.scoped(installation.report.group).info(installation.report.summary())
+        }
+        return installation
+    }
+
+    private fun emptyDynamicInstallation(): HookInstallation =
+        HookInstallation(HookInstallReport("Dynamic", emptyList()), emptyList())
 
     private fun recordInstallation(installation: HookInstallation) {
         hookHandles += installation.handles

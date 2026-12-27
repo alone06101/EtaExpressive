@@ -485,3 +485,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 日志 16:22:55 `(io.github.hyperisland)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=2, missing=0`（重启前那一次 16:17:57 曾报 `未找到方法 i(...)` 是因为旧规则仍指向旧类 du3/hv3 尚未换，说明换名后必须先改规则）。
 - 经验：目标 app 升级后要重新跑 jadx 看类名有没有换（版本间混淆名会变）；规则改完 + restart_app 即可，不需要整机重启。
 - 用户确认（2026-12-27 16:2x）：HyperIsland 3.3.9 捐赠版已重新激活（installed=2），`lsp_hook` 的 rules_set + restart_app 免重启链路再次走通。
+
+## 推进记录：388 = 热重载 + 规则回滚 + scope_request + 定位脚本 + Skill 更新（2026-12-27）
+
+- A 热重载：`ModuleMain` 里动态 hook 改由 `installDynamicHooks` 管理，挂 `Prefs.registerRemoteListener` 监听 `dynamic_hook_rules` 变化 → `reloadDynamicHooks` 先 `HookHandle.unhook()` 再重装；`DynamicRuleHooks.install` 加 `generation` 参数，hook id 变 `dynamic.g<世代>.ruleN` 避免重复注册冲突。`HookInstallReport("Dynamic", emptyList())` 用于空安装兜底。
+- D 回滚：`Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY`（JSON 数组，最多 5 条）——`rules_set` 覆盖前 `pushHistory` 存旧值，新增 `rules_restore` 弹最后一条并回推远端，`rules_get` 加 `historyCount`。
+- B scope：新增 `scope_request` action，走 `XposedService.requestScope(listOf(pkg), listener)`（libxposed service 102 有该 API；回调 `OnScopeEventListener.onScopeRequestApproved/onScopeRequestFailed`，当前为空实现，仅回执已发起），服务不可用时代码里提示退化用 `scope_add`。
+- C 定位：新增 `tools/locate_lsp_gate.py`（jadx --no-res + 关键词 `donor_access_required`/`donor-activation`/`supporter_required` 搜候选类，`defpackage.X` 还原成真实默认包类名）。
+- E Skill：`eta-lsp-hook.zip` 更新（3642 字节 sha `d9a5f64b…930b`）：`lsp_hook` 工具用法、升级后混淆名会变、`scope_request`、`locate_lsp_gate.py`；`index.json` sha/bytes 同步。
+- 待 CI 绿 → 用户装 388 → 验证热重载/rules_restore。

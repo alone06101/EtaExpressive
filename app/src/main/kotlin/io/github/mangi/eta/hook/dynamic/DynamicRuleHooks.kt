@@ -30,12 +30,13 @@ internal object DynamicRuleHooks {
         classLoader: ClassLoader,
         packageName: String,
         rules: List<DynamicHookRule>,
+        generation: Int = 0,
     ): HookInstallation {
         val hooks = HookRegistrar(module, rootLogger, "Dynamic")
         return hooks.install {
             rulesForPackage(rules, packageName).forEachIndexed { index, rule ->
                 val description = "${rule.className}.${rule.method} -> ${rule.action.wire}"
-                val id = "dynamic.rule$index"
+                val id = "dynamic.g$generation.rule$index"
                 val clazz = HookSupport.findClassOrNull(classLoader, rule.className)
                 if (clazz == null) {
                     hooks.missing(id, description, "未找到类 ${rule.className}")

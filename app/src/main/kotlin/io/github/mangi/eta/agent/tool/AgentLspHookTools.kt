@@ -6,6 +6,7 @@ import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import io.github.libxposed.service.XposedService
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -39,13 +40,15 @@ internal class AgentLspHookTools(
         return when (action) {
             "scope_list" -> scopeList()
             "scope_add" -> scopeChange(args, add = true)
+            "scope_request" -> scopeRequest(args)
             "scope_remove" -> scopeChange(args, add = false)
             "rules_get" -> rulesGet()
             "rules_set" -> rulesSet(args)
+            "rules_restore" -> rulesRestore()
             "restart_app" -> restartApp(args)
             else -> error(
                 "INVALID_ARGUMENT",
-                "action 仅支持 scope_list / scope_add / scope_remove / rules_get / rules_set / restart_app",
+                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_restore / restart_app",
             )
         }
     }
@@ -61,6 +64,40 @@ internal class AgentLspHookTools(
                 .put("module", MODULE_PACKAGE)
                 .put("scopes", JSONArray(packages)),
         )
+    }
+
+    /**
+     * 走 XposedService.requestScope 申请自适应作用域（approve 后 LSPosed 侧即时生效，不用重启手机）。
+     * 只有框架服务在线时可用；框架不支持或未就绪时退回 scope_add（写库，需要重启）。
+     */
+    private fun scopeRequest(args: JSONObject): String {
+        val pkg = args.optString("package").trim()
+        if (!PACKAGE_PATTERN.matches(pkg)) {
+            return error("INVALID_ARGUMENT", "package 必须是合法的应用包名")
+        }
+        if (pkg == MODULE_PACKAGE) {
+            return error("INVALID_ARGUMENT", "不能把模块自身写进自己的作用域")
+        }
+        val service = EtaApp.serviceInstance
+            ?: return error(
+                "SERVICE_UNAVAILABLE",
+                "XposedService 尚未就绪；改用 scope_add（写库，需要重启手机后生效）",
+            )
+        val listener = object : XposedService.OnScopeEventListener {
+            override fun onScopeRequestApproved(packages: List<String>) = Unit
+            override fun onScopeRequestFailed(message: String) = Unit
+        }
+        return runCatching {
+            service.requestScope(listOf(pkg), listener)
+            ok(
+                JSONObject()
+                    .put("package", pkg)
+                    .put("requested", true)
+                    .put("note", "已发起自适应作用域请求；LSPosed 侧同意后无需重启手机，restart_app 重开目标包即可加载模块"),
+            )
+        }.getOrElse { error ->
+            error("SCOPE_REQUEST_FAILED", "发起作用域请求失败：${error.message ?: error.javaClass.simpleName}")
+        }
     }
 
     private fun scopeChange(args: JSONObject, add: Boolean): String {
@@ -88,11 +125,15 @@ internal class AgentLspHookTools(
         val local = Prefs.localAgentPreferences()?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
         val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
             ?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        val history = runCatching {
+            JSONArray(Prefs.localAgentPreferences()?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY, null) ?: "[]")
+        }.getOrDefault(JSONArray())
         return ok(
             JSONObject()
                 .put("local", local ?: JSONObject.NULL)
                 .put("remote", remote ?: JSONObject.NULL)
-                .put("inSync", local != null && local == remote),
+                .put("inSync", local != null && local == remote)
+                .put("historyCount", history.length()),
         )
     }
 
@@ -105,6 +146,8 @@ internal class AgentLspHookTools(
         }
         val prefs = Prefs.localAgentPreferences()
             ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val previous = prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        if (!previous.isNullOrBlank() && previous != raw) pushHistory(prefs, previous)
         val committed = runCatching {
             prefs.edit().putString(Prefs.Keys.DYNAMIC_HOOK_RULES, raw).commit()
         }.getOrDefault(false)
@@ -126,6 +169,59 @@ internal class AgentLspHookTools(
                     },
                 ),
         )
+    }
+
+    private fun rulesRestore(): String {
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val history = historyOf(prefs)
+        if (history.length() == 0) {
+            return error("NO_HISTORY", "没有可回滚的规则快照（只有 rules_set 改过规则才会留快照）")
+        }
+        val last = history.optJSONObject(history.length() - 1)?.optString("rules").orEmpty()
+        if (last.isBlank()) return error("NO_HISTORY", "最后一条快照为空")
+        val committed = runCatching {
+            prefs.edit()
+                .putString(Prefs.Keys.DYNAMIC_HOOK_RULES, last)
+                .putString(
+                    Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY,
+                    trimHistory(history, drop = 1).toString(),
+                )
+                .commit()
+        }.getOrDefault(false)
+        if (!committed) return error("WRITE_FAILED", "规则回滚写入失败")
+        runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        return ok(
+            JSONObject()
+                .put("restored", last)
+                .put("remoteSynced", remote == last)
+                .put("remainingHistory", history.length() - 1),
+        )
+    }
+
+    private fun historyOf(prefs: android.content.SharedPreferences): JSONArray = runCatching {
+        JSONArray(prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY, null) ?: "[]")
+    }.getOrDefault(JSONArray())
+
+    private fun pushHistory(prefs: android.content.SharedPreferences, previous: String) {
+        val history = historyOf(prefs)
+        history.put(JSONObject().put("ts", System.currentTimeMillis()).put("rules", previous))
+        prefs.edit()
+            .putString(
+                Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY,
+                trimHistory(history, drop = history.length().coerceAtLeast(0) - HISTORY_LIMIT)
+                    .toString(),
+            )
+            .apply()
+    }
+
+    private fun trimHistory(history: JSONArray, drop: Int): JSONArray {
+        val safeDrop = drop.coerceAtLeast(0)
+        val trimmed = JSONArray()
+        for (index in safeDrop until history.length()) trimmed.put(history.opt(index))
+        return trimmed
     }
 
     // ---------------------------------------------------------------- restart
@@ -195,6 +291,7 @@ internal class AgentLspHookTools(
         const val MODULE_PACKAGE = "io.github.mangi.eta"
         const val CLI_CLASS = "io.github.mangi.eta.agent.lsp.LspLsposedCli"
         const val COMMAND_TIMEOUT_MS = 30_000L
+        const val HISTORY_LIMIT = 5
         val PACKAGE_PATTERN = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
     }
 }
