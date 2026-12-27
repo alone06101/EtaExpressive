@@ -484,3 +484,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 用 `lsp_hook rules_set` 改第 2 条规则为 `{"pkg":"io.github.hyperisland","class":"hv3","method":"i","params":["java.lang.Object","java.lang.Object"],"action":"remap_arg","value":"1:p4#e=>p4#f"}`（6 条，remoteSynced=true，**没重启手机**），再 `lsp_hook restart_app io.github.hyperisland`。
 - 日志 16:22:55 `(io.github.hyperisland)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=2, missing=0`（重启前那一次 16:17:57 曾报 `未找到方法 i(...)` 是因为旧规则仍指向旧类 du3/hv3 尚未换，说明换名后必须先改规则）。
 - 经验：目标 app 升级后要重新跑 jadx 看类名有没有换（版本间混淆名会变）；规则改完 + restart_app 即可，不需要整机重启。
+- 用户确认（2026-12-27 16:2x）：HyperIsland 3.3.9 捐赠版已重新激活（installed=2），`lsp_hook` 的 rules_set + restart_app 免重启链路再次走通。
