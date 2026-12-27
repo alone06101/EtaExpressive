@@ -494,3 +494,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - C 定位：新增 `tools/locate_lsp_gate.py`（jadx --no-res + 关键词 `donor_access_required`/`donor-activation`/`supporter_required` 搜候选类，`defpackage.X` 还原成真实默认包类名）。
 - E Skill：`eta-lsp-hook.zip` 更新（3642 字节 sha `d9a5f64b…930b`）：`lsp_hook` 工具用法、升级后混淆名会变、`scope_request`、`locate_lsp_gate.py`；`index.json` sha/bytes 同步。
 - 待 CI 绿 → 用户装 388 → 验证热重载/rules_restore。
+
+## ✅ 388 实测：热重载 + 回滚 + scope_request 都通（2026-12-27 17:35）
+
+- 装 388（versionCode 2026120843）。`lsp_hook rules_get` → `inSync=true, historyCount=0`。
+- 热重载：`restart_app io.github.hyperisland` 后日志 17:34:25 `installed=2`；随后 `rules_set` 塞一条假规则（`no.Such.nope -> return_true`，7 条）→ 17:34:41 同进程立刻出现 `[Dynamic] 未找到类 no.Such` + `Hook 安装完成: installed=2, missing=1` —— **没重启目标**，RemotePreferences 变更回调确实触发了 `reloadDynamicHooks`（旧链 unhook，新链上）。
+- 回滚：`rules_restore` → 17:35:00 `installed=2, missing=0`，`remainingHistory=0`，`remoteSynced=true`。
+- `scope_request io.github.hyperisland`（本就在作用域内）→ `requested=true`；`EtaApp.serviceInstance` 在线、`XposedService.requestScope` 调用成功。带「未在作用域」的审批弹窗流程留给用户实际使用时验。
+- 定位脚本 `tools/locate_lsp_gate.py` py_compile 通过（jadx + 关键词）。
