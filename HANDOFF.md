@@ -420,3 +420,13 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `du3.i(Object,Object)` → `remap_arg "1:p4#e=>p4#f"`
 - 装 385 → `pref-put` 新规则 → 重启 → 验证首页卡片。
 - 2026-12-27 14:2x：385 装好（versionCode 2026120840），`pref-put` 新规则 312 字符（`t4.e` return_const + `du3.i` remap_arg `1:p4#e=>p4#f`）。试过「不用重启」的捷径：kill lspd → `ksud services`（没拉起）→ 手动 `sh /data/adb/modules/zygisk_lsposed/service.sh` 拉起 lspd。结果 `lspctl status` 显示 `System server: not connected / Modules: 0 installed`，force-stop + 拉起 HyperIsland 后 modules 日志里没有 Eta 的 `[Dynamic]` 行——**daemon 重启后已跑的 zygote/system_server 不再接上，hook 等于失效，还是必须重启整机**。下次不要再试 ksud services 捷径。
+
+## ✅ M5 验收通过：HyperIsland 捐赠版 UI 变「已激活」（2026-12-27 14:30）
+
+- 重启后（uptime 4 min，lspd pid 3197）日志：`(io.github.hyperisland)[io.github.mangi.eta,Eta,…] [Dynamic] Hook 安装完成: installed=2, missing=0, failed=0, skipped=0`（14:27:26）。
+- 用户截图：首页金色皇冠卡片 `已激活 / 当前设备已激活捐赠版`，软件版本 3.3.8，框架 LSPosed 2.2.3 (7989) API 102。
+- 生效的两条动态规则（`eta_prefs/dynamic_hook_rules`，312 字符）：
+  1. `io.github.hyperisland` → `t4.e(android.content.Context)` → `return_const 9223372036854775807`（录屏/动态照片门禁 `t4.e(this) <= now`）
+  2. `io.github.hyperisland` → `du3.i(java.lang.Object,java.lang.Object)` → `remap_arg 1:p4#e=>p4#f`（StateFlow 写入时把 `p4.INACTIVE` 换成 `p4.ACTIVE`，UI 卡片由此变已激活）
+- 整条「AI 写规则 → 自动勾 LSPosed 作用域 → 目标应用解锁」的首个 demo 闭环完成：scope 由 `LspLsposedCli scope-add`（root 侧 app_process 直连 modules_config.db）写入、规则由 `LspLsposedCli pref-put` 写入 `module_configs`，重启后 lspd 载入，HyperIsland 进程的 `DynamicRuleHooks` 装上并生效。
+- 遗留体验坑：改 `modules_config.db` 后必须整机重启（手动重启 lspd 会让 system_server 失联，见上一节）；下一步做 M4 时把「改完 DB → 提示/触发重启」串进工具流程，或改为通过 XposedService 写 prefs（`Prefs.syncDynamicHookRules`，daemon 热更新、无需重启）。
