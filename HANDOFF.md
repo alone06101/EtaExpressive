@@ -407,3 +407,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 384 新动作 `remap_field`：拦截后 `chain.proceed()`，若返回值等于 value 里 `fromClass#field` 的静态常量则换成 `toClass#field`（安装期反射取两个字段，取不到记 missing）。规则：`{pkg: io.github.hyperisland, class: defpackage.du3, method: getValue, action: remap_field, value: "defpackage.p4#e=>defpackage.p4#f"}`。
 - 待办：384 CI 绿 → 用户装 384 → `LspLsposedCli pref-put` 写两条规则（旧的 `t4.e` return_const + 新的 du3.getValue remap_field）→ 重启 → 看首页卡片变「已激活」。
 - 2026-12-27 11:5x：384 已装（versionCode 2026120839），`LspLsposedCli pref-put` 写两条规则（303 字符）：`t4.e(Context)->return_const Long.MAX_VALUE` + `defpackage.du3.getValue -> remap_field defpackage.p4#e=>defpackage.p4#f`；待重启让 lspd 载入新 prefs 后验证首页卡片。
+- 13:43 重启后日志：`[Dynamic] 未找到类 defpackage.du3`，installed=1 missing=1。原因同前：jadx 的 `defpackage` 是默认包合成名，真实类名是 `du3`，枚举是 `p4`（dex 里 `Ldu3;`、`Lp4;` 都在，`Ldefpackage/du3;` 不存在）。规则改为 `class:du3` + `value:"p4#e=>p4#f"` 后 `pref-put` 成功（270 字符），再待一次重启。
