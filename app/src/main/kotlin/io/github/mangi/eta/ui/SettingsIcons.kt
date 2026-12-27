@@ -144,6 +144,7 @@ internal object SettingsIcons {
         SettingsKeys.SCHEDULED_TASKS -> Icons.Rounded.Schedule
         SettingsKeys.CHARACTER_LIST -> Icons.Rounded.Face
         SettingsKeys.LOCAL_SERVER -> Icons.Rounded.Lan
+        SettingsKeys.DYNAMIC_HOOK -> Icons.Rounded.Bolt
         SettingsKeys.DIAGNOSTICS_EXPORT -> Icons.Rounded.BugReport
         SettingsKeys.HIDE_THINKING -> Icons.Rounded.VisibilityOff
         SettingsKeys.OPTION_DIALOG -> Icons.Rounded.RadioButtonChecked

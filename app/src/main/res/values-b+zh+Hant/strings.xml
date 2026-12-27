@@ -3795,4 +3795,6 @@
   <string name="local_server_failed">啟動失敗：%1$s</string>
   <string name="local_server_token">權杖</string>
   <string name="local_server_lan">允許區域網路存取</string>
+  <string name="dynamic_hook_title">动态 hook 规则</string>
+  <string name="dynamic_hook_summary">查看/删除 LSPosed 动态规则，支持回滚上一版</string>
 </resources>

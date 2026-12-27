@@ -55,6 +55,7 @@ import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.app.EnhancementSettingsHistory
 import io.github.mangi.eta.ui.adaptive.EtaSwitchRow
+import io.github.mangi.eta.ui.components.DynamicHookRulesDialog
 import io.github.mangi.eta.ui.components.LocalServerSettings
 import io.github.mangi.eta.ui.adaptive.EtaDialog
 import io.github.mangi.eta.ui.adaptive.EtaClickableRow
@@ -174,6 +175,7 @@ internal fun SettingsScreen(
     var exportingLogs by remember { mutableStateOf(false) }
     var clearingLogs by remember { mutableStateOf(false) }
     var showClearLogsDialog by remember { mutableStateOf(false) }
+    var showDynamicHookDialog by remember { mutableStateOf(false) }
     val exportLogsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri ->
@@ -804,6 +806,15 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.DYNAMIC_HOOK) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.dynamic_hook_title),
+                        summary = stringResource(R.string.dynamic_hook_summary),
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.DYNAMIC_HOOK)) },
+                        onClick = { showDynamicHookDialog = true },
+                    )
+                }
+
                 row(key = SettingsKeys.CHARACTER_LIST) {
                     EtaClickableRow(
                         title = stringResource(R.string.character_list_title),
@@ -1385,6 +1396,10 @@ internal fun SettingsScreen(
                 
 
     }
+
+        if (showDynamicHookDialog) {
+            DynamicHookRulesDialog(onDismiss = { showDynamicHookDialog = false })
+        }
 
         if (showClearLogsDialog) {
             EtaDialog(

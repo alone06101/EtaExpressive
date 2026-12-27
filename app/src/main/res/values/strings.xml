@@ -3830,4 +3830,6 @@
   <string name="local_server_failed">Failed: %1$s</string>
   <string name="local_server_token">Token</string>
   <string name="local_server_lan">Allow LAN access</string>
+  <string name="dynamic_hook_title">动态 hook 规则</string>
+  <string name="dynamic_hook_summary">查看/删除 LSPosed 动态规则，支持回滚上一版</string>
 </resources>

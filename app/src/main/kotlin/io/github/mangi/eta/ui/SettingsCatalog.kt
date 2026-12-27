@@ -69,6 +69,7 @@ internal object SettingsKeys {
     const val SCHEDULED_TASKS = "scheduled_tasks"
     const val CHARACTER_LIST = "character_list"
     const val LOCAL_SERVER = "local_server"
+    const val DYNAMIC_HOOK = "dynamic_hook_rules"
 
     // 答复自查
     const val SELF_REVIEW = "self_review"
@@ -420,6 +421,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 summary = null,
                 keywords = "diagnostics 诊断 导出 打包 日志 zip 排障 反馈 logs export",
                 icon = SettingsIcons.of(SettingsKeys.DIAGNOSTICS_EXPORT),
+                group = groupContextExtensions,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.DYNAMIC_HOOK,
+                title = stringResource(R.string.dynamic_hook_title),
+                summary = stringResource(R.string.dynamic_hook_summary),
+                keywords = "lsposed hook 动态规则 xposed 作用域",
+                icon = SettingsIcons.of(SettingsKeys.DYNAMIC_HOOK),
                 group = groupContextExtensions,
                 destination = SettingsDestination.Inline,
             ),
