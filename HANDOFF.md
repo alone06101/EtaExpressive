@@ -399,3 +399,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 链路总结：`LspLsposedCli pref-put`（或 App 里 `Prefs.syncDynamicHookRules`）→ `modules_config.db.module_configs`（Java 序列化 String）→ lspd 载入 → 目标进程 `ModuleMain.onModuleLoaded`（attach remote prefs）→ `shouldKeepLifecycleCallbacks` 放行动态包 → `onPackageReady` else 分支 → `DynamicRuleHooks.install`。
 - 注意：改 DB 后 lspd 内存不刷新，必须重启（`lspctl` 的 module/scope 子命令被 adbd 限制拦，没法在 su 里做 reload）。
 - 待用户侧确认：HyperIsland 里「录制动态照片」不再报 `donor_access_required`。
+
+## 捐赠 UI 仍「未激活」的原因与 384（2026-12-27 11:40）
+
+- 11:31 用户截图：HyperIsland 首页「已激活 3.3.8」但捐赠卡片「未激活 / 捐赠版权益不可用」，说明 `t4.e(Context)` 的 hook 只覆盖了录屏门禁（`ScreenRecorderControlService` 与 `ActivationAccessProvider.read_motion_photo`）。
+- 反编译（/tmp/hy-dec，原始 hyperisland.apk）追出 UI 状态来源：`t4.e` 是 `du3` 类型 StateFlow，值是 `defpackage.p4` 枚举（`LOADING/INACTIVE/ACTIVE`；字段 `d`=LOADING、`e`=INACTIVE、`f`=ACTIVE）。`t4.g(boolean)` 里 `p4 = (k4Var == null ? p4.e : p4.f)`，`k4Var` 来自 `t4.a(t4.i.values())`，那张 receipt 表读自 `/data/data/io.github.hyperisland/no_backup/donor-activation.jws`——设备上没有这个文件，映射为空，所以永远 INACTIVE。UI 侧读法（`k84.java:4144`、`c5.java:563`、`gu.java:484`）都是 `((p4) stateFlow.getValue()) == p4.f`。
+- 384 新动作 `remap_field`：拦截后 `chain.proceed()`，若返回值等于 value 里 `fromClass#field` 的静态常量则换成 `toClass#field`（安装期反射取两个字段，取不到记 missing）。规则：`{pkg: io.github.hyperisland, class: defpackage.du3, method: getValue, action: remap_field, value: "defpackage.p4#e=>defpackage.p4#f"}`。
+- 待办：384 CI 绿 → 用户装 384 → `LspLsposedCli pref-put` 写两条规则（旧的 `t4.e` return_const + 新的 du3.getValue remap_field）→ 重启 → 看首页卡片变「已激活」。
