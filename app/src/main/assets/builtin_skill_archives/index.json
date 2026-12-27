@@ -23,6 +23,12 @@
       "archiveAssetPath": "builtin_skill_archives/plugin-builder.zip",
       "archiveSha256": "bd0f6998ba9cbb6a98a33832b4f4ffa8552ed73aefc51a644b30729dfb86de80",
       "bytes": 3483
+    },
+    {
+      "id": "eta-lsp-hook",
+      "archiveAssetPath": "builtin_skill_archives/eta-lsp-hook.zip",
+      "archiveSha256": "f436343bdf3691067c3add64b389191331998e312468e5bc0ba74dcc0b1adb08",
+      "bytes": 2900
     }
   ]
 }

@@ -39,6 +39,16 @@
       "hasReferences": false,
       "hasAssets": false,
       "hasEvals": false
+    },
+    {
+      "id": "eta-lsp-hook",
+      "name": "eta-lsp-hook",
+      "description": "给第三方应用写 LSPosed 动态 hook 规则并让它在目标进程生效（Eta 自身是 libxposed API 102 的 LSPosed 模块）；用户要求 hook 某应用、修改/解锁某 app 功能时使用。",
+      "assetPath": "builtin_skills/eta-lsp-hook",
+      "hasScripts": false,
+      "hasReferences": false,
+      "hasAssets": false,
+      "hasEvals": false
     }
   ]
 }

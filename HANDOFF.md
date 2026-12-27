@@ -430,3 +430,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   2. `io.github.hyperisland` → `du3.i(java.lang.Object,java.lang.Object)` → `remap_arg 1:p4#e=>p4#f`（StateFlow 写入时把 `p4.INACTIVE` 换成 `p4.ACTIVE`，UI 卡片由此变已激活）
 - 整条「AI 写规则 → 自动勾 LSPosed 作用域 → 目标应用解锁」的首个 demo 闭环完成：scope 由 `LspLsposedCli scope-add`（root 侧 app_process 直连 modules_config.db）写入、规则由 `LspLsposedCli pref-put` 写入 `module_configs`，重启后 lspd 载入，HyperIsland 进程的 `DynamicRuleHooks` 装上并生效。
 - 遗留体验坑：改 `modules_config.db` 后必须整机重启（手动重启 lspd 会让 system_server 失联，见上一节）；下一步做 M4 时把「改完 DB → 提示/触发重启」串进工具流程，或改为通过 XposedService 写 prefs（`Prefs.syncDynamicHookRules`，daemon 热更新、无需重启）。
+
+## 推进记录：内置 Skill `eta-lsp-hook`（2026-12-27，etaexp.386）
+
+- 新增 `assets/builtin_skill_archives/eta-lsp-hook.zip`（只有 `SKILL.md`，2900 字节，sha256 `f436343b…b1adb08`），`builtin_skill_archives/index.json` 与 `builtin_skills/manifest.json` 各加一条 `eta-lsp-hook`（assetPath `builtin_skills/eta-lsp-hook`，hasX 全 false，与其它内置 skill 同一形态）。
+- `SKILL.md` 内容：LspLsposedCli 的 `scope-list/scope-add/pref-put` 调用模板（`app_process -Djava.class.path=$P /system/bin io.github.mangi.eta.agent.lsp.LspLsposedCli …`）、规则 JSON schema 与六种 action 表、jadx `defpackage.X` 是默认包合成名的坑、改库后必须整机重启（手杀 lspd 会让 system_server 失联）、读值 vs 写值排查清单、HyperIsland 两条已验证规则样例。
+- 意义：让 AI 不靠新增工具管道就能按 Skill 走完「找门禁 → 写规则 → 勾作用域 → 重启 → 验证」。
