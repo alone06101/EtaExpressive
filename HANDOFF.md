@@ -390,3 +390,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 用 `LspLsposedCli pref-put` 重写规则为 `{"rules":[{"pkg":"io.github.hyperisland","class":"t4","method":"e","params":["android.content.Context"],"action":"return_const","value":"9223372036854775807"}]}`（160 字符），DB 复核：`module_configs` 里 `dynamic_hook_rules` = 上述 JSON（按 `{"rules":...}` 存）。
 - 坑：直接改 DB 后 lspd 的内存快照还是旧的（`force-stop` + 重启 HyperIsland 后日志仍报旧规则 `defpackage.t4`），所以**再一次重启**让 lspd 从 DB 载入才会读到 `t4` 规则。
 - 下轮验收：重启 → 启动 HyperIsland → `modules_*.log` 应出现 `[Dynamic] Hook 安装完成: installed=1`；屏幕录制带动态照片（API_EXTRA_MOTION_PHOTO）不再是 `donor_access_required`。
+
+## M5 首个端到端打通：HyperIsland 动态规则假 hook 生效（2026-12-27 11:29）
+
+- 再重启（uptime 7 min，lspd pid 3226）后，`modules_2026-12-27T11:22:58.070235.log` 里三条记录全部成功：
+  `(io.github.hyperisland)[io.github.mangi.eta,Eta,…] [Dynamic] Hook 安装完成: installed=1, missing=0, failed=0, skipped=0`（11:23:42、11:23:53、11:24:48 三次进程启动）。
+- 规则：`io.github.hyperisland` → 默认包类 `t4` → 方法 `e` 参数 `android.content.Context` → `return_const 9223372036854775807`；判定点 `ScreenRecorderControlService` 里 `t4.e(this) <= System.currentTimeMillis()` → `donor_access_required`。
+- 链路总结：`LspLsposedCli pref-put`（或 App 里 `Prefs.syncDynamicHookRules`）→ `modules_config.db.module_configs`（Java 序列化 String）→ lspd 载入 → 目标进程 `ModuleMain.onModuleLoaded`（attach remote prefs）→ `shouldKeepLifecycleCallbacks` 放行动态包 → `onPackageReady` else 分支 → `DynamicRuleHooks.install`。
+- 注意：改 DB 后 lspd 内存不刷新，必须重启（`lspctl` 的 module/scope 子命令被 adbd 限制拦，没法在 su 里做 reload）。
+- 待用户侧确认：HyperIsland 里「录制动态照片」不再报 `donor_access_required`。
