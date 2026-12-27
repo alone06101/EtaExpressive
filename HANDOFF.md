@@ -460,3 +460,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `(io.github.hyperisland)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=2, missing=0, failed=0, skipped=0`（前一轮已验证）
 - 用户确认：重启后 CZero / CHENGYin 均正常生效。三个靶（HyperIsland 捐赠版、CZero 支持者、CHENGYin 激活码）全部走「Eta 动态规则 + LpsLpsosedCli 写库」完成，未重打包任何 APK。
 - 现有规则 6 条（963 字符，`eta_prefs/dynamic_hook_rules`）：hyperisland `t4.e` return_const、hyperisland `du3.i` remap_arg、czero `ct0.c` return_true、chengyin `F0.V`/`F0.W` return_true、chengyin `F0.a` return_null。scope 7 条。
+
+## 推进记录：agent 工具 `lsp_hook` + 规则免重启（2026-12-27，etaexp.387）
+
+- 新文件 `agent/tool/AgentLspHookTools.kt`：`lsp_hook` 单个工具、六个 action：
+  - `scope_list` / `scope_add` / `scope_remove`（root → `app_process … LspLsposedCli scope-list/scope-add/scope-remove io.github.mangi.eta <pkg> <uid>`）
+  - `rules_get` / `rules_set`：读写 `Prefs.Keys.DYNAMIC_HOOK_RULES`（本地键），写入后 `Prefs.reconcileAgentPreferences(EtaApp.serviceInstance)` → XposedService 推 RemotePreferences → **目标进程下次启动即生效，不用重启手机**；解析校验走 `DynamicHookRuleParser`。
+  - `restart_app`：`am force-stop <pkg>` + `monkey -p <pkg> -c android.intent.category.LAUNCHER 1`。
+- 接入点：`AgentDeviceToolCatalog`（ACTION_NAMES 加 `lsp_hook` + 函数 schema）、`AgentStructuredDeviceTools`（实例化 + 分派）、`AgentSensitiveToolPolicy`（敏感工具名单）、`AgentToolSearch`（标签「LSPosed 动态 hook」）、`AgentTraceFormatter`（`trace_dev_lsp_hook`，三种 strings.xml 都补）。
+- 待 CI 绿 → 装 387 → 在对话里直接让 AI 调 `lsp_hook`（scope_add / rules_set / restart_app）验证免重启链路。
