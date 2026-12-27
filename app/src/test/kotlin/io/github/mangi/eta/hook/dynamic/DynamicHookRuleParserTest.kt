@@ -75,4 +75,33 @@ class DynamicHookRuleParserTest {
         assertEquals(null, DynamicHookValueCoercer.coerce(null, "long"))
         assertEquals("fallback", DynamicHookValueCoercer.coerce("fallback", "java.lang.Object"))
     }
+    @Test
+    fun `remap_field rule parses both sides of the arrow`() {
+        val raw = """
+            {"rules":[{"pkg":"io.github.hyperisland","class":"defpackage.du3","method":"getValue",
+            "action":"remap_field","value":"defpackage.p4#e=>defpackage.p4#f"}]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(1, rules.size)
+        val rule = rules.single()
+        assertEquals(DynamicHookAction.REMAP_FIELD, rule.action)
+        val remap = DynamicHookFieldRemap.parse(rule.value.orEmpty())
+        assertEquals("defpackage.p4", remap?.fromClass)
+        assertEquals("e", remap?.fromField)
+        assertEquals("defpackage.p4", remap?.toClass)
+        assertEquals("f", remap?.toField)
+    }
+
+    @Test
+    fun `remap_field without arrow is rejected`() {
+        val raw = """
+            {"rules":[{"pkg":"a.b","class":"c","method":"d","action":"remap_field","value":"no-arrow"}]}
+        """.trimIndent()
+
+        assertTrue(DynamicHookRuleParser.parse(raw).isEmpty())
+        assertEquals(null, DynamicHookFieldRemap.parse("no-arrow"))
+        assertEquals(null, DynamicHookFieldRemap.parse("only#one"))
+    }
 }

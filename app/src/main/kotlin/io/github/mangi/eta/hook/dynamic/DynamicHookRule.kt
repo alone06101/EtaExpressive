@@ -8,7 +8,10 @@ internal enum class DynamicHookAction(val wire: String) {
     RETURN_TRUE("return_true"),
     RETURN_FALSE("return_false"),
     RETURN_NULL("return_null"),
-    RETURN_CONST("return_const");
+    RETURN_CONST("return_const"),
+
+    /** 先取原返回值，命中 value 里的 from 常量（`类#静态字段`）就换成 to。 */
+    REMAP_FIELD("remap_field");
 
     companion object {
         fun fromWire(value: String): DynamicHookAction? =
@@ -58,6 +61,7 @@ internal object DynamicHookRuleParser {
         }
         val value = obj.optString("value").trim().takeIf { it.isNotEmpty() }
         if (action == DynamicHookAction.RETURN_CONST && value == null) return null
+        if (action == DynamicHookAction.REMAP_FIELD && value?.contains("=>") != true) return null
         return DynamicHookRule(
             pkg = pkg,
             className = className,
@@ -85,6 +89,30 @@ internal object DynamicHookValueCoercer {
             "char", "java.lang.Character" -> value.firstOrNull()
             null -> value
             else -> value
+        }
+    }
+}
+
+/** `remap_field` 的值：`fromClass#FIELD=>toClass#FIELD`，两侧都是同类型静态字段。 */
+internal data class DynamicHookFieldRemap(
+    val fromClass: String,
+    val fromField: String,
+    val toClass: String,
+    val toField: String,
+) {
+    companion object {
+        fun parse(raw: String): DynamicHookFieldRemap? {
+            val sides = raw.split("=>")
+            if (sides.size != 2) return null
+            val from = splitField(sides[0]) ?: return null
+            val to = splitField(sides[1]) ?: return null
+            return DynamicHookFieldRemap(from.first, from.second, to.first, to.second)
+        }
+
+        private fun splitField(side: String): Pair<String, String>? {
+            val index = side.lastIndexOf('#')
+            if (index <= 0 || index == side.length - 1) return null
+            return side.substring(0, index).trim() to side.substring(index + 1).trim()
         }
     }
 }

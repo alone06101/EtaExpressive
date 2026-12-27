@@ -49,6 +49,26 @@ internal object DynamicRuleHooks {
                     hooks.missing(id, description, "未找到方法 ${rule.method}($signature)")
                     return@forEachIndexed
                 }
+                if (rule.action == DynamicHookAction.REMAP_FIELD) {
+                    val remap = DynamicHookFieldRemap.parse(rule.value.orEmpty())
+                    val fromValue = remap?.let { staticFieldValue(classLoader, it.fromClass, it.fromField) }
+                    val toValue = remap?.let { staticFieldValue(classLoader, it.toClass, it.toField) }
+                    if (remap == null || fromValue == null || toValue == null) {
+                        hooks.missing(id, description, "未找到静态字段 ${rule.value}")
+                        return@forEachIndexed
+                    }
+                    targets.forEachIndexed { methodIndex, method ->
+                        hooks.intercept(
+                            id = "$id.m$methodIndex",
+                            executable = method,
+                            description = "$description (${method.parameterCount} args)",
+                        ) { chain ->
+                            val original = chain.proceed()
+                            if (original != null && original == fromValue) toValue else original
+                        }
+                    }
+                    return@forEachIndexed
+                }
                 targets.forEachIndexed { methodIndex, method ->
                     hooks.intercept(
                         id = "$id.m$methodIndex",
@@ -61,6 +81,7 @@ internal object DynamicRuleHooks {
                             DynamicHookAction.RETURN_NULL -> null
                             DynamicHookAction.RETURN_CONST ->
                                 DynamicHookValueCoercer.coerce(rule.value, method.returnType.name)
+                            DynamicHookAction.REMAP_FIELD -> null
                         }
                     }
                 }
@@ -70,4 +91,11 @@ internal object DynamicRuleHooks {
 
     private fun paramMatches(method: Method, params: List<String>): Boolean =
         params.isEmpty() || method.parameterTypes.map { it.name } == params
+
+    private fun staticFieldValue(classLoader: ClassLoader, className: String, fieldName: String): Any? {
+        val clazz = HookSupport.findClassOrNull(classLoader, className) ?: return null
+        return runCatching {
+            clazz.getDeclaredField(fieldName).apply { isAccessible = true }.get(null)
+        }.getOrNull()
+    }
 }
