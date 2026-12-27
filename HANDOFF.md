@@ -382,3 +382,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `modules_*.log` 里没有 `(io.github.hyperisland)[io.github.mangi.eta,...]` 任何记录——Eta 模块没被注入 HyperIsland → 判断是 `module.prop` 的 `staticScope=true` 让 LSPosed 只用 scope.list，忽略数据库里新增的 scope 行。
 - 382 改两处：`module.prop` `staticScope=true → false`；`Prefs.reconcileAgentPreferences` 里新增 `syncDynamicHookRules(local, remote)`，把本地字符串键 `dynamic_hook_rules` 经 `remotePreferences.edit().putString(...)` 回写 RemotePreferences（hook 进程用 `Prefs.getString` 读同一键）。
 - 验证步骤：装 382 → 重启（module.prop 变了要 lspd 重读模块清单）→ root 往 `/data/user/0/io.github.mangi.eta/shared_prefs/eta_agent_preferences.xml` 写 `<string name="dynamic_hook_rules">…</string>` → 重启 Eta 应用触发 reconcile 回写远端 → 启动 HyperIsland 看 `modules_*.log` 是否出现 `[Dynamic] Hook 安装完成` 与捐赠解锁。
+
+## 383 重启后实测（2026-12-27 11:16）
+
+- 383 装上 + 重启（uptime 14 min，lspd pid 3279），`staticScope=false` 生效：`modules_*.log` 出现 `(io.github.hyperisland)[io.github.mangi.eta,Eta,...] [Dynamic] Hook 安装完成: installed=0, missing=1`。动态规则引擎已被注入 HyperIsland，卡在「未找到类 defpackage.t4」。
+- 根因：`defpackage` 是 jadx 给「默认包」起的合成包名，真实类名是默认包下的 `t4`（dex 里 `Lt4;`，没有 `Ldefpackage/t4;`）。`javap` 语义：`public static long e(Context)` 在 `t4.java:148` 即 `public static long e(android.content.Context)`。规则里的 class 改成 `t4`。
+- 用 `LspLsposedCli pref-put` 重写规则为 `{"rules":[{"pkg":"io.github.hyperisland","class":"t4","method":"e","params":["android.content.Context"],"action":"return_const","value":"9223372036854775807"}]}`（160 字符），DB 复核：`module_configs` 里 `dynamic_hook_rules` = 上述 JSON（按 `{"rules":...}` 存）。
+- 坑：直接改 DB 后 lspd 的内存快照还是旧的（`force-stop` + 重启 HyperIsland 后日志仍报旧规则 `defpackage.t4`），所以**再一次重启**让 lspd 从 DB 载入才会读到 `t4` 规则。
+- 下轮验收：重启 → 启动 HyperIsland → `modules_*.log` 应出现 `[Dynamic] Hook 安装完成: installed=1`；屏幕录制带动态照片（API_EXTRA_MOTION_PHOTO）不再是 `donor_access_required`。
