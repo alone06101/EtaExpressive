@@ -1023,5 +1023,18 @@ internal object Prefs {
         val local = localAgent ?: return
         val remotePreferences = remotePreferencesForUi(service) ?: return
         agentPreferenceReconciler.reconcile(requireNotNull(service), local, remotePreferences)
+        syncDynamicHookRules(local, remotePreferences)
+    }
+
+    /**
+     * 动态 hook 规则由本地字符串键持有，框架可用时回写 RemotePreferences，
+     * 让目标应用进程里的 hook 入口读到同一份规则；未设置时保持远端不动。
+     */
+    private fun syncDynamicHookRules(local: SharedPreferences, remote: SharedPreferences) {
+        val rules = runCatching { local.getString(Keys.DYNAMIC_HOOK_RULES, null) }.getOrNull()
+        if (rules.isNullOrBlank()) return
+        val remoteRules = runCatching { remote.getString(Keys.DYNAMIC_HOOK_RULES, null) }.getOrNull()
+        if (remoteRules == rules) return
+        runCatching { remote.edit().putString(Keys.DYNAMIC_HOOK_RULES, rules).commit() }
     }
 }

@@ -375,3 +375,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `PRAGMA wal_checkpoint(TRUNCATE)` 后只剩单文件 `modules_config.db`（389120 字节，`integrity_check=ok`）
 - 回写：`cp` 到 `/data/adb/lspd/config/modules_config.db`，删掉 `-wal`/`-shm`，`chown root:root`、`chmod 600`、`sync`。lspd 进程仍在（握旧 inode），**必须重启**后它才读到新库：`service.sh` 只在开机跑 `daemon --force`，手动杀 lspd 不会自拉，只能重启。
 - 重启后待验：① 启动 HyperIsland，logcat 搜 `LSPosed`/`eta` 看「已安装 Hook: defpackage.t4.e -> return_const」是否出现；② 捐赠门禁是否解锁；③ 若没加载，先查 `staticScope=true` 是否让 LSPosed 忽略手工加的 scope 行（那就改 module.prop 为 false 发 382）。
+
+## 重启后实测与 382（2026-12-27 09:47）
+
+- 已重启（uptime 6:41），lspd 新 pid 3388。DB 复核：`scope` 里 `io.github.hyperisland` 那行还在（5 条），`modules_state` enabled=1；但 `module_configs` 里我手工塞的 `dynamic_hook_rules` 行**被清掉了**（剩余 33 条原有键），说明 LSPosed 启动加载 prefs 时丢弃了这条（或 Eta 侧回写覆盖）。
+- `modules_*.log` 里没有 `(io.github.hyperisland)[io.github.mangi.eta,...]` 任何记录——Eta 模块没被注入 HyperIsland → 判断是 `module.prop` 的 `staticScope=true` 让 LSPosed 只用 scope.list，忽略数据库里新增的 scope 行。
+- 382 改两处：`module.prop` `staticScope=true → false`；`Prefs.reconcileAgentPreferences` 里新增 `syncDynamicHookRules(local, remote)`，把本地字符串键 `dynamic_hook_rules` 经 `remotePreferences.edit().putString(...)` 回写 RemotePreferences（hook 进程用 `Prefs.getString` 读同一键）。
+- 验证步骤：装 382 → 重启（module.prop 变了要 lspd 重读模块清单）→ root 往 `/data/user/0/io.github.mangi.eta/shared_prefs/eta_agent_preferences.xml` 写 `<string name="dynamic_hook_rules">…</string>` → 重启 Eta 应用触发 reconcile 回写远端 → 启动 HyperIsland 看 `modules_*.log` 是否出现 `[Dynamic] Hook 安装完成` 与捐赠解锁。
