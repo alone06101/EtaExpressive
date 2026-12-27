@@ -1,0 +1,200 @@
+package io.github.mangi.eta.agent.tool
+
+import android.content.Context
+import io.github.mangi.eta.EtaApp
+import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
+import io.github.mangi.eta.agent.model.AgentModelClient
+import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * LSPosed 动态 hook 工具：给 AI 用的作用域与规则入口。
+ *
+ * - `scope_list` / `scope_add` / `scope_remove`：走 Eta 自带的 `LspLsposedCli`（root 侧 app_process
+ *   直连 `/data/adb/lspd/config/modules_config.db`），因为 `lspctl` 的 module/scope 子命令只在 adb root shell 可用。
+ * - `rules_get` / `rules_set`：规则存 `Prefs.Keys.DYNAMIC_HOOK_RULES`（本地键），写入后立刻
+ *   `Prefs.reconcileAgentPreferences` 经 XposedService 推 RemotePreferences —— 目标进程下次启动就读到新规则，
+ *   不必重启手机。
+ * - `restart_app`：`am force-stop` 目标包，让它下次启动时用上新规则。
+ *
+ * 写库（scope）仍然要让 lspd 重载，只有重启手机才生效；`rules_set` 走 XposedService 不需要。
+ */
+internal class AgentLspHookTools(
+    private val context: Context,
+    private val root: BoundedRootCommandExecutor,
+    private val rootAvailable: () -> Boolean,
+) {
+    fun execute(name: String, args: JSONObject): AgentModelClient.ToolResult? {
+        if (name != "lsp_hook") return null
+        return AgentModelClient.ToolResult(content = lspHook(args), sensitive = true)
+    }
+
+    private fun lspHook(args: JSONObject): String {
+        val action = args.optString("action").trim().lowercase()
+        if (!rootAvailable()) {
+            return error("ROOT_REQUIRED", "LSPosed 规则与作用域管理需要 Root；不要重复调用本工具")
+        }
+        return when (action) {
+            "scope_list" -> scopeList()
+            "scope_add" -> scopeChange(args, add = true)
+            "scope_remove" -> scopeChange(args, add = false)
+            "rules_get" -> rulesGet()
+            "rules_set" -> rulesSet(args)
+            "restart_app" -> restartApp(args)
+            else -> error(
+                "INVALID_ARGUMENT",
+                "action 仅支持 scope_list / scope_add / scope_remove / rules_get / rules_set / restart_app",
+            )
+        }
+    }
+
+    // ---------------------------------------------------------------- scope
+
+    private fun scopeList(): String {
+        val result = runCli("scope-list ${MODULE_PACKAGE}")
+        if (!result.ok) return rootFailure("SCOPE_LIST_FAILED", result)
+        val packages = result.stdout.lineSequence().map { it.trim() }.filter { it.isNotEmpty() }.toList()
+        return ok(
+            JSONObject()
+                .put("module", MODULE_PACKAGE)
+                .put("scopes", JSONArray(packages)),
+        )
+    }
+
+    private fun scopeChange(args: JSONObject, add: Boolean): String {
+        val pkg = args.optString("package").trim()
+        if (!PACKAGE_PATTERN.matches(pkg)) {
+            return error("INVALID_ARGUMENT", "package 必须是合法的应用包名，如 io.github.hyperisland")
+        }
+        if (pkg == MODULE_PACKAGE) {
+            return error("INVALID_ARGUMENT", "不能把模块自身写进自己的作用域")
+        }
+        val subcommand = if (add) "scope-add" else "scope-remove"
+        val result = runCli("$subcommand $MODULE_PACKAGE $pkg ${userOf(args)}")
+        if (!result.ok) return rootFailure("SCOPE_WRITE_FAILED", result)
+        return ok(
+            JSONObject()
+                .put("action", subcommand)
+                .put("package", pkg)
+                .put("note", "scope 改的是 LSPosed 配置库，需要重启手机后 lspd 才会重载；规则本身可用 rules_set 免重启下发"),
+        )
+    }
+
+    // ---------------------------------------------------------------- rules
+
+    private fun rulesGet(): String {
+        val local = Prefs.localAgentPreferences()?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        return ok(
+            JSONObject()
+                .put("local", local ?: JSONObject.NULL)
+                .put("remote", remote ?: JSONObject.NULL)
+                .put("inSync", local != null && local == remote),
+        )
+    }
+
+    private fun rulesSet(args: JSONObject): String {
+        val raw = args.optString("rules").trim()
+        if (raw.isEmpty()) return error("INVALID_ARGUMENT", "rules 不能为空")
+        val parsed = runCatching { DynamicHookRuleParser.parse(raw) }.getOrNull() ?: emptyList()
+        if (parsed.isEmpty()) {
+            return error("INVALID_RULE", "规则解析失败：需要 {\"rules\":[{pkg,class,method,action,value?}]} 或裸数组")
+        }
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val committed = runCatching {
+            prefs.edit().putString(Prefs.Keys.DYNAMIC_HOOK_RULES, raw).commit()
+        }.getOrDefault(false)
+        if (!committed) return error("WRITE_FAILED", "本地规则写入失败")
+        runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        val synced = remote == raw
+        return ok(
+            JSONObject()
+                .put("ruleCount", parsed.size)
+                .put("remoteSynced", synced)
+                .put(
+                    "note",
+                    if (synced) {
+                        "规则已推到 RemotePreferences，目标应用下次启动即生效（restart_app 可让已装好规则的目标重启）；不需要重启手机"
+                    } else {
+                        "规则已写本地，但 XposedService 暂不可用未能推远端：等框架服务就绪或重启手机后生效"
+                    },
+                ),
+        )
+    }
+
+    // ---------------------------------------------------------------- restart
+
+    private fun restartApp(args: JSONObject): String {
+        val pkg = args.optString("package").trim()
+        if (!PACKAGE_PATTERN.matches(pkg)) {
+            return error("INVALID_ARGUMENT", "package 必须是合法的应用包名")
+        }
+        if (pkg == context.packageName) {
+            return error("INVALID_ARGUMENT", "不能重启 Eta 自身")
+        }
+        val result = root.execute("am force-stop $pkg", timeoutMillis = COMMAND_TIMEOUT_MS)
+        if (!result.ok) return rootFailure("RESTART_FAILED", result)
+        val launched = root.execute(
+            "monkey -p $pkg -c android.intent.category.LAUNCHER 1",
+            timeoutMillis = COMMAND_TIMEOUT_MS,
+        )
+        return ok(
+            JSONObject()
+                .put("package", pkg)
+                .put("forceStopped", true)
+                .put("launched", launched.ok && !launched.stdout.contains("No activities found")),
+        )
+    }
+
+    // ---------------------------------------------------------------- 基础设施
+
+    private fun baseApkPath(): String? {
+        if (baseApkCache != null) return baseApkCache
+        val result = root.execute("pm path ${context.packageName}", timeoutMillis = COMMAND_TIMEOUT_MS)
+        val path = result.stdout.lineSequence()
+            .firstOrNull { it.startsWith("package:") }
+            ?.removePrefix("package:")
+            ?.trim()
+            ?.takeIf { it.isNotEmpty() }
+        baseApkCache = path
+        return path
+    }
+
+    private fun runCli(arguments: String): BoundedRootCommandExecutor.Result {
+        val apk = baseApkPath()
+            ?: return BoundedRootCommandExecutor.Result.failed("BASE_APK_NOT_FOUND")
+        val command = "app_process -Djava.class.path=$apk /system/bin $CLI_CLASS $arguments"
+        return root.execute(command, timeoutMillis = COMMAND_TIMEOUT_MS, maxOutputBytes = 16 * 1024)
+    }
+
+    private fun userOf(args: JSONObject): Int = args.optInt("user_id", 0).coerceAtLeast(0)
+
+    private fun ok(payload: JSONObject): String = payload.put("ok", true).toString()
+
+    private fun error(code: String, message: String): String =
+        JSONObject().put("ok", false).put("code", code).put("message", message).toString()
+
+    private fun rootFailure(code: String, result: BoundedRootCommandExecutor.Result): String {
+        val detail = listOf(result.stdout.trim(), result.stderr.trim())
+            .filter { it.isNotEmpty() }
+            .joinToString(" | ")
+            .take(200)
+            .ifEmpty { if (result.timedOut) "命令超时" else "exit=${result.exitCode}" }
+        return error(code, "执行失败：$detail")
+    }
+
+    private var baseApkCache: String? = null
+
+    private companion object {
+        const val MODULE_PACKAGE = "io.github.mangi.eta"
+        const val CLI_CLASS = "io.github.mangi.eta.agent.lsp.LspLsposedCli"
+        const val COMMAND_TIMEOUT_MS = 30_000L
+        val PACKAGE_PATTERN = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
+    }
+}

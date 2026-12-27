@@ -3271,6 +3271,7 @@
   <string name="trace_dev_manage_app">管理应用</string>
   <string name="trace_dev_manage_file">管理文件</string>
   <string name="trace_dev_system_property">管理系统属性</string>
+  <string name="trace_dev_lsp_hook">LSPosed 动态 hook</string>
   <string name="trace_dev_display_control">调整显示参数</string>
   <string name="trace_dev_deep_launch">直达应用界面</string>
   <string name="trace_dev_package_control">管理安装包</string>

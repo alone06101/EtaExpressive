@@ -14,7 +14,7 @@ internal object AgentDeviceToolCatalog {
         "set_alarm_enabled", "set_brightness", "set_device_state", "set_do_not_disturb",
         "set_flashlight", "set_hotspot", "set_screen_timeout", "set_setting", "set_timezone",
         "system_property", "update_alarm", "update_alarm_time", "update_calendar_event",
-        "user_control",
+        "user_control", "lsp_hook",
     )
 
     private val CALENDAR_READ_NAMES: Set<String> = setOf(
@@ -846,6 +846,25 @@ internal object AgentDeviceToolCatalog {
                         "key" to string("Property name, such as persist.sys.locale", 128),
                         "prefix" to string("Prefix batch match for get, such as persist.sys.", 128),
                         "value" to string("New value for set", 512),
+                    ),
+                    "action",
+                ),
+            )
+            .put(
+                function(
+                    "lsp_hook",
+                    "Manage Eta's LSPosed dynamic hook: list/add/remove scope packages and read/write dynamic hook rules (pkg+class+method -> return_true/return_false/return_null/return_const/remap_field/remap_arg). " +
+                        "scope_* writes the LSPosed config database through LspLsposedCli (root) and only takes effect after a phone reboot; " +
+                        "rules_set stores the rules locally and pushes them through XposedService so a target app restart (restart_app) is enough. " +
+                        "Read the built-in eta-lsp-hook skill before authoring rules: class names must be the real dex names (jadx 'defpackage.' prefix means the default package).",
+                    properties(
+                        "action" to enumString(
+                            "Action",
+                            "scope_list", "scope_add", "scope_remove", "rules_get", "rules_set", "restart_app",
+                        ),
+                        "package" to string("Target package name for scope_add/scope_remove/restart_app", 128),
+                        "rules" to string("Rules JSON for rules_set: {\"rules\":[{pkg,class,method,params?,action,value?}]}", 16000),
+                        "user_id" to integer("User id for scope writes, default 0", 0, 999),
                     ),
                     "action",
                 ),

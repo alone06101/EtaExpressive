@@ -133,6 +133,7 @@ internal object AgentSensitiveToolPolicy {
         "set_timezone",
         "search_settings",
         "dumpsys_diag",
+        "lsp_hook",
         // 参数可能携带供应商密钥与端点；原始结果不进入持久会话。
         "eta_manage_models",
         // 参数可能携带 MCP 服务器的端点与 Bearer 密钥；原始结果不进入持久会话。

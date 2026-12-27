@@ -272,6 +272,7 @@ internal object AgentToolSearch {
         "set_setting" to "设置 修改设置",
         "set_timezone" to "时区",
         "system_property" to "系统属性",
+        "lsp_hook" to "LSPosed 动态 hook",
         "update_alarm" to "闹钟 修改闹钟",
         "update_alarm_time" to "闹钟 改时间",
         "user_control" to "用户 多用户",

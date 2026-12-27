@@ -52,6 +52,7 @@ internal class AgentStructuredDeviceTools(
     private val calendarTools = AgentCalendarTools(context, root, rootAvailable)
     private val systemControlTools = AgentSystemControlTools(context, root, rootAvailable)
     private val rootControlTools = AgentRootControlTools(context, root, rootAvailable)
+    private val lspHookTools = AgentLspHookTools(context, root, rootAvailable)
     private val noteTools = AgentNoteTools(context, root, rootAvailable)
     private val appInspectionTool = AppInspectionTool(context)
     private val displaySound = DisplaySoundControls(context) {
@@ -95,6 +96,7 @@ internal class AgentStructuredDeviceTools(
             ?: noteTools.execute(name, args)
             ?: systemControlTools.execute(name, args)
             ?: rootControlTools.execute(name, args)
+            ?: lspHookTools.execute(name, args)
             ?: when (name) {
                 "get_flashlight" -> sensitive(FlashlightController.get(context).state().toString())
                 "set_flashlight" ->

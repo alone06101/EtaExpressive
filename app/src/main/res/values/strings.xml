@@ -3306,6 +3306,7 @@
   <string name="trace_dev_manage_app">Manage apps</string>
   <string name="trace_dev_manage_file">Manage files</string>
   <string name="trace_dev_system_property">System property</string>
+  <string name="trace_dev_lsp_hook">LSPosed dynamic hook</string>
   <string name="trace_dev_display_control">Adjust display</string>
   <string name="trace_dev_deep_launch">Deep launch</string>
   <string name="trace_dev_package_control">Manage packages</string>

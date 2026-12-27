@@ -1009,6 +1009,7 @@ internal class AgentTraceFormatter(
             "manage_app" to (R.string.trace_dev_manage_app to "管理应用"),
             "manage_file" to (R.string.trace_dev_manage_file to "管理文件"),
             "system_property" to (R.string.trace_dev_system_property to "管理系统属性"),
+            "lsp_hook" to (R.string.trace_dev_lsp_hook to "LSPosed 动态 hook"),
             "display_control" to (R.string.trace_dev_display_control to "调整显示参数"),
             "deep_launch" to (R.string.trace_dev_deep_launch to "直达应用界面"),
             "package_control" to (R.string.trace_dev_package_control to "管理安装包"),
