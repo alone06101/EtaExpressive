@@ -436,3 +436,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 新增 `assets/builtin_skill_archives/eta-lsp-hook.zip`（只有 `SKILL.md`，2900 字节，sha256 `f436343b…b1adb08`），`builtin_skill_archives/index.json` 与 `builtin_skills/manifest.json` 各加一条 `eta-lsp-hook`（assetPath `builtin_skills/eta-lsp-hook`，hasX 全 false，与其它内置 skill 同一形态）。
 - `SKILL.md` 内容：LspLsposedCli 的 `scope-list/scope-add/pref-put` 调用模板（`app_process -Djava.class.path=$P /system/bin io.github.mangi.eta.agent.lsp.LspLsposedCli …`）、规则 JSON schema 与六种 action 表、jadx `defpackage.X` 是默认包合成名的坑、改库后必须整机重启（手杀 lspd 会让 system_server 失联）、读值 vs 写值排查清单、HyperIsland 两条已验证规则样例。
 - 意义：让 AI 不靠新增工具管道就能按 Skill 走完「找门禁 → 写规则 → 勾作用域 → 重启 → 验证」。
+
+## 第二个靶：CZero 走同一套动态规则（2026-12-27 15:12）
+
+- 386 装好；jax 反编译（`/data/local/tmp/eta/re/czero_jx`）确认门禁 `ct0.c(Context)`（默认包类 `ct0`，dex `Lct0;`），返回 boolean 被 `ys1/sl1/ro3/zo3` 等 UI 调用。
+- 动过的数据：`/data/data/com.web.czero/shared_prefs/czero_prefs.xml` 删掉 `license_token`（之前会话写进去的设备指纹）以制造「未解锁」基线，备份 `/data/local/tmp/eta/re/czero_prefs_20261227.bak`；改前先 `am force-stop com.web.czero`。
+- 作用域：`LspLsposedCli scope-add io.github.mangi.eta com.web.czero 0` → 现在 6 条（system / systemui / miui.home / voiceassist / hyperisland / com.web.czero）。
+- 规则（423 字符，`pref-put`）：保留 HyperIsland 两条 + `{"pkg":"com.web.czero","class":"ct0","method":"c","params":["android.content.Context"],"action":"return_true"}`。
+- 待重启验证：CZero 在 token 已被删的前提下仍显示支持者/解锁；日志应有 `(com.web.czero)[io.github.mangi.eta,…] [Dynamic] Hook 安装完成: installed=1`。
