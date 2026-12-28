@@ -132,4 +132,40 @@ class DynamicHookRuleParserTest {
             ).isEmpty(),
         )
     }
+    @Test
+    fun `new actions and condition parse from json`() {
+        val raw = """
+            {"rules":[
+              {"pkg":"a.b","class":"c","method":"m1","action":"return_arg","value":"1"},
+              {"pkg":"a.b","class":"c","method":"m2","action":"return_field","value":"flag"},
+              {"pkg":"a.b","class":"c","method":"m3","action":"replace_string","value":"VIP=>FREE"},
+              {"pkg":"a.b","class":"c","method":"m4","action":"observe"},
+              {"pkg":"a.b","class":"c","method":"m5","action":"return_true","enabled":false,
+               "when":{"arg":0,"equals":"target"}}
+            ]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(5, rules.size)
+        assertEquals(DynamicHookAction.RETURN_ARG, rules[0].action)
+        assertEquals(DynamicHookAction.RETURN_FIELD, rules[1].action)
+        assertEquals(DynamicHookAction.REPLACE_STRING, rules[2].action)
+        assertEquals(DynamicHookAction.OBSERVE, rules[3].action)
+        assertFalse(rules[4].enabled)
+        assertEquals(DynamicHookCondition(0, "target"), rules[4].condition)
+        assertTrue(rules[4].condition!!.matches(listOf("target")))
+        assertFalse(rules[4].condition!!.matches(listOf("other")))
+        assertFalse(rules[4].condition!!.matches(emptyList()))
+    }
+
+    @Test
+    fun `new actions reject malformed values`() {
+        val bad = listOf(
+            """{"rules":[{"pkg":"a.b","class":"c","method":"m","action":"return_arg","value":"x"}]}""",
+            """{"rules":[{"pkg":"a.b","class":"c","method":"m","action":"return_field"}]}""",
+            """{"rules":[{"pkg":"a.b","class":"c","method":"m","action":"replace_string","value":"noarrow"}]}""",
+        )
+        bad.forEach { assertTrue(DynamicHookRuleParser.parse(it).isEmpty(), it) }
+    }
 }

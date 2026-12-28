@@ -49,6 +49,10 @@ internal object DynamicRuleHooks {
             rulesForPackage(rules, packageName).forEachIndexed { index, rule ->
                 val description = "${rule.className}.${rule.method} -> ${rule.action.wire}"
                 val id = "dynamic.g$generation.rule$index"
+                if (!rule.enabled) {
+                    hooks.skipped(id, description, "规则已禁用（enabled=false）")
+                    return@forEachIndexed
+                }
                 val clazz = HookSupport.findClassOrNull(classLoader, rule.className)
                 if (clazz == null) {
                     hooks.missing(id, description, "未找到类 ${rule.className}")
@@ -76,8 +80,9 @@ internal object DynamicRuleHooks {
                             executable = method,
                             description = "$description (${method.parameterCount} args)",
                         ) { chain ->
-                            noteHit(hooks.logger, "$description#m$methodIndex", description)
                             val args = chain.args
+                            if (!conditionPasses(rule, args)) return@intercept chain.proceed()
+                            noteHit(hooks.logger, "$description#m$methodIndex", description)
                             val index = remap.argIndex
                             if (index >= args.size || args[index] != fromValue) {
                                 chain.proceed()
@@ -104,6 +109,7 @@ internal object DynamicRuleHooks {
                             executable = method,
                             description = "$description (${method.parameterCount} args)",
                         ) { chain ->
+                            if (!conditionPasses(rule, chain.args)) return@intercept chain.proceed()
                             noteHit(hooks.logger, "$description#m$methodIndex", description)
                             val original = chain.proceed()
                             if (original != null && original == fromValue) toValue else original
@@ -116,7 +122,8 @@ internal object DynamicRuleHooks {
                         id = "$id.m$methodIndex",
                         executable = method,
                         description = "$description (${method.parameterCount} args)",
-                    ) {
+                    ) { chain ->
+                        if (!conditionPasses(rule, chain.args)) return@intercept chain.proceed()
                         noteHit(hooks.logger, "$description#m$methodIndex", description)
                         when (rule.action) {
                             DynamicHookAction.RETURN_TRUE -> true
@@ -124,6 +131,15 @@ internal object DynamicRuleHooks {
                             DynamicHookAction.RETURN_NULL -> null
                             DynamicHookAction.RETURN_CONST ->
                                 DynamicHookValueCoercer.coerce(rule.value, method.returnType.name)
+                            DynamicHookAction.RETURN_ARG ->
+                                chain.args.getOrNull(rule.value?.toIntOrNull() ?: -1)
+                            DynamicHookAction.RETURN_FIELD ->
+                                readField(chain, method.declaringClass, rule.value.orEmpty())
+                            DynamicHookAction.REPLACE_STRING -> {
+                                val original = chain.proceed()
+                                replaceLiteral(original, rule.value.orEmpty())
+                            }
+                            DynamicHookAction.OBSERVE -> chain.proceed()
                             DynamicHookAction.REMAP_FIELD -> null
                             DynamicHookAction.REMAP_ARG -> null
                         }
@@ -131,6 +147,35 @@ internal object DynamicRuleHooks {
                 }
             }
         }
+    }
+
+    private fun conditionPasses(rule: DynamicHookRule, args: List<Any?>): Boolean =
+        rule.condition?.matches(args) ?: true
+
+    /** `replace_string` 的 `旧=>新` 字面替换；返回值不是 String 时原样返回。 */
+    private fun replaceLiteral(original: Any?, spec: String): Any? {
+        if (original !is String) return original
+        val index = spec.indexOf("=>")
+        if (index < 0) return original
+        val from = spec.substring(0, index)
+        val to = spec.substring(index + 2)
+        if (from.isEmpty()) return original
+        return original.replace(from, to)
+    }
+
+    /** `return_field`：优先读 this 的实例字段，读不到再按静态字段读。 */
+    private fun readField(chain: io.github.libxposed.api.XposedInterface.Chain, declaring: Class<*>, name: String): Any? {
+        if (name.isBlank()) return null
+        val target = chain.thisObject
+        val candidates = listOfNotNull(target?.javaClass, declaring)
+        for (clazz in candidates) {
+            val field = runCatching { clazz.getDeclaredField(name).apply { isAccessible = true } }.getOrNull() ?: continue
+            val receiver = if (java.lang.reflect.Modifier.isStatic(field.modifiers)) null else target
+            if (!java.lang.reflect.Modifier.isStatic(field.modifiers) && receiver == null) continue
+            runCatching { field.get(receiver) }.getOrNull()?.let { return it }
+            if (field.type.isPrimitive) return runCatching { field.get(receiver) }.getOrNull()
+        }
+        return null
     }
 
     private fun paramMatches(method: Method, params: List<String>): Boolean =

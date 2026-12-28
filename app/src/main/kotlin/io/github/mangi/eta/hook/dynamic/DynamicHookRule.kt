@@ -14,7 +14,19 @@ internal enum class DynamicHookAction(val wire: String) {
     REMAP_FIELD("remap_field"),
 
     /** 把第 N 个入参从 from 静态字段常量换成 to 后再 proceed。value 形如 `1:p4#e=>p4#f`。 */
-    REMAP_ARG("remap_arg");
+    REMAP_ARG("remap_arg"),
+
+    /** 直接返回第 N 个入参（getter 转发常用）。value 是参数下标。 */
+    RETURN_ARG("return_arg"),
+
+    /** 返回 this（或静态）上的某个字段值。value 是字段名。 */
+    RETURN_FIELD("return_field"),
+
+    /** 取原返回值，对 String 做字面替换。value 形如 `旧串=>新串`。 */
+    REPLACE_STRING("replace_string"),
+
+    /** 只观察不拦截：记一次命中后原样 proceed。 */
+    OBSERVE("observe");
 
     companion object {
         fun fromWire(value: String): DynamicHookAction? =
@@ -30,7 +42,20 @@ internal data class DynamicHookRule(
     val params: List<String>,
     val action: DynamicHookAction,
     val value: String? = null,
+    val enabled: Boolean = true,
+    val condition: DynamicHookCondition? = null,
 )
+
+/** 规则触发条件：第 arg 个实参的 toString() 等于 equals 时才生效。 */
+internal data class DynamicHookCondition(
+    val argIndex: Int,
+    val equals: String,
+) {
+    fun matches(chainArgs: List<Any?>): Boolean {
+        val actual = chainArgs.getOrNull(argIndex)?.toString() ?: return false
+        return actual == equals
+    }
+}
 
 internal object DynamicHookRuleParser {
     /** 接受 `{ "rules": [...] }` 或裸数组；空串与空白串视为没有规则。 */
@@ -66,6 +91,14 @@ internal object DynamicHookRuleParser {
         if (action == DynamicHookAction.RETURN_CONST && value == null) return null
         if (action == DynamicHookAction.REMAP_FIELD && value?.contains("=>") != true) return null
         if (action == DynamicHookAction.REMAP_ARG && value?.contains("=>") != true) return null
+        if (action == DynamicHookAction.RETURN_ARG && value?.toIntOrNull() == null) return null
+        if (action == DynamicHookAction.RETURN_FIELD && value == null) return null
+        if (action == DynamicHookAction.REPLACE_STRING && value?.contains("=>") != true) return null
+        val condition = obj.optJSONObject("when")?.let { whenObj ->
+            val arg = whenObj.optInt("arg", -1)
+            val expected = whenObj.optString("equals")
+            if (arg >= 0 && expected.isNotEmpty()) DynamicHookCondition(arg, expected) else null
+        }
         return DynamicHookRule(
             pkg = pkg,
             className = className,
@@ -73,6 +106,8 @@ internal object DynamicHookRuleParser {
             params = paramTypes,
             action = action,
             value = value,
+            enabled = obj.optBoolean("enabled", true),
+            condition = condition,
         )
     }
 }
