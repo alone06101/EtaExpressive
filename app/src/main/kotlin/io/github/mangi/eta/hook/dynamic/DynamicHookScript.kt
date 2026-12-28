@@ -84,13 +84,17 @@ internal object DynamicHookScripts {
         return registrar.install {
             val mine = scriptsForPackage(scripts, packageName)
             if (mine.isEmpty()) return@install
-            val globals = JsePlatform.standardGlobals()
             val logger = registrar.logger
             var hookSeq = 0
             var methodSeq = 0
 
             fun log(prefix: String, message: String) = logger.info("$prefix$message")
 
+            val globals = runCatching { JsePlatform.standardGlobals() }.getOrElse { error ->
+                logger.warn("Lua 引擎初始化失败: ${error.javaClass.simpleName}: ${error.message}")
+                null
+            }
+            if (globals != null) runCatching {
             globals.set("log", object : VarArgFunction() {
                 override fun invoke(args: Varargs): Varargs {
                     val text = buildString {
@@ -180,6 +184,7 @@ internal object DynamicHookScripts {
                     return LuaValue.NIL
                 }
             })
+            }.onFailure { error -> logger.warn("Lua 桥初始化失败: ${error.javaClass.simpleName}: ${error.message}") }
 
             val luaHookSeq = java.util.concurrent.atomic.AtomicInteger(0)
             val luaMethodSeq = java.util.concurrent.atomic.AtomicInteger(0)
@@ -202,7 +207,12 @@ internal object DynamicHookScripts {
                     }
                     return@forEachIndexed
                 }
-                val chunk = runCatching { globals.load(script.code, script.name) }.getOrNull()
+                val luaGlobals = globals
+                if (luaGlobals == null) {
+                    logger.warn("Lua 引擎不可用，跳过脚本 ${script.name}")
+                    return@forEachIndexed
+                }
+                val chunk = runCatching { luaGlobals.load(script.code, script.name) }.getOrNull()
                 if (chunk == null) {
                     logger.warn("Lua 脚本 ${script.name} load 失败")
                     return@forEachIndexed

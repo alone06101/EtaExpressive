@@ -188,17 +188,22 @@ class ModuleMain : XposedModule() {
         ) {
             dynamicGeneration += 1
             if (DynamicHookScripts.scriptsForPackage(scripts, packageName).isNotEmpty()) {
-                val scriptInstall = DynamicHookScripts.install(
-                    module = this,
-                    rootLogger = logger,
-                    classLoader = classLoader,
-                    packageName = packageName,
-                    scripts = scripts,
-                    generation = dynamicGeneration,
-                )
-                scriptHandles = scriptInstall.handles
-                hookHandles += scriptInstall.handles
-                logger.scoped(scriptInstall.report.group).info(scriptInstall.report.summary())
+                runCatching {
+                    DynamicHookScripts.install(
+                        module = this,
+                        rootLogger = logger,
+                        classLoader = classLoader,
+                        packageName = packageName,
+                        scripts = scripts,
+                        generation = dynamicGeneration,
+                    )
+                }.onSuccess { scriptInstall ->
+                    scriptHandles = scriptInstall.handles
+                    hookHandles += scriptInstall.handles
+                    logger.scoped(scriptInstall.report.group).info(scriptInstall.report.summary())
+                }.onFailure { error ->
+                    logger.error("脚本组安装失败（已跳过，不影响规则）", error)
+                }
             }
         }
         if (DynamicRuleHooks.rulesForProcess(rules, packageName, currentProcessName).isEmpty()) {
