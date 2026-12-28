@@ -20,6 +20,20 @@ internal object DynamicRuleHooks {
     /** `observe` 规则的实参样本（每条最多记 3 种不同组合），用于看清方法实际收到什么。 */
     private val observedArgs = ConcurrentHashMap<String, MutableSet<String>>()
 
+    /** `observe` 的返回值样本（最多 3 种不同结果），便于确认方法返回什么。 */
+    private val observedResults = ConcurrentHashMap<String, MutableSet<String>>()
+
+    private fun noteObserveResult(logger: ModuleLogger, key: String, description: String, result: Any?) {
+        val seen = observedResults.computeIfAbsent(key) {
+            java.util.Collections.synchronizedSet(LinkedHashSet())
+        }
+        if (seen.size >= 3) return
+        val text = (result?.javaClass?.simpleName ?: "null") + "=" + (result?.toString()?.take(40) ?: "null")
+        if (seen.add(text)) {
+            logger.info("观察 $description 返回样本：$text")
+        }
+    }
+
     private fun noteObserve(logger: ModuleLogger, key: String, description: String, args: List<Any?>) {
         val seen = observedArgs.computeIfAbsent(key) {
             java.util.Collections.synchronizedSet(LinkedHashSet())
@@ -163,8 +177,11 @@ internal object DynamicRuleHooks {
                                 replaceLiteral(original, rule.value.orEmpty())
                             }
                             DynamicHookAction.OBSERVE -> {
-                                noteObserve(hooks.logger, "$description#m$methodIndex", description, chain.args)
-                                chain.proceed()
+                                val key = "$description#m$methodIndex"
+                                noteObserve(hooks.logger, key, description, chain.args)
+                                val result = chain.proceed()
+                                noteObserveResult(hooks.logger, key, description, result)
+                                result
                             }
                             DynamicHookAction.REMAP_FIELD -> null
                             DynamicHookAction.REMAP_ARG -> null

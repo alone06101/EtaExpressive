@@ -1037,8 +1037,19 @@ internal object Prefs {
     private fun syncDynamicHookRules(local: SharedPreferences, remote: SharedPreferences) {
         val rules = runCatching { local.getString(Keys.DYNAMIC_HOOK_RULES, null) }.getOrNull()
         if (rules.isNullOrBlank()) return
+        // 推远端前先校验结构：本地值被写坏时宁可不推，也不要让远端规则整份失效。
+        if (!isValidRulesJson(rules)) return
         val remoteRules = runCatching { remote.getString(Keys.DYNAMIC_HOOK_RULES, null) }.getOrNull()
         if (remoteRules == rules) return
         runCatching { remote.edit().putString(Keys.DYNAMIC_HOOK_RULES, rules).commit() }
     }
+
+    private fun isValidRulesJson(raw: String): Boolean = runCatching {
+        val trimmed = raw.trim()
+        if (trimmed.startsWith("{")) {
+            org.json.JSONObject(trimmed).optJSONArray("rules") != null
+        } else {
+            org.json.JSONArray(trimmed) != null
+        }
+    }.getOrDefault(false)
 }
