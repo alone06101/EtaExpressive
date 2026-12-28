@@ -14,6 +14,7 @@ import io.github.mangi.eta.core.ModuleLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.hook.dynamic.DynamicHookRule
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import io.github.mangi.eta.hook.dynamic.DynamicHookScript
 import io.github.mangi.eta.hook.dynamic.DynamicHookScriptParser
 import io.github.mangi.eta.hook.dynamic.DynamicHookScripts
 import io.github.mangi.eta.hook.dynamic.DynamicRuleHooks

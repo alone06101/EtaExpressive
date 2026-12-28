@@ -10,7 +10,6 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.luaj.vm2.LuaTable
 import org.luaj.vm2.LuaValue
-import org.luaj.vm2.NIL
 import org.luaj.vm2.Varargs
 import org.luaj.vm2.lib.OneArgFunction
 import org.luaj.vm2.lib.VarArgFunction
@@ -101,14 +100,14 @@ internal object DynamicHookScripts {
                         }
                     }
                     logger.info("Lua: $text")
-                    return NIL
+                    return LuaValue.NIL
                 }
             })
             globals.set("print", globals.get("log"))
             globals.set("findClass", object : OneArgFunction() {
                 override fun call(arg: LuaValue): LuaValue {
                     val clazz = HookSupport.findClassOrNull(classLoader, arg.tojstring())
-                    return if (clazz == null) NIL else CoerceJavaToLua.coerce(clazz)
+                    return if (clazz == null) LuaValue.NIL else CoerceJavaToLua.coerce(clazz)
                 }
             })
             val lpparam = LuaTable()
@@ -120,14 +119,14 @@ internal object DynamicHookScripts {
                 override fun call(table: LuaValue): LuaValue {
                     if (!table.istable()) {
                         logger.warn("Lua hook: 参数必须是 table")
-                        return NIL
+                        return LuaValue.NIL
                     }
                     val t = table.checktable()
                     val className = t.get("class").tojstring()
                     val methodName = t.get("method").tojstring()
                     if (className.isBlank() || methodName.isBlank()) {
                         logger.warn("Lua hook: class/method 不能为空")
-                        return NIL
+                        return LuaValue.NIL
                     }
                     val params = mutableListOf<String>()
                     val paramsTable = t.get("params")
@@ -143,7 +142,7 @@ internal object DynamicHookScripts {
                     val clazz = HookSupport.findClassOrNull(classLoader, className)
                     if (clazz == null) {
                         logger.warn("Lua hook: 找不到类 $className")
-                        return NIL
+                        return LuaValue.NIL
                     }
                     val targets = runCatching {
                         clazz.declaredMethods.filter { method ->
@@ -153,7 +152,7 @@ internal object DynamicHookScripts {
                     }.getOrDefault(emptyList())
                     if (targets.isEmpty()) {
                         logger.warn("Lua hook: 找不到方法 $methodName(${params.joinToString(",")})")
-                        return NIL
+                        return LuaValue.NIL
                     }
                     val seq = hookSeq++
                     targets.forEachIndexed { idx, method ->
@@ -163,8 +162,8 @@ internal object DynamicHookScripts {
                             try {
                                 before?.call(it)
                                 val result = chain.proceed()
-                                it.set("result", if (result == null) NIL else CoerceJavaToLua.coerce(result))
-                                val returned = after?.call(it) ?: NIL
+                                it.set("result", if (result == null) LuaValue.NIL else CoerceJavaToLua.coerce(result))
+                                val returned = after?.call(it) ?: LuaValue.NIL
                                 if (!returned.isnil()) {
                                     coerceBack(returned, method)
                                 } else {
@@ -178,7 +177,7 @@ internal object DynamicHookScripts {
                         methodSeq++
                     }
                     log("Lua 脚本已装 hook：", "$className.$methodName（${targets.size} 个重载）")
-                    return NIL
+                    return LuaValue.NIL
                 }
             })
 
@@ -205,7 +204,7 @@ internal object DynamicHookScripts {
                 }
                 val chunk = runCatching { globals.load(script.code, script.name) }.getOrNull()
                 if (chunk == null) {
-                    registrar.failed("script.$index", "Lua 脚本 ${script.name}", "load 失败")
+                    logger.warn("Lua 脚本 ${script.name} load 失败")
                     return@forEachIndexed
                 }
                 runCatching { chunk.call() }.onFailure { error ->
@@ -217,12 +216,12 @@ internal object DynamicHookScripts {
 
     private fun buildParamTable(chain: XposedInterface.Chain): LuaTable {
         val it = LuaTable()
-        it.set("thisObject", chain.thisObject?.let { obj -> CoerceJavaToLua.coerce(obj) } ?: NIL)
+        it.set("thisObject", chain.thisObject?.let { obj -> CoerceJavaToLua.coerce(obj) } ?: LuaValue.NIL)
         val args = LuaTable()
         val list = chain.args
         for (i in list.indices) {
             val value = list[i]
-            args.set(i + 1, if (value == null) NIL else CoerceJavaToLua.coerce(value))
+            args.set(i + 1, if (value == null) LuaValue.NIL else CoerceJavaToLua.coerce(value))
         }
         it.set("args", args)
         return it
