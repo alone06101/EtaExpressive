@@ -166,6 +166,6 @@ class DynamicHookRuleParserTest {
             """{"rules":[{"pkg":"a.b","class":"c","method":"m","action":"return_field"}]}""",
             """{"rules":[{"pkg":"a.b","class":"c","method":"m","action":"replace_string","value":"noarrow"}]}""",
         )
-        bad.forEach { assertTrue(DynamicHookRuleParser.parse(it).isEmpty(), it) }
+        bad.forEach { assertTrue(it, DynamicHookRuleParser.parse(it).isEmpty()) }
     }
 }
