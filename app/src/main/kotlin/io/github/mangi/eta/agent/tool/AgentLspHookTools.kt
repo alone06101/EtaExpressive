@@ -434,7 +434,7 @@ internal class AgentLspHookTools(
 
     private fun scriptsSet(args: JSONObject): String {
         val raw = args.optString("scripts").trim()
-        if (raw.isEmpty()) return error("INVALID_ARGUMENT", "scripts 不能为空（{"scripts":[{pkg,name,lang?,code,enabled?}]}）")
+        if (raw.isEmpty()) return error("INVALID_ARGUMENT", "scripts 不能为空（{\"scripts\":[{pkg,name,lang?,code,enabled?}]}）")
         val parsed = runCatching { DynamicHookScriptParser.parse(raw) }.getOrNull() ?: emptyList()
         if (parsed.isEmpty()) return error("INVALID_SCRIPT", "脚本解析失败：需要 {pkg,name,code,lang?}")
         val prefs = Prefs.localAgentPreferences()
