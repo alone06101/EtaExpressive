@@ -8,6 +8,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text as M3Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,9 +19,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.hook.dynamic.DynamicHookAction
+import io.github.mangi.eta.hook.dynamic.DynamicHookCondition
 import io.github.mangi.eta.hook.dynamic.DynamicHookRule
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
 import io.github.mangi.eta.ui.adaptive.EtaDimens
@@ -27,16 +31,18 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 动态 hook 规则管理弹窗：顶部一行汇总（条数/同步状态/快照数），
- * 每条规则可「启用/禁用」或「删除」，底部可「回滚上一版」。
+ * 动态 hook 规则管理弹窗：顶部汇总（条数/同步状态/快照数），每条规则显示
+ * 「应用名 + 包名 / 类.方法 / 动作与效果」，可编辑、启用/禁用、删除，底部可回滚上一版。
  *
  * 读写都走 `Prefs.Keys.DYNAMIC_HOOK_RULES` + `DYNAMIC_HOOK_RULES_HISTORY`，改完立刻
  * `Prefs.reconcileAgentPreferences` 推 RemotePreferences（目标进程热重载）。
  */
 @Composable
 internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
+    val context = LocalContext.current
     var refresh by remember { mutableStateOf(0) }
     var status by remember { mutableStateOf<String?>(null) }
+    var editingIndex by remember { mutableStateOf<Int?>(null) }
 
     val prefs = Prefs.localAgentPreferences()
     val raw = remember(refresh) { prefs?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null).orEmpty() }
@@ -46,6 +52,9 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
     val rules = remember(refresh) { DynamicHookRuleParser.parse(raw) }
     val history = remember(refresh) { historyOf(prefs?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY, null)) }
     val inSync = raw.isNotBlank() && remoteRaw == raw
+    val appLabels = remember(refresh, rules.size) {
+        rules.map { rule -> appLabel(context, rule.pkg) }
+    }
 
     fun commit(newRaw: String, message: String) {
         val p = prefs ?: return
@@ -72,6 +81,12 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
         writeRules(updated, if (target?.enabled == true) "已启用" else "已禁用")
     }
 
+    fun replaceAt(index: Int, updated: DynamicHookRule) {
+        val list = rules.mapIndexed { i, rule -> if (i == index) updated else rule }
+        writeRules(list, "已保存修改")
+        editingIndex = null
+    }
+
     fun restore() {
         val p = prefs ?: return
         val historyArray = historyOf(p.getString(Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY, null))
@@ -93,6 +108,18 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
         runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
         status = "已回滚上一版"
         refresh += 1
+    }
+
+    val editing = editingIndex?.let { rules.getOrNull(it) }
+
+    if (editing != null) {
+        DynamicHookRuleEditDialog(
+            initial = editing,
+            appName = appLabel(context, editing.pkg),
+            onDismiss = { editingIndex = null },
+            onSave = { updated -> replaceAt(editingIndex!!, updated) },
+        )
+        return
     }
 
     AlertDialog(
@@ -126,42 +153,47 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                     )
                 }
                 rules.forEachIndexed { index, rule ->
-                    Row(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = EtaDimens.SpaceSm),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            M3Text(
-                                text = "${rule.pkg} · ${rule.className}.${rule.method}",
-                                style = MaterialTheme.typography.bodyMedium,
-                                maxLines = 2,
-                            )
-                            val value = rule.value?.let { " · $it" }.orEmpty()
-                            val condition = rule.condition?.let { c ->
-                                val parts = listOfNotNull(
-                                    c.equals?.let { "=${it}" },
-                                    c.notEquals?.let { "≠$it" },
-                                    c.matches?.let { "≈/$it/" },
+                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = EtaDimens.SpaceSm)) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                M3Text(
+                                    text = "${appLabels.getOrElse(index) { rule.pkg }} · ${rule.className}.${rule.method}",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    maxLines = 2,
                                 )
-                                " · 当 arg${c.argIndex}" + parts.joinToString(",")
-                            }.orEmpty()
-                            val process = rule.process?.let { " · 仅进程 $it" }.orEmpty()
-                            val state = if (rule.enabled) "" else " · 已禁用"
-                            M3Text(
-                                text = actionLabel(rule.action) + value + condition + process + state,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 3,
-                            )
+                                M3Text(
+                                    text = rule.pkg,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                )
+                                M3Text(
+                                    text = effectSummary(rule),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 3,
+                                )
+                            }
                         }
-                        TextButton(onClick = { toggleAt(index) }) {
-                            M3Text(
-                                text = if (rule.enabled) "禁用" else "启用",
-                                style = MaterialTheme.typography.bodySmall,
-                            )
-                        }
-                        TextButton(onClick = { removeAt(index) }) {
-                            M3Text(text = "删除", style = MaterialTheme.typography.bodySmall)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            TextButton(onClick = { editingIndex = index }) {
+                                M3Text(text = "编辑", style = MaterialTheme.typography.bodySmall)
+                            }
+                            TextButton(onClick = { toggleAt(index) }) {
+                                M3Text(
+                                    text = if (rule.enabled) "禁用" else "启用",
+                                    style = MaterialTheme.typography.bodySmall,
+                                )
+                            }
+                            TextButton(onClick = { removeAt(index) }) {
+                                M3Text(text = "删除", style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
@@ -174,6 +206,178 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
         },
         confirmButton = { TextButton(onClick = onDismiss) { M3Text(text = "关闭") } },
     )
+}
+
+/** 单条规则编辑弹窗：改动作 / value / 参数类型 / 进程 / 条件 / 启用。 */
+@Composable
+private fun DynamicHookRuleEditDialog(
+    initial: DynamicHookRule,
+    appName: String,
+    onDismiss: () -> Unit,
+    onSave: (DynamicHookRule) -> Unit,
+) {
+    var action by remember { mutableStateOf(initial.action.wire) }
+    var value by remember { mutableStateOf(initial.value.orEmpty()) }
+    var params by remember { mutableStateOf(initial.params.joinToString(",")) }
+    var process by remember { mutableStateOf(initial.process.orEmpty()) }
+    var whenArg by remember { mutableStateOf(initial.condition?.argIndex?.toString().orEmpty()) }
+    var whenEquals by remember { mutableStateOf(initial.condition?.equals.orEmpty()) }
+    var whenNotEquals by remember { mutableStateOf(initial.condition?.notEquals.orEmpty()) }
+    var whenMatches by remember { mutableStateOf(initial.condition?.matches.orEmpty()) }
+    var enabled by remember { mutableStateOf(initial.enabled) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { M3Text(text = "编辑规则 · $appName") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = EtaDimens.SpaceSm),
+            ) {
+                M3Text(
+                    text = "${initial.pkg} · ${initial.className}.${initial.method}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedTextField(
+                    value = action,
+                    onValueChange = { action = it },
+                    label = { M3Text("action") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = value,
+                    onValueChange = { value = it },
+                    label = { M3Text("value") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = params,
+                    onValueChange = { params = it },
+                    label = { M3Text("参数类型（逗号分隔，可空）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = process,
+                    onValueChange = { process = it },
+                    label = { M3Text("只在该进程生效（可空，如 :play）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = whenArg,
+                    onValueChange = { whenArg = it },
+                    label = { M3Text("when 参数字下标（可空）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = whenEquals,
+                    onValueChange = { whenEquals = it },
+                    label = { M3Text("when 等于（可空）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = whenNotEquals,
+                    onValueChange = { whenNotEquals = it },
+                    label = { M3Text("when 不等于（可空）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = whenMatches,
+                    onValueChange = { whenMatches = it },
+                    label = { M3Text("when 正则匹配（可空）") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = EtaDimens.SpaceSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    M3Text(text = "启用", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.weight(1f))
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                error?.let { line ->
+                    M3Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val parsedAction = DynamicHookAction.fromWire(action)
+                if (parsedAction == null) {
+                    error = "未知 action：$action"
+                    return@TextButton
+                }
+                val cond = whenArg.trim().toIntOrNull()?.let { idx ->
+                    if (whenEquals.isBlank() && whenNotEquals.isBlank() && whenMatches.isBlank()) {
+                        null
+                    } else {
+                        DynamicHookCondition(
+                            argIndex = idx,
+                            equals = whenEquals.takeIf { it.isNotBlank() },
+                            notEquals = whenNotEquals.takeIf { it.isNotBlank() },
+                            matches = whenMatches.takeIf { it.isNotBlank() },
+                        )
+                    }
+                }
+                val updated = initial.copy(
+                    action = parsedAction,
+                    value = value.trim().takeIf { it.isNotEmpty() },
+                    params = params.split(",").map { it.trim() }.filter { it.isNotEmpty() },
+                    process = process.trim().takeIf { it.isNotEmpty() },
+                    condition = cond,
+                    enabled = enabled,
+                )
+                onSave(updated)
+            }) { M3Text(text = "保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { M3Text(text = "取消") } },
+    )
+}
+
+private fun appLabel(context: android.content.Context, pkg: String): String = runCatching {
+    val pm = context.applicationContext.packageManager
+    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString().trim().ifEmpty { pkg }
+}.getOrDefault(pkg)
+
+/** 一句话描述这条规则的效果（人类可读）。 */
+private fun effectSummary(rule: DynamicHookRule): String {
+    val condition = rule.condition?.let { c ->
+        val parts = listOfNotNull(
+            c.equals?.let { "=$it" },
+            c.notEquals?.let { "≠$it" },
+            c.matches?.let { "≈/$it/" },
+        )
+        "（当 arg${c.argIndex}${parts.joinToString(",")}）"
+    }.orEmpty()
+    val process = rule.process?.let { "（仅进程 $it）" }.orEmpty()
+    val disabled = if (rule.enabled) "" else "（已禁用）"
+    val effect = when (rule.action) {
+        DynamicHookAction.RETURN_TRUE -> "调用时恒返回 true"
+        DynamicHookAction.RETURN_FALSE -> "调用时恒返回 false"
+        DynamicHookAction.RETURN_NULL -> "调用时直接返回 null（跳过原方法）"
+        DynamicHookAction.RETURN_CONST -> "调用时恒返回 ${rule.value}"
+        DynamicHookAction.REMAP_FIELD -> "返回值碰到「${rule.value?.substringBefore("=>")}」时换成「${rule.value?.substringAfter("=>")}」"
+        DynamicHookAction.REMAP_ARG -> "传入「${rule.value?.substringAfter(":").orEmpty().substringBefore("=>")}」时改成「${rule.value?.substringAfter("=>")}」"
+        DynamicHookAction.RETURN_ARG -> "返回第 ${rule.value} 个参数"
+        DynamicHookAction.RETURN_FIELD -> "返回字段 ${rule.value}"
+        DynamicHookAction.REPLACE_STRING -> "把返回值里的「${rule.value?.substringBefore("=>")}」替换成「${rule.value?.substringAfter("=>")}」"
+        DynamicHookAction.OBSERVE -> "只观察不拦截（记实参/返回样本）"
+    }
+    return actionLabel(rule.action) + "：" + effect + condition + process + disabled
 }
 
 private fun actionLabel(action: DynamicHookAction): String = when (action) {
