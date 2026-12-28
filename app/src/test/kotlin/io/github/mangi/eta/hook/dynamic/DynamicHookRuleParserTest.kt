@@ -187,7 +187,7 @@ class DynamicHookRuleParserTest {
         assertFalse(notEquals.matches(listOf("skip")))
 
         val regex = rules[1].condition!!
-        assertTrue(regex.matches(listOf("x", "BV1xx411c7mD")))
+        assertTrue(regex.matches(listOf("x", "BV1XX411C7MD")))
         assertFalse(regex.matches(listOf("x", "not-a-bv")))
     }
     @Test
