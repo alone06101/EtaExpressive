@@ -17,6 +17,24 @@ internal object DynamicRuleHooks {
 
     private const val HIT_COUNT_LIMIT = 10_000
 
+    /** `observe` 规则的实参样本（每条最多记 3 种不同组合），用于看清方法实际收到什么。 */
+    private val observedArgs = ConcurrentHashMap<String, MutableSet<String>>()
+
+    private fun noteObserve(logger: ModuleLogger, key: String, description: String, args: List<Any?>) {
+        val seen = observedArgs.computeIfAbsent(key) {
+            java.util.Collections.synchronizedSet(LinkedHashSet())
+        }
+        if (seen.size >= 3) return
+        val signature = args.joinToString(",") { value ->
+            val type = value?.javaClass?.simpleName ?: "null"
+            val text = value?.toString()?.take(40) ?: "null"
+            "$type=$text"
+        }
+        if (seen.add(signature)) {
+            logger.info("观察 $description 实参样本：$signature")
+        }
+    }
+
     /** 每条规则在当前进程的命中计数；用于「安装了但没生效」的诊断（首次命中 + 每 100 次打一条日志）。 */
     private val hitCounts = ConcurrentHashMap<String, AtomicInteger>()
 
@@ -144,7 +162,10 @@ internal object DynamicRuleHooks {
                                 val original = chain.proceed()
                                 replaceLiteral(original, rule.value.orEmpty())
                             }
-                            DynamicHookAction.OBSERVE -> chain.proceed()
+                            DynamicHookAction.OBSERVE -> {
+                                noteObserve(hooks.logger, "$description#m$methodIndex", description, chain.args)
+                                chain.proceed()
+                            }
                             DynamicHookAction.REMAP_FIELD -> null
                             DynamicHookAction.REMAP_ARG -> null
                         }
