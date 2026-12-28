@@ -168,4 +168,26 @@ class DynamicHookRuleParserTest {
         )
         bad.forEach { assertTrue(it, DynamicHookRuleParser.parse(it).isEmpty()) }
     }
+    @Test
+    fun `when supports notEquals and regex matches`() {
+        val raw = """
+            {"rules":[
+              {"pkg":"a.b","class":"c","method":"m1","action":"return_true",
+               "when":{"arg":0,"notEquals":"skip"}},
+              {"pkg":"a.b","class":"c","method":"m2","action":"return_true",
+               "when":{"arg":1,"matches":"^BV[0-9A-Z]+$"}}
+            ]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(2, rules.size)
+        val notEquals = rules[0].condition!!
+        assertTrue(notEquals.matches(listOf("keep")))
+        assertFalse(notEquals.matches(listOf("skip")))
+
+        val regex = rules[1].condition!!
+        assertTrue(regex.matches(listOf("x", "BV1xx411c7mD")))
+        assertFalse(regex.matches(listOf("x", "not-a-bv")))
+    }
 }

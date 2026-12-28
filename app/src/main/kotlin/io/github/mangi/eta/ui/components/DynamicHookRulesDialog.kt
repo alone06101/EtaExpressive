@@ -137,7 +137,14 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                                 maxLines = 2,
                             )
                             val value = rule.value?.let { " · $it" }.orEmpty()
-                            val condition = rule.condition?.let { " · 当 arg${it.argIndex}=${it.equals}" }.orEmpty()
+                            val condition = rule.condition?.let { c ->
+                                val parts = listOfNotNull(
+                                    c.equals?.let { "=${it}" },
+                                    c.notEquals?.let { "≠$it" },
+                                    c.matches?.let { "≈/$it/" },
+                                )
+                                " · 当 arg${c.argIndex}" + parts.joinToString(",")
+                            }.orEmpty()
                             val state = if (rule.enabled) "" else " · 已禁用"
                             M3Text(
                                 text = actionLabel(rule.action) + value + condition + state,
@@ -197,7 +204,13 @@ private fun ruleToJson(rule: DynamicHookRule): JSONObject {
     }
     rule.value?.let { obj.put("value", it) }
     if (!rule.enabled) obj.put("enabled", false)
-    rule.condition?.let { obj.put("when", JSONObject().put("arg", it.argIndex).put("equals", it.equals)) }
+    rule.condition?.let { c ->
+        val whenObj = JSONObject().put("arg", c.argIndex)
+        c.equals?.let { whenObj.put("equals", it) }
+        c.notEquals?.let { whenObj.put("notEquals", it) }
+        c.matches?.let { whenObj.put("matches", it) }
+        obj.put("when", whenObj)
+    }
     return obj
 }
 

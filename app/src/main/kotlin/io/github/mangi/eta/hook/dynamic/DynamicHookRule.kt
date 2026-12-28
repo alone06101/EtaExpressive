@@ -46,14 +46,30 @@ internal data class DynamicHookRule(
     val condition: DynamicHookCondition? = null,
 )
 
-/** 规则触发条件：第 arg 个实参的 toString() 等于 equals 时才生效。 */
+/**
+ * 规则触发条件：取第 arg 个实参的 toString()，按 equals / notEquals / matches（正则包含）判断；
+ * 多个条件同时给时必须全部成立。
+ */
 internal data class DynamicHookCondition(
     val argIndex: Int,
-    val equals: String,
+    val equals: String? = null,
+    val notEquals: String? = null,
+    val matches: String? = null,
 ) {
+    private val pattern: Regex? by lazy {
+        matches?.let { source -> runCatching { Regex(source) }.getOrNull() }
+    }
+
     fun matches(chainArgs: List<Any?>): Boolean {
+        if (equals == null && notEquals == null && matches == null) return true
         val actual = chainArgs.getOrNull(argIndex)?.toString() ?: return false
-        return actual == equals
+        if (equals != null && actual != equals) return false
+        if (notEquals != null && actual == notEquals) return false
+        if (matches != null) {
+            val regex = pattern ?: return false
+            if (!regex.containsMatchIn(actual)) return false
+        }
+        return true
     }
 }
 
@@ -96,8 +112,14 @@ internal object DynamicHookRuleParser {
         if (action == DynamicHookAction.REPLACE_STRING && value?.contains("=>") != true) return null
         val condition = obj.optJSONObject("when")?.let { whenObj ->
             val arg = whenObj.optInt("arg", -1)
-            val expected = whenObj.optString("equals")
-            if (arg >= 0 && expected.isNotEmpty()) DynamicHookCondition(arg, expected) else null
+            val equals = whenObj.optString("equals").takeIf { it.isNotEmpty() }
+            val notEquals = whenObj.optString("notEquals").takeIf { it.isNotEmpty() }
+            val matches = whenObj.optString("matches").takeIf { it.isNotEmpty() }
+            if (arg >= 0 && (equals != null || notEquals != null || matches != null)) {
+                DynamicHookCondition(arg, equals, notEquals, matches)
+            } else {
+                null
+            }
         }
         return DynamicHookRule(
             pkg = pkg,
