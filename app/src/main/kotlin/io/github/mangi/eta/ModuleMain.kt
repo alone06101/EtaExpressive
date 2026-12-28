@@ -14,6 +14,8 @@ import io.github.mangi.eta.core.ModuleLogger
 import io.github.mangi.eta.core.safeLogType
 import io.github.mangi.eta.hook.dynamic.DynamicHookRule
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import io.github.mangi.eta.hook.dynamic.DynamicHookScriptParser
+import io.github.mangi.eta.hook.dynamic.DynamicHookScripts
 import io.github.mangi.eta.hook.dynamic.DynamicRuleHooks
 import io.github.mangi.eta.hook.aimemory.ColorOsMemoryHooks
 import io.github.mangi.eta.hook.breeno.BreenoHooks
@@ -33,6 +35,7 @@ class ModuleMain : XposedModule() {
     // 保留句柄用于显式 unhook/replace：动态规则热重载要靠它们卸载旧链再装新链。
     private val hookHandles = mutableListOf<HookHandle>()
     private var dynamicHandles: List<HookHandle> = emptyList()
+    private var scriptHandles: List<HookHandle> = emptyList()
     private var dynamicPackage: String? = null
     private var dynamicClassLoader: ClassLoader? = null
     private var dynamicListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
@@ -139,17 +142,23 @@ class ModuleMain : XposedModule() {
      */
     private fun installDynamicHooks(param: PackageReadyParam) {
         val rules = dynamicRules()
-        if (DynamicRuleHooks.rulesForProcess(rules, param.packageName, currentProcessName).isEmpty()) return
+        val scripts = dynamicScripts()
+        val ruleHit = DynamicRuleHooks.rulesForProcess(rules, param.packageName, currentProcessName).isNotEmpty()
+        val scriptHit = DynamicHookScripts.scriptsForPackage(scripts, param.packageName).isNotEmpty()
+        if (!ruleHit && !scriptHit) return
         dynamicPackage = param.packageName
         dynamicClassLoader = param.classLoader
         recordInstallation(reloadDynamicHooks(install = true))
         ensureDynamicRuleListener()
     }
 
+    private fun dynamicScripts(): List<DynamicHookScript> =
+        DynamicHookScriptParser.parse(Prefs.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, ""))
+
     private fun ensureDynamicRuleListener() {
         if (dynamicListener != null) return
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-            if (key == null || key == Prefs.Keys.DYNAMIC_HOOK_RULES) {
+            if (key == null || key == Prefs.Keys.DYNAMIC_HOOK_RULES || key == Prefs.Keys.DYNAMIC_HOOK_SCRIPTS) {
                 runCatching { reloadDynamicHooks(install = false) }
                     .onFailure { error -> logger.error("动态规则热重载失败", error) }
             }
@@ -168,7 +177,29 @@ class ModuleMain : XposedModule() {
         }
         hookHandles.removeAll(dynamicHandles.toSet())
         dynamicHandles = emptyList()
+        scriptHandles.forEach { handle -> runCatching { handle.unhook() } }
+        hookHandles.removeAll(scriptHandles.toSet())
+        scriptHandles = emptyList()
         val rules = dynamicRules()
+        val scripts = dynamicScripts()
+        if (DynamicRuleHooks.rulesForProcess(rules, packageName, currentProcessName).isNotEmpty() ||
+            DynamicHookScripts.scriptsForPackage(scripts, packageName).isNotEmpty()
+        ) {
+            dynamicGeneration += 1
+            if (DynamicHookScripts.scriptsForPackage(scripts, packageName).isNotEmpty()) {
+                val scriptInstall = DynamicHookScripts.install(
+                    module = this,
+                    rootLogger = logger,
+                    classLoader = classLoader,
+                    packageName = packageName,
+                    scripts = scripts,
+                    generation = dynamicGeneration,
+                )
+                scriptHandles = scriptInstall.handles
+                hookHandles += scriptInstall.handles
+                logger.scoped(scriptInstall.report.group).info(scriptInstall.report.summary())
+            }
+        }
         if (DynamicRuleHooks.rulesForProcess(rules, packageName, currentProcessName).isEmpty()) {
             logger.scoped("Dynamic").info("规则已清空，动态 hook 已全部卸载")
             return emptyDynamicInstallation()
@@ -214,7 +245,8 @@ class ModuleMain : XposedModule() {
             isPackageProcess(processName, ModuleConfig.BREENO_PACKAGE) ||
             processName == ModuleConfig.COLOROS_MEMORY_PACKAGE ||
             isPackageProcess(processName, ModuleConfig.XIAOAI_PACKAGE) ||
-            DynamicRuleHooks.matchesProcess(processName, dynamicRules())
+            DynamicRuleHooks.matchesProcess(processName, dynamicRules()) ||
+            DynamicHookScripts.matchesProcess(processName, dynamicScripts())
     }
 
     private fun isCurrentXiaoAiProcess(): Boolean {
