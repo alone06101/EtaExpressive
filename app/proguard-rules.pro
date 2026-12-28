@@ -136,3 +136,10 @@
 # 不需要也没办法补齐，直接告诉 R8 忽略缺失告警。
 -dontwarn java.beans.**
 -dontwarn javax.script.**
+
+# 动态脚本引擎：LuaJ / Rhino 内部大量使用反射与静态初始化块，
+# 被 R8 裁掉/改名会在目标进程里 NoClassDefFoundError / ExceptionInInitializerError
+-keep class org.luaj.** { *; }
+-dontwarn org.luaj.**
+-keep class org.mozilla.javascript.** { *; }
+-dontwarn org.mozilla.javascript.**
