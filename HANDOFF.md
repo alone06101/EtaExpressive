@@ -526,3 +526,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 393 已装（versionCode 2026120848）。`dumpsys activity services io.github.mangi.eta` 看到 `EtaKeepAliveService` 在跑且 `isForeground=true foregroundId=1108`；`dumpsys deviceidle whitelist | grep mangi` → `user,io.github.mangi.eta,10330`（root Doze 白名单生效）；`dumpsys notification` 里有 `eta_keepalive` 渠道（IMPORTANCE 2）。
 - 发现撞号：保活 `NOTIFICATION_ID = 1108` 与 `MediaIndexService.NOTIFICATION_ID = 1108` 相同，结果保活的前台通知显示成媒体索引那条（foregroundNoti=channel eta_media_index）→ 394 改成 1110（1109 已被 AppUpdateService 占用）。
 - 394（commit 684496892）构建中。
+- 394 装后复核：`versionName=5.7.6-etaexp.394`；`eta_keepalive.xml` 里 `keep_alive_enabled=false` —— 393 把开关从 Prefs 集合搬到独立 SharedPreferences（`eta_keepalive`）时旧值没有迁移，开关回到默认关，因此 EtaKeepAliveService 现在没跑（前台服务只有 1107 AgentRuntimeService / 1108 MediaIndexService）。需要让用户在设置里重新打开「后台保活」；届时再看通知 id 1110（channel eta_keepalive）是否正常。
