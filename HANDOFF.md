@@ -527,3 +527,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 发现撞号：保活 `NOTIFICATION_ID = 1108` 与 `MediaIndexService.NOTIFICATION_ID = 1108` 相同，结果保活的前台通知显示成媒体索引那条（foregroundNoti=channel eta_media_index）→ 394 改成 1110（1109 已被 AppUpdateService 占用）。
 - 394（commit 684496892）构建中。
 - 394 装后复核：`versionName=5.7.6-etaexp.394`；`eta_keepalive.xml` 里 `keep_alive_enabled=false` —— 393 把开关从 Prefs 集合搬到独立 SharedPreferences（`eta_keepalive`）时旧值没有迁移，开关回到默认关，因此 EtaKeepAliveService 现在没跑（前台服务只有 1107 AgentRuntimeService / 1108 MediaIndexService）。需要让用户在设置里重新打开「后台保活」；届时再看通知 id 1110（channel eta_keepalive）是否正常。
+- ✅ 394 打开开关后复核（2026-12-28 15:20）：`eta_keepalive.xml` 的 `keep_alive_enabled=true`；`EtaKeepAliveService` 在跑且 `isForeground=true foregroundId=1110 foregroundNoti=channel eta_keepalive`；通知列表有 1107/1110/1108 三条（1110 就是保活那条）；Doze 白名单 `user,io.github.mangi.eta,10330` 仍在。撞号（1108→1110）与开关重开均确认通过。剩「划掉最近任务 5s 补拉」待用户手测。
