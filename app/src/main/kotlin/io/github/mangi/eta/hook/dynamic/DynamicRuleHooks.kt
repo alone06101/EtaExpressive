@@ -15,11 +15,16 @@ import java.util.concurrent.atomic.AtomicInteger
  */
 internal object DynamicRuleHooks {
 
+    private const val HIT_COUNT_LIMIT = 10_000
+
     /** 每条规则在当前进程的命中计数；用于「安装了但没生效」的诊断（首次命中 + 每 100 次打一条日志）。 */
     private val hitCounts = ConcurrentHashMap<String, AtomicInteger>()
 
     private fun noteHit(logger: ModuleLogger, key: String, description: String) {
-        val count = hitCounts.computeIfAbsent(key) { AtomicInteger() }.incrementAndGet()
+        val counter = hitCounts.computeIfAbsent(key) { AtomicInteger() }
+        // 高频方法（如 StateFlow.getValue）热路径上不再无休止自增：超过 10000 次后停表。
+        if (counter.get() >= HIT_COUNT_LIMIT) return
+        val count = counter.incrementAndGet()
         if (count == 1 || count % 100 == 0) {
             logger.info("命中 $description（第 $count 次）")
         }

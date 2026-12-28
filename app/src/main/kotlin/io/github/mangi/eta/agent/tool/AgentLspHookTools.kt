@@ -5,6 +5,7 @@ import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.hook.dynamic.DynamicHookAction
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
 import io.github.libxposed.service.XposedService
 import org.json.JSONArray
@@ -45,11 +46,14 @@ internal class AgentLspHookTools(
             "rules_get" -> rulesGet()
             "rules_set" -> rulesSet(args)
             "rules_restore" -> rulesRestore()
+            "rules_add" -> rulesAdd(args)
+            "rules_remove" -> rulesRemove(args)
+            "rules_validate" -> rulesValidate(args)
             "upgrade_check" -> upgradeCheck()
             "restart_app" -> restartApp(args)
             else -> error(
                 "INVALID_ARGUMENT",
-                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_restore / upgrade_check / restart_app",
+                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / upgrade_check / restart_app",
             )
         }
     }
@@ -169,6 +173,121 @@ internal class AgentLspHookTools(
                         "规则已写本地，但 XposedService 暂不可用未能推远端：等框架服务就绪或重启手机后生效"
                     },
                 ),
+        )
+    }
+
+    /** 把原始 JSON 走一遍：快照旧值 → 写本地 → 推远端，返回 remoteSynced。 */
+    private fun commitRules(
+        prefs: android.content.SharedPreferences,
+        raw: String,
+    ): Pair<Boolean, String?> {
+        val previous = prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        if (!previous.isNullOrBlank() && previous != raw) pushHistory(prefs, previous)
+        val committed = runCatching {
+            prefs.edit().putString(Prefs.Keys.DYNAMIC_HOOK_RULES, raw).commit()
+        }.getOrDefault(false)
+        if (!committed) return false to null
+        runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+        return true to remote
+    }
+
+    private fun currentRuleArray(prefs: android.content.SharedPreferences): JSONArray {
+        val raw = prefs.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)?.trim().orEmpty()
+        if (raw.isEmpty()) return JSONArray()
+        runCatching { JSONArray(raw) }.getOrNull()?.let { return it }
+        return runCatching { JSONObject(raw).optJSONArray("rules") }.getOrNull() ?: JSONArray()
+    }
+
+    private fun rulesAdd(args: JSONObject): String {
+        val raw = args.optString("rules").trim()
+        if (raw.isEmpty()) return error("INVALID_ARGUMENT", "rules 需要是单条规则对象（{pkg,class,method,action,value?}）")
+        val one = runCatching { JSONObject(raw) }.getOrNull()
+            ?: runCatching { JSONArray(raw).optJSONObject(0) }.getOrNull()
+            ?: return error("INVALID_RULE", "rules 需要是单条规则对象（{pkg,class,method,action,value?}）")
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val array = currentRuleArray(prefs)
+        array.put(one)
+        val merged = JSONObject().put("rules", array).toString()
+        val parsed = runCatching { DynamicHookRuleParser.parse(merged) }.getOrNull() ?: emptyList()
+        if (parsed.isEmpty()) return error("INVALID_RULE", "新规则解析失败（检查 action/value 是否合法）")
+        val (written, remote) = commitRules(prefs, merged)
+        if (!written) return error("WRITE_FAILED", "本地规则写入失败")
+        return ok(
+            JSONObject()
+                .put("ruleCount", parsed.size)
+                .put("remoteSynced", remote == merged),
+        )
+    }
+
+    private fun rulesRemove(args: JSONObject): String {
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val array = currentRuleArray(prefs)
+        if (array.length() == 0) return error("NO_RULES", "当前没有动态规则")
+        val index = args.optInt("index", -1)
+        val pkg = args.optString("package").trim()
+        val clazz = args.optString("class").trim()
+        val method = args.optString("method").trim()
+        val target = when {
+            index in 0 until array.length() -> index
+            pkg.isNotEmpty() && clazz.isNotEmpty() && method.isNotEmpty() -> (0 until array.length()).firstOrNull { i ->
+                val o = array.optJSONObject(i) ?: return@firstOrNull false
+                o.optString("pkg") == pkg && o.optString("class") == clazz && o.optString("method") == method
+            } ?: return error("NOT_FOUND", "找不到匹配的规则（pkg/class/method 不一致）")
+            else -> return error("INVALID_ARGUMENT", "需要 index，或 package+class+method 定位一条规则")
+        }
+        val rest = JSONArray()
+        for (i in 0 until array.length()) if (i != target) rest.put(array.opt(i))
+        val merged = JSONObject().put("rules", rest).toString()
+        val (written, remote) = commitRules(prefs, merged)
+        if (!written) return error("WRITE_FAILED", "本地规则写入失败")
+        return ok(
+            JSONObject()
+                .put("removedIndex", target)
+                .put("ruleCount", rest.length())
+                .put("remoteSynced", remote == merged),
+        )
+    }
+
+    private fun rulesValidate(args: JSONObject): String {
+        val raw = args.optString("rules").trim().ifEmpty {
+            Prefs.localAgentPreferences()?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null).orEmpty()
+        }
+        if (raw.isBlank()) return error("INVALID_ARGUMENT", "没有可校验的规则")
+        val array = runCatching { JSONArray(raw) }.getOrNull()
+            ?: runCatching { JSONObject(raw).optJSONArray("rules") }.getOrNull()
+            ?: return error("INVALID_RULE", "JSON 解析失败")
+        val issues = JSONArray()
+        val parsed = runCatching { DynamicHookRuleParser.parse(raw) }.getOrNull() ?: emptyList()
+        for (i in 0 until array.length()) {
+            val obj = array.optJSONObject(i) ?: run {
+                issues.put("rules[$i] 不是对象")
+                continue
+            }
+            val action = DynamicHookAction.fromWire(obj.optString("action"))
+            if (action == null) issues.put("rules[$i] 未知 action：${obj.optString("action")}")
+            val clazz = obj.optString("class")
+            if (clazz.startsWith("defpackage.")) issues.put("rules[$i] 类名带 defpackage. 前缀（jadx 合成包名，应写默认包真实类名）")
+            if (action != null && action != DynamicHookAction.RETURN_TRUE &&
+                action != DynamicHookAction.RETURN_FALSE && action != DynamicHookAction.RETURN_NULL &&
+                action != DynamicHookAction.OBSERVE && obj.optString("value").isBlank()
+            ) {
+                issues.put("rules[$i] action=${action.wire} 缺 value")
+            }
+        }
+        val seen = mutableSetOf<String>()
+        parsed.forEach { r ->
+            val key = "${r.pkg}|${r.className}|${r.method}|${r.params.joinToString(",")}"
+            if (!seen.add(key)) issues.put("重复规则：$key")
+        }
+        return ok(
+            JSONObject()
+                .put("ruleCount", array.length())
+                .put("parsedCount", parsed.size)
+                .put("issues", issues),
         )
     }
 
