@@ -3837,4 +3837,5 @@
   <string name="keep_alive_channel">Eta 后台待命</string>
   <string name="keep_alive_notification_title">Eta 正在后台待命</string>
   <string name="keep_alive_notification_text">可在设置中关闭后台保活</string>
+  <string name="keep_alive_state_running">运行中</string>
 </resources>

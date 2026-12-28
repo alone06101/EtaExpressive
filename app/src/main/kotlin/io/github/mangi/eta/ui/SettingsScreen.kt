@@ -1326,11 +1326,21 @@ internal fun SettingsScreen(
                     row(key = SettingsKeys.KEEP_ALIVE) {
                         SwitchPreference(
                             title = stringResource(R.string.keep_alive_title),
-                            summary = stringResource(R.string.keep_alive_summary),
+                            summary = stringResource(R.string.keep_alive_summary) +
+                                if (keepAliveEnabled && io.github.mangi.eta.agent.keepalive.EtaKeepAlive.isRunning()) {
+                                    " · " + stringResource(R.string.keep_alive_state_running)
+                                } else {
+                                    ""
+                                },
                             checked = keepAliveEnabled,
                             onCheckedChange = { enabled ->
                                 keepAliveEnabled = io.github.mangi.eta.agent.keepalive.EtaKeepAlive.setEnabled(context, enabled)
                                 if (enabled) {
+                                    runCatching {
+                                        kotlin.concurrent.thread(name = "eta-keepalive-whitelist") {
+                                            io.github.mangi.eta.agent.keepalive.EtaKeepAlive.applyRootWhitelist(context.applicationContext)
+                                        }
+                                    }
                                     val power = context.getSystemService(android.os.PowerManager::class.java)
                                     if (power?.isIgnoringBatteryOptimizations(context.packageName) != true) {
                                         runCatching {

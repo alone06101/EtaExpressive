@@ -43,10 +43,35 @@ internal object EtaKeepAlive {
         if (enabled) start(context) else stop(context)
     }
 
+    @Volatile
+    private var serviceRunning: Boolean = false
+
+    /** 当前进程里常驻服务是否在跑（用于设置页状态与健康检查）。 */
+    fun isRunning(): Boolean = serviceRunning
+
+    internal fun markRunning(running: Boolean) {
+        serviceRunning = running
+    }
+
     fun start(context: Context) {
         runCatching {
             context.startForegroundService(Intent(context, EtaKeepAliveService::class.java))
         }
+    }
+
+    /**
+     * 有 root 时把 Eta 加进 Doze 白名单，比仅靠前台服务更抗杀。
+     * 在 IO 线程调用；无 root / 命令失败都静默返回 false。
+     */
+    fun applyRootWhitelist(context: Context): Boolean {
+        if (!io.github.mangi.eta.agent.device.RootAccess.isGranted) return false
+        return runCatching {
+            val process = io.github.mangi.eta.agent.device.RootSu
+                .process("dumpsys deviceidle whitelist +${context.packageName}")
+                .start()
+            process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+            process.exitValue() == 0
+        }.getOrDefault(false)
     }
 
     fun stop(context: Context) {
@@ -72,6 +97,7 @@ internal class EtaKeepAliveService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        EtaKeepAlive.markRunning(true)
         val manager = getSystemService(NotificationManager::class.java)
         runCatching {
             manager?.createNotificationChannel(
@@ -97,6 +123,11 @@ internal class EtaKeepAliveService : Service() {
             return START_NOT_STICKY
         }
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        EtaKeepAlive.markRunning(false)
+        super.onDestroy()
     }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
