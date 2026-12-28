@@ -28,6 +28,7 @@ import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
@@ -145,6 +146,7 @@ internal object SettingsIcons {
         SettingsKeys.CHARACTER_LIST -> Icons.Rounded.Face
         SettingsKeys.LOCAL_SERVER -> Icons.Rounded.Lan
         SettingsKeys.DYNAMIC_HOOK -> Icons.Rounded.Bolt
+        SettingsKeys.KEEP_ALIVE -> Icons.Rounded.BatterySaver
         SettingsKeys.DIAGNOSTICS_EXPORT -> Icons.Rounded.BugReport
         SettingsKeys.HIDE_THINKING -> Icons.Rounded.VisibilityOff
         SettingsKeys.OPTION_DIALOG -> Icons.Rounded.RadioButtonChecked

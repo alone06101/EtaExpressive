@@ -70,6 +70,7 @@ internal object SettingsKeys {
     const val CHARACTER_LIST = "character_list"
     const val LOCAL_SERVER = "local_server"
     const val DYNAMIC_HOOK = "dynamic_hook_rules"
+    const val KEEP_ALIVE = "keep_alive"
 
     // 答复自查
     const val SELF_REVIEW = "self_review"
@@ -422,6 +423,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 keywords = "diagnostics 诊断 导出 打包 日志 zip 排障 反馈 logs export",
                 icon = SettingsIcons.of(SettingsKeys.DIAGNOSTICS_EXPORT),
                 group = groupContextExtensions,
+                destination = SettingsDestination.Inline,
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.KEEP_ALIVE,
+                title = stringResource(R.string.keep_alive_title),
+                summary = stringResource(R.string.keep_alive_summary),
+                keywords = "保活 常驻 后台 前台服务 自启 电池 优化",
+                icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE),
+                group = groupPermissions,
                 destination = SettingsDestination.Inline,
             ),
         )

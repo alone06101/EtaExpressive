@@ -280,6 +280,15 @@
         </service>
 
         <service
+            android:name=".agent.keepalive.EtaKeepAliveService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="User-enabled background keep-alive so scheduled tasks and the local server stay responsive" />
+        </service>
+
+        <service
             android:name=".agent.media.index.MediaIndexService"
             android:exported="false"
             android:foregroundServiceType="dataSync|specialUse">
@@ -498,6 +507,16 @@
         </receiver>
 
         <!-- 媒体语义索引自动更新：定时闹钟到点跑一轮；开机后补排周期闹钟。 -->
+        <!-- 保活补拉：开机 / 覆盖安装 / 最近任务划掉后按开关重新拉起常驻前台服务。 -->
+        <receiver
+            android:name=".agent.keepalive.KeepAliveRestartReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name=".agent.media.index.MediaIndexAutoUpdateReceiver"
             android:exported="false">

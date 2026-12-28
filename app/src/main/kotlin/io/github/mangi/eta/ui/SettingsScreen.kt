@@ -176,6 +176,7 @@ internal fun SettingsScreen(
     var clearingLogs by remember { mutableStateOf(false) }
     var showClearLogsDialog by remember { mutableStateOf(false) }
     var showDynamicHookDialog by remember { mutableStateOf(false) }
+    var keepAliveEnabled by remember { mutableStateOf(io.github.mangi.eta.agent.keepalive.EtaKeepAlive.isEnabled(context)) }
     val exportLogsLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/zip"),
     ) { uri ->
@@ -1322,6 +1323,32 @@ internal fun SettingsScreen(
                 }
 
                 if (prefs != null || hasConnectedFramework) {
+                    row(key = SettingsKeys.KEEP_ALIVE) {
+                        SwitchPreference(
+                            title = stringResource(R.string.keep_alive_title),
+                            summary = stringResource(R.string.keep_alive_summary),
+                            checked = keepAliveEnabled,
+                            onCheckedChange = { enabled ->
+                                keepAliveEnabled = io.github.mangi.eta.agent.keepalive.EtaKeepAlive.setEnabled(context, enabled)
+                                if (enabled) {
+                                    val power = context.getSystemService(android.os.PowerManager::class.java)
+                                    if (power?.isIgnoringBatteryOptimizations(context.packageName) != true) {
+                                        runCatching {
+                                            context.startActivity(
+                                                io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker
+                                                    .batteryOptimizationIntent(context),
+                                            )
+                                        }
+                                    }
+                                }
+                            },
+                            startAction = {
+                                PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE))
+                            },
+                            enabled = prefs != null,
+                        )
+                    }
+
                     row(key = SettingsKeys.ENFORCE_ACCESSIBILITY) {
                         SwitchPreference(
                             title = stringResource(R.string.ui_enforce_accessibility_55e838),
