@@ -541,3 +541,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 ## 400 安装后实测（2026-12-28 09:2x）
 
 - 400 已装（versionCode 2026120855）。`lsp_hook rules_validate` → `{"ruleCount":6,"parsedCount":6,"issues":[],"ok":true}`；`rules_get` → `inSync=true, historyCount=0`（6 条规则：HyperIsland t4.e/hv3.i、CZero ct0.c、CHENGYin F0.V/F0.W/F0.a）。动态规则打磨 395→400 系列收尾。
+
+## 405 安装与验证（2026-12-28 19:57）
+
+- 405 CI run `52287599685` **success**（`DispatchSchemaDriftMigrationTest` 那次的偶发失败自行消失，确属抖动）；Release `v5.7.6-etaexp.405` 已出（app-release.apk 48.96 MB）。
+- 设备 `versionCode=2026120860 / versionName=5.7.6-etaexp.405`。`lsp_hook rules_validate` → `{"ruleCount":6,"parsedCount":6,"issues":[],"ok":true}`；`restart_app io.github.hyperisland` 后日志 `19:57:37 [Dynamic] Hook 安装完成: installed=2, missing=0`。
+- 顺带看到命中计数正常工作：`hv3.i -> remap_arg` 在进程启动后几秒内已经打到 700/800/…/1200 次（`hv3.i` 是 StateFlow 写入口，调用很频繁，计数会很快到 10000 封顶）。
