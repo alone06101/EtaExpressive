@@ -131,3 +131,8 @@
 -keep class io.github.mangi.eta.agent.lsp.LspLsposedCli {
     public static void main(java.lang.String[]);
 }
+
+# Rhino (动态 JS 脚本引擎) 引用 java.beans / javax.script，这些类在 Android 上不存在，
+# 不需要也没办法补齐，直接告诉 R8 忽略缺失告警。
+-dontwarn java.beans.**
+-dontwarn javax.script.**
