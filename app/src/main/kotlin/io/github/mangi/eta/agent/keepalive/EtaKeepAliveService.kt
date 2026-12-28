@@ -24,7 +24,7 @@ import io.github.mangi.eta.ui.MainActivity
  */
 internal object EtaKeepAlive {
     const val CHANNEL = "eta_keepalive"
-    const val NOTIFICATION_ID = 1108
+    const val NOTIFICATION_ID = 1110
     const val ACTION_RESTART = "io.github.mangi.eta.action.KEEP_ALIVE_RESTART"
 
     private const val PREFS = "eta_keepalive"
