@@ -520,3 +520,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 391：`agent/keepalive/EtaKeepAliveService.kt`（specialUse 前台服务 + eta_keepalive 低优先级渠道 + START_STICKY + onTaskRemoved 用 AlarmManager 5s 补拉）、`EtaKeepAlive` 控制器、`KeepAliveRestartReceiver`（BOOT_COMPLETED / MY_PACKAGE_REPLACED）；`Prefs.Keys.KEEP_ALIVE_ENABLED`（默认关，LOCAL_AGENT_KEYS），设置「权限与安全」组里的 SwitchPreference，打开时若未忽略电池优化会拉起 `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`；`EtaApp.onCreate` 里 `EtaKeepAlive.sync(this)`。
 - 392：`EtaKeepAlive.isRunning()`（服务 onCreate/onDestroy 维护）→ 设置摘要显示「· 运行中」；启用时异步 `dumpsys deviceidle whitelist +<pkg>`（`applyRootWhitelist`，无 root 静默）；新增 `keep_alive_state_running` 字符串（三套）。
 - 待 CI 绿 → 装 392 → 设置里打开「后台保活」→ 看常驻通知、划掉最近任务 5s 后补拉、`dumpsys deviceidle whitelist | grep eta`。
+
+## 393 上机复核 + 394 修通知撞号（2026-12-27/28）
+
+- 393 已装（versionCode 2026120848）。`dumpsys activity services io.github.mangi.eta` 看到 `EtaKeepAliveService` 在跑且 `isForeground=true foregroundId=1108`；`dumpsys deviceidle whitelist | grep mangi` → `user,io.github.mangi.eta,10330`（root Doze 白名单生效）；`dumpsys notification` 里有 `eta_keepalive` 渠道（IMPORTANCE 2）。
+- 发现撞号：保活 `NOTIFICATION_ID = 1108` 与 `MediaIndexService.NOTIFICATION_ID = 1108` 相同，结果保活的前台通知显示成媒体索引那条（foregroundNoti=channel eta_media_index）→ 394 改成 1110（1109 已被 AppUpdateService 占用）。
+- 394（commit 684496892）构建中。
