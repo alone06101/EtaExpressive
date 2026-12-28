@@ -529,3 +529,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 394 装后复核：`versionName=5.7.6-etaexp.394`；`eta_keepalive.xml` 里 `keep_alive_enabled=false` —— 393 把开关从 Prefs 集合搬到独立 SharedPreferences（`eta_keepalive`）时旧值没有迁移，开关回到默认关，因此 EtaKeepAliveService 现在没跑（前台服务只有 1107 AgentRuntimeService / 1108 MediaIndexService）。需要让用户在设置里重新打开「后台保活」；届时再看通知 id 1110（channel eta_keepalive）是否正常。
 - ✅ 394 打开开关后复核（2026-12-28 15:20）：`eta_keepalive.xml` 的 `keep_alive_enabled=true`；`EtaKeepAliveService` 在跑且 `isForeground=true foregroundId=1110 foregroundNoti=channel eta_keepalive`；通知列表有 1107/1110/1108 三条（1110 就是保活那条）；Doze 白名单 `user,io.github.mangi.eta,10330` 仍在。撞号（1108→1110）与开关重开均确认通过。剩「划掉最近任务 5s 补拉」待用户手测。
 - ✅ 用户手测（2026-12-28 15:2x）：从最近任务划掉 Eta 后，通知「Eta 正在后台待命」5 秒内回来 —— `onTaskRemoved` → AlarmManager 补拉链路生效。保活四件套（常驻前台服务 / 划掉补拉 / 开机自启 / Doze 白名单）全部通过验收。
+
+## 动态规则打磨 395→400（2026-12-28）
+
+- 395/397 表达力：`DynamicHookAction` 增 `RETURN_ARG/RETURN_FIELD/REPLACE_STRING/OBSERVE`；`DynamicHookRule` 增 `enabled`/`condition(when arg+equals)`；引擎每条 lambda 前 `conditionPasses`；`replaceLiteral`/`readField` 辅助。395 CI 因单测 `assertTrue` 参数顺序写反失败，397 修（assertTrue(it, cond)）。
+- 396 管护：`lsp_hook` 增 `rules_add`（追加单条）、`rules_remove`（index 或 pkg+class+method）、`rules_validate`（issues 列表）；`DynamicRuleHooks` 命中计数 10000 封顶。
+- 398：`DynamicHookRulesDialog` 汇总行（条数/同步/快照）+ 中文动作名 + `when`/禁用态显示 + 每条「禁用/启用」；`ruleToJson` 保留 enabled/when；`upgrade_check` changed 补 rules + hint。
+- 399：`observe` 实参采样（每规则最多 3 种 `类型=值`，截 40 字，`观察 … 实参样本：…`）。
+- 400：Skill `eta-lsp-hook` 更新（4031 字节 sha `21b8518f…b5e2`）：新动作表 + enabled/when + rules_add/rules_remove/rules_validate/upgrade_check。
