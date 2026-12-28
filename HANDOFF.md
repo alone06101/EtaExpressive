@@ -537,3 +537,7 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 398：`DynamicHookRulesDialog` 汇总行（条数/同步/快照）+ 中文动作名 + `when`/禁用态显示 + 每条「禁用/启用」；`ruleToJson` 保留 enabled/when；`upgrade_check` changed 补 rules + hint。
 - 399：`observe` 实参采样（每规则最多 3 种 `类型=值`，截 40 字，`观察 … 实参样本：…`）。
 - 400：Skill `eta-lsp-hook` 更新（4031 字节 sha `21b8518f…b5e2`）：新动作表 + enabled/when + rules_add/rules_remove/rules_validate/upgrade_check。
+
+## 400 安装后实测（2026-12-28 09:2x）
+
+- 400 已装（versionCode 2026120855）。`lsp_hook rules_validate` → `{"ruleCount":6,"parsedCount":6,"issues":[],"ok":true}`；`rules_get` → `inSync=true, historyCount=0`（6 条规则：HyperIsland t4.e/hv3.i、CZero ct0.c、CHENGYin F0.V/F0.W/F0.a）。动态规则打磨 395→400 系列收尾。
