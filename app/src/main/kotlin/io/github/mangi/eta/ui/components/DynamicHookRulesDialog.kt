@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.hook.dynamic.DynamicHookAction
 import io.github.mangi.eta.hook.dynamic.DynamicHookRule
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
 import io.github.mangi.eta.ui.adaptive.EtaDimens
@@ -26,7 +27,8 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 /**
- * 动态 hook 规则管理弹窗：列出当前规则（逐条可删）、列出一条「回滚上一版」。
+ * 动态 hook 规则管理弹窗：顶部一行汇总（条数/同步状态/快照数），
+ * 每条规则可「启用/禁用」或「删除」，底部可「回滚上一版」。
  *
  * 读写都走 `Prefs.Keys.DYNAMIC_HOOK_RULES` + `DYNAMIC_HOOK_RULES_HISTORY`，改完立刻
  * `Prefs.reconcileAgentPreferences` 推 RemotePreferences（目标进程热重载）。
@@ -38,8 +40,12 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
 
     val prefs = Prefs.localAgentPreferences()
     val raw = remember(refresh) { prefs?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null).orEmpty() }
+    val remoteRaw = remember(refresh) {
+        Prefs.remotePreferencesForUi(EtaApp.serviceInstance)?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null)
+    }
     val rules = remember(refresh) { DynamicHookRuleParser.parse(raw) }
     val history = remember(refresh) { historyOf(prefs?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES_HISTORY, null)) }
+    val inSync = raw.isNotBlank() && remoteRaw == raw
 
     fun commit(newRaw: String, message: String) {
         val p = prefs ?: return
@@ -51,11 +57,19 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
         refresh += 1
     }
 
-    fun removeAt(index: Int) {
+    fun writeRules(list: List<DynamicHookRule>, message: String) {
         val array = JSONArray()
-        rules.forEachIndexed { i, rule -> if (i != index) array.put(ruleToJson(rule)) }
+        list.forEach { array.put(ruleToJson(it)) }
         pushHistory(prefs, raw)
-        commit(JSONObject().put("rules", array).toString(), "已删除规则")
+        commit(JSONObject().put("rules", array).toString(), message)
+    }
+
+    fun removeAt(index: Int) = writeRules(rules.filterIndexed { i, _ -> i != index }, "已删除规则")
+
+    fun toggleAt(index: Int) {
+        val updated = rules.mapIndexed { i, rule -> if (i == index) rule.copy(enabled = !rule.enabled) else rule }
+        val target = updated.getOrNull(index)
+        writeRules(updated, if (target?.enabled == true) "已启用" else "已禁用")
     }
 
     fun restore() {
@@ -91,6 +105,12 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = EtaDimens.SpaceSm),
             ) {
+                M3Text(
+                    text = "共 ${rules.size} 条 · " + (if (inSync) "已同步" else "未同步") +
+                        " · 快照 ${history.length()}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
                 status?.let { line ->
                     M3Text(
                         text = line,
@@ -117,11 +137,19 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                                 maxLines = 2,
                             )
                             val value = rule.value?.let { " · $it" }.orEmpty()
+                            val condition = rule.condition?.let { " · 当 arg${it.argIndex}=${it.equals}" }.orEmpty()
+                            val state = if (rule.enabled) "" else " · 已禁用"
                             M3Text(
-                                text = rule.action.wire + value,
+                                text = actionLabel(rule.action) + value + condition + state,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
+                                maxLines = 3,
+                            )
+                        }
+                        TextButton(onClick = { toggleAt(index) }) {
+                            M3Text(
+                                text = if (rule.enabled) "禁用" else "启用",
+                                style = MaterialTheme.typography.bodySmall,
                             )
                         }
                         TextButton(onClick = { removeAt(index) }) {
@@ -140,6 +168,19 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
     )
 }
 
+private fun actionLabel(action: DynamicHookAction): String = when (action) {
+    DynamicHookAction.RETURN_TRUE -> "返回 true"
+    DynamicHookAction.RETURN_FALSE -> "返回 false"
+    DynamicHookAction.RETURN_NULL -> "返回 null"
+    DynamicHookAction.RETURN_CONST -> "返回常量"
+    DynamicHookAction.REMAP_FIELD -> "返回值枚举替换"
+    DynamicHookAction.REMAP_ARG -> "入参枚举替换"
+    DynamicHookAction.RETURN_ARG -> "返回入参"
+    DynamicHookAction.RETURN_FIELD -> "返回字段"
+    DynamicHookAction.REPLACE_STRING -> "字符串替换"
+    DynamicHookAction.OBSERVE -> "仅观察"
+}
+
 private fun historyOf(raw: String?): JSONArray =
     runCatching { JSONArray(raw ?: "[]") }.getOrDefault(JSONArray())
 
@@ -155,6 +196,8 @@ private fun ruleToJson(rule: DynamicHookRule): JSONObject {
         obj.put("params", params)
     }
     rule.value?.let { obj.put("value", it) }
+    if (!rule.enabled) obj.put("enabled", false)
+    rule.condition?.let { obj.put("when", JSONObject().put("arg", it.argIndex).put("equals", it.equals)) }
     return obj
 }
 

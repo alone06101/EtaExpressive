@@ -366,7 +366,21 @@ internal class AgentLspHookTools(
             current.put(pkg, version)
             val before = previous.optLong(pkg, -1L)
             if (before > 0 && before != version) {
-                changed.put(JSONObject().put("package", pkg).put("was", before).put("now", version))
+                val ruleHints = JSONArray()
+                rules.filter { it.pkg == pkg }.forEach { r ->
+                    ruleHints.put("${r.className}.${r.method} (${r.action.wire})")
+                }
+                changed.put(
+                    JSONObject()
+                        .put("package", pkg)
+                        .put("was", before)
+                        .put("now", version)
+                        .put("rules", ruleHints)
+                        .put(
+                            "hint",
+                            "重新反编译该 app（python3 tools/locate_lsp_gate.py <apk>），确认类/方法名是否变了，再 rules_set 换规则 + restart_app",
+                        ),
+                )
             }
         }
         prefs.edit()
