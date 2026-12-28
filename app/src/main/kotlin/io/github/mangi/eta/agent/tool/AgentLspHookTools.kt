@@ -7,6 +7,7 @@ import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.hook.dynamic.DynamicHookAction
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import io.github.mangi.eta.hook.dynamic.DynamicHookScriptParser
 import io.github.libxposed.service.XposedService
 import org.json.JSONArray
 import org.json.JSONObject
@@ -49,11 +50,14 @@ internal class AgentLspHookTools(
             "rules_add" -> rulesAdd(args)
             "rules_remove" -> rulesRemove(args)
             "rules_validate" -> rulesValidate(args)
+            "scripts_get" -> scriptsGet()
+            "scripts_set" -> scriptsSet(args)
+            "scripts_remove" -> scriptsRemove(args)
             "upgrade_check" -> upgradeCheck()
             "restart_app" -> restartApp(args)
             else -> error(
                 "INVALID_ARGUMENT",
-                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / upgrade_check / restart_app",
+                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / scripts_get / scripts_set / scripts_remove / upgrade_check / restart_app",
             )
         }
     }
@@ -406,6 +410,83 @@ internal class AgentLspHookTools(
         val result = root.execute("dumpsys package $packageName", timeoutMillis = COMMAND_TIMEOUT_MS)
         if (!result.ok) return null
         return Regex("versionCode=(\\d+)").find(result.stdout)?.groupValues?.getOrNull(1)?.toLongOrNull()
+    }
+
+    // ---------------------------------------------------------------- scripts
+
+    private fun scriptsGet(): String {
+        val local = Prefs.localAgentPreferences()?.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, null)
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, null)
+        val parsed = DynamicHookScriptParser.parse(local ?: remote ?: "")
+        val summary = JSONArray()
+        parsed.forEach { s ->
+            summary.put(JSONObject().put("pkg", s.pkg).put("name", s.name).put("lang", s.lang).put("enabled", s.enabled))
+        }
+        return ok(
+            JSONObject()
+                .put("local", local ?: JSONObject.NULL)
+                .put("remote", remote ?: JSONObject.NULL)
+                .put("inSync", local != null && local == remote)
+                .put("scripts", summary),
+        )
+    }
+
+    private fun scriptsSet(args: JSONObject): String {
+        val raw = args.optString("scripts").trim()
+        if (raw.isEmpty()) return error("INVALID_ARGUMENT", "scripts 不能为空（{"scripts":[{pkg,name,lang?,code,enabled?}]}）")
+        val parsed = runCatching { DynamicHookScriptParser.parse(raw) }.getOrNull() ?: emptyList()
+        if (parsed.isEmpty()) return error("INVALID_SCRIPT", "脚本解析失败：需要 {pkg,name,code,lang?}")
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val committed = runCatching {
+            prefs.edit().putString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, raw).commit()
+        }.getOrDefault(false)
+        if (!committed) return error("WRITE_FAILED", "本地脚本写入失败")
+        runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, null)
+        val synced = remote == raw
+        return ok(
+            JSONObject()
+                .put("scriptCount", parsed.size)
+                .put("remoteSynced", synced)
+                .put(
+                    "note",
+                    if (synced) "脚本已推 RemotePreferences，目标进程热重载后生效（restart_app 可让目标重启）"
+                    else "脚本已写本地，但 XposedService 暂不可用未能推远端",
+                ),
+        )
+    }
+
+    private fun scriptsRemove(args: JSONObject): String {
+        val prefs = Prefs.localAgentPreferences()
+            ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
+        val raw = prefs.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, null)
+            ?: return error("NO_SCRIPTS", "当前没有动态脚本")
+        val array = runCatching { JSONArray(raw) }.getOrNull()
+            ?: runCatching { JSONObject(raw).optJSONArray("scripts") }.getOrNull()
+            ?: return error("NO_SCRIPTS", "当前没有动态脚本")
+        val name = args.optString("name").trim()
+        val index = args.optInt("index", -1)
+        val target = when {
+            index in 0 until array.length() -> index
+            name.isNotEmpty() -> (0 until array.length()).firstOrNull { i ->
+                array.optJSONObject(i)?.optString("name") == name
+            } ?: return error("NOT_FOUND", "找不到名为 $name 的脚本")
+            else -> return error("INVALID_ARGUMENT", "需要 index 或 name")
+        }
+        val rest = JSONArray()
+        for (i in 0 until array.length()) if (i != target) rest.put(array.opt(i))
+        val merged = JSONObject().put("scripts", rest).toString()
+        val committed = runCatching {
+            prefs.edit().putString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, merged).commit()
+        }.getOrDefault(false)
+        if (!committed) return error("WRITE_FAILED", "本地脚本写入失败")
+        runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
+        val remote = Prefs.remotePreferencesForUi(EtaApp.serviceInstance)
+            ?.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, null)
+        return ok(JSONObject().put("removedIndex", target).put("scriptCount", rest.length()).put("remoteSynced", remote == merged))
     }
 
     // ---------------------------------------------------------------- restart

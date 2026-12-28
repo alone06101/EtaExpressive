@@ -1030,6 +1030,7 @@ internal object Prefs {
         val remotePreferences = remotePreferencesForUi(service) ?: return
         agentPreferenceReconciler.reconcile(requireNotNull(service), local, remotePreferences)
         syncDynamicHookRules(local, remotePreferences)
+        syncDynamicHookScripts(local, remotePreferences)
     }
 
     /**
@@ -1044,6 +1045,15 @@ internal object Prefs {
         val remoteRules = runCatching { remote.getString(Keys.DYNAMIC_HOOK_RULES, null) }.getOrNull()
         if (remoteRules == rules) return
         runCatching { remote.edit().putString(Keys.DYNAMIC_HOOK_RULES, rules).commit() }
+    }
+
+    /** 脚本与规则同一条路：本地字符串键回写 RemotePreferences，hook 进程热重载。 */
+    private fun syncDynamicHookScripts(local: SharedPreferences, remote: SharedPreferences) {
+        val scripts = runCatching { local.getString(Keys.DYNAMIC_HOOK_SCRIPTS, null) }.getOrNull()
+        if (scripts.isNullOrBlank()) return
+        val remoteScripts = runCatching { remote.getString(Keys.DYNAMIC_HOOK_SCRIPTS, null) }.getOrNull()
+        if (remoteScripts == scripts) return
+        runCatching { remote.edit().putString(Keys.DYNAMIC_HOOK_SCRIPTS, scripts).commit() }
     }
 
     private fun isValidRulesJson(raw: String): Boolean = runCatching {
