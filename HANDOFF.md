@@ -514,3 +514,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 390 已经装（versionCode 2026120845）。
 - `sbproxy` 状态一切正常：`/data/local/sbproxy/handler` 3072B md5 `6dd48b02…9af`（v3）、`nc -lk -p 8129 -s 127.0.0.1 -e handler` 在跑（pid 9089，`/proc/net/tcp` 有 1FC1 监听）、`/data/adb/service.d/sbproxy.sh` 在位、`biliroaming.xml` 的 `sb_server` = `http://127.0.0.1:8129`、bili 9.13.0（9130500）。
 - 冒烟：`GET http://127.0.0.1:8129/api/skipSegments?videoID=BV1GJ411x7h7&categories=["sponsor"]` → 200 `[]`；连续 8 次 → 全 200，`/data/local/sbproxy/tmp` 请求后仍 0 个文件（v3 trap 清理有效，没再堆积）。
+
+## 保活增强（2026-12-27，etaexp.391 + 392）
+
+- 391：`agent/keepalive/EtaKeepAliveService.kt`（specialUse 前台服务 + eta_keepalive 低优先级渠道 + START_STICKY + onTaskRemoved 用 AlarmManager 5s 补拉）、`EtaKeepAlive` 控制器、`KeepAliveRestartReceiver`（BOOT_COMPLETED / MY_PACKAGE_REPLACED）；`Prefs.Keys.KEEP_ALIVE_ENABLED`（默认关，LOCAL_AGENT_KEYS），设置「权限与安全」组里的 SwitchPreference，打开时若未忽略电池优化会拉起 `ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`；`EtaApp.onCreate` 里 `EtaKeepAlive.sync(this)`。
+- 392：`EtaKeepAlive.isRunning()`（服务 onCreate/onDestroy 维护）→ 设置摘要显示「· 运行中」；启用时异步 `dumpsys deviceidle whitelist +<pkg>`（`applyRootWhitelist`，无 root 静默）；新增 `keep_alive_state_running` 字符串（三套）。
+- 待 CI 绿 → 装 392 → 设置里打开「后台保活」→ 看常驻通知、划掉最近任务 5s 后补拉、`dumpsys deviceidle whitelist | grep eta`。
