@@ -44,7 +44,9 @@ internal data class DynamicHookRule(
     val value: String? = null,
     val enabled: Boolean = true,
     val condition: DynamicHookCondition? = null,
-)
+    /** 只在该进程生效：`"pkg:play"` 全名，或 `":play"` 这类以冒号开头的子进程后缀；null 表示该包所有进程。 */
+    val process: String? = null,
+) {
 
 /**
  * 规则触发条件：取第 arg 个实参的 toString()，按 equals / notEquals / matches（正则包含）判断；
@@ -121,6 +123,7 @@ internal object DynamicHookRuleParser {
                 null
             }
         }
+        val process = obj.optString("process").trim().takeIf { it.isNotEmpty() }
         return DynamicHookRule(
             pkg = pkg,
             className = className,
@@ -130,6 +133,7 @@ internal object DynamicHookRuleParser {
             value = value,
             enabled = obj.optBoolean("enabled", true),
             condition = condition,
+            process = process,
         )
     }
 }

@@ -139,7 +139,7 @@ class ModuleMain : XposedModule() {
      */
     private fun installDynamicHooks(param: PackageReadyParam) {
         val rules = dynamicRules()
-        if (DynamicRuleHooks.rulesForPackage(rules, param.packageName).isEmpty()) return
+        if (DynamicRuleHooks.rulesForProcess(rules, param.packageName, currentProcessName).isEmpty()) return
         dynamicPackage = param.packageName
         dynamicClassLoader = param.classLoader
         recordInstallation(reloadDynamicHooks(install = true))
@@ -169,7 +169,7 @@ class ModuleMain : XposedModule() {
         hookHandles.removeAll(dynamicHandles.toSet())
         dynamicHandles = emptyList()
         val rules = dynamicRules()
-        if (DynamicRuleHooks.rulesForPackage(rules, packageName).isEmpty()) {
+        if (DynamicRuleHooks.rulesForProcess(rules, packageName, currentProcessName).isEmpty()) {
             logger.scoped("Dynamic").info("规则已清空，动态 hook 已全部卸载")
             return emptyDynamicInstallation()
         }
@@ -181,6 +181,7 @@ class ModuleMain : XposedModule() {
             packageName = packageName,
             rules = rules,
             generation = dynamicGeneration,
+            processName = currentProcessName,
         )
         dynamicHandles = installation.handles
         if (!install) {

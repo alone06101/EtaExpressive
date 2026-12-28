@@ -190,4 +190,23 @@ class DynamicHookRuleParserTest {
         assertTrue(regex.matches(listOf("x", "BV1xx411c7mD")))
         assertFalse(regex.matches(listOf("x", "not-a-bv")))
     }
+    @Test
+    fun `process-scoped rules only match the named process`() {
+        val raw = """
+            {"rules":[
+              {"pkg":"a.b","class":"c","method":"m1","action":"return_true","process":":play"},
+              {"pkg":"a.b","class":"c","method":"m2","action":"return_true"},
+              {"pkg":"a.b","class":"c","method":"m3","action":"return_true","process":"a.b:worker"}
+            ]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+        assertEquals(3, rules.size)
+        assertEquals(":play", rules[0].process)
+        assertEquals(null, rules[1].process)
+
+        assertEquals(listOf("m1", "m2"), DynamicRuleHooks.rulesForProcess(rules, "a.b", "a.b:play").map { it.method })
+        assertEquals(listOf("m2"), DynamicRuleHooks.rulesForProcess(rules, "a.b", "a.b").map { it.method })
+        assertEquals(listOf("m2", "m3"), DynamicRuleHooks.rulesForProcess(rules, "a.b", "a.b:worker").map { it.method })
+    }
 }

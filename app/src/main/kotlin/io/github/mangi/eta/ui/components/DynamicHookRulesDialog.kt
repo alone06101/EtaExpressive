@@ -145,9 +145,10 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                                 )
                                 " · 当 arg${c.argIndex}" + parts.joinToString(",")
                             }.orEmpty()
+                            val process = rule.process?.let { " · 仅进程 $it" }.orEmpty()
                             val state = if (rule.enabled) "" else " · 已禁用"
                             M3Text(
-                                text = actionLabel(rule.action) + value + condition + state,
+                                text = actionLabel(rule.action) + value + condition + process + state,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 3,
@@ -204,6 +205,7 @@ private fun ruleToJson(rule: DynamicHookRule): JSONObject {
     }
     rule.value?.let { obj.put("value", it) }
     if (!rule.enabled) obj.put("enabled", false)
+    rule.process?.let { obj.put("process", it) }
     rule.condition?.let { c ->
         val whenObj = JSONObject().put("arg", c.argIndex)
         c.equals?.let { whenObj.put("equals", it) }

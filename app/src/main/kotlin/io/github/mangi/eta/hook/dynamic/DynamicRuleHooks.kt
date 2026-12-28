@@ -73,6 +73,21 @@ internal object DynamicRuleHooks {
     fun rulesForPackage(rules: List<DynamicHookRule>, packageName: String): List<DynamicHookRule> =
         rules.filter { it.pkg == packageName }
 
+    /** 在包匹配基础上再按 `process` 过滤：null 表示全进程，`:xxx` 表示子进程后缀。 */
+    fun rulesForProcess(
+        rules: List<DynamicHookRule>,
+        packageName: String,
+        processName: String?,
+    ): List<DynamicHookRule> = rulesForPackage(rules, packageName).filter { rule ->
+        val target = rule.process ?: return@filter true
+        val current = processName ?: return@filter false
+        when {
+            target == current -> true
+            target.startsWith(":") -> current == packageName + target
+            else -> current == target
+        }
+    }
+
     fun install(
         module: XposedModule,
         rootLogger: ModuleLogger,
@@ -80,10 +95,11 @@ internal object DynamicRuleHooks {
         packageName: String,
         rules: List<DynamicHookRule>,
         generation: Int = 0,
+        processName: String? = null,
     ): HookInstallation {
         val hooks = HookRegistrar(module, rootLogger, "Dynamic")
         return hooks.install {
-            rulesForPackage(rules, packageName).forEachIndexed { index, rule ->
+            rulesForProcess(rules, packageName, processName).forEachIndexed { index, rule ->
                 val description = "${rule.className}.${rule.method} -> ${rule.action.wire}"
                 val id = "dynamic.g$generation.rule$index"
                 if (!rule.enabled) {
