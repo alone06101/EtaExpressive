@@ -1355,7 +1355,6 @@ internal fun SettingsScreen(
                             startAction = {
                                 PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE))
                             },
-                            enabled = prefs != null,
                         )
                     }
 

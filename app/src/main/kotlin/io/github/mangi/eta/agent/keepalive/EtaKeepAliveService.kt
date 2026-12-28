@@ -13,7 +13,6 @@ import android.content.pm.ServiceInfo
 import android.os.IBinder
 import android.os.SystemClock
 import io.github.mangi.eta.R
-import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.ui.MainActivity
 
 /**
@@ -28,13 +27,23 @@ internal object EtaKeepAlive {
     const val NOTIFICATION_ID = 1108
     const val ACTION_RESTART = "io.github.mangi.eta.action.KEEP_ALIVE_RESTART"
 
-    fun isEnabled(context: Context): Boolean =
-        Prefs.localAgentPreferences()?.getBoolean(Prefs.Keys.KEEP_ALIVE_ENABLED, false)
-            ?: Prefs.isEnabled(Prefs.Keys.KEEP_ALIVE_ENABLED)
+    private const val PREFS = "eta_keepalive"
+    private const val KEY_ENABLED = "keep_alive_enabled"
+
+    fun isEnabled(context: Context): Boolean = runCatching {
+        context.applicationContext
+            .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .getBoolean(KEY_ENABLED, false)
+    }.getOrDefault(false)
 
     fun setEnabled(context: Context, enabled: Boolean): Boolean {
-        val prefs = Prefs.localAgentPreferences() ?: return false
-        val committed = prefs.edit().putBoolean(Prefs.Keys.KEEP_ALIVE_ENABLED, enabled).commit()
+        val committed = runCatching {
+            context.applicationContext
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit()
+                .putBoolean(KEY_ENABLED, enabled)
+                .commit()
+        }.getOrDefault(false)
         if (committed) sync(context, enabled)
         return committed
     }

@@ -58,8 +58,6 @@ internal object Prefs {
         const val AGENT_REQUIRE_PREFIX = "agent_require_prefix"
         /** 动态 hook 规则（JSON 文本，由 agent 写入，模块进程读取）。 */
         const val DYNAMIC_HOOK_RULES = "dynamic_hook_rules"
-        /** 后台保活常驻开关（低优先级前台服务 + 开机自启）。 */
-        const val KEEP_ALIVE_ENABLED = "keep_alive_enabled"
         /** 动态 hook 规则的历史快照（JSON 数组，最多 5 条，供 rules_restore 回滚）。 */
         const val DYNAMIC_HOOK_RULES_HISTORY = "dynamic_hook_rules_history"
         /** 上次巡检记录的目标包 versionCode（JSON 对象，供 upgrade_check 比对）。 */
@@ -467,7 +465,6 @@ internal object Prefs {
             AGENT_CUSTOM_MODEL to true,
             AGENT_REQUIRE_PREFIX to false,
             AGENT_TERMINAL_TOOLS to true,
-            KEEP_ALIVE_ENABLED to false,
             AGENT_SHELL_TOOLS to true,
             AGENT_BROWSER_TOOLS to true,
             AGENT_SCREEN_TOOLS to true,
@@ -511,7 +508,6 @@ internal object Prefs {
 
         /** 由 Eta Runtime 最终裁决、不要求 Xposed 框架在线的开关。 */
         val LOCAL_AGENT_KEYS: Set<String> = setOf(
-            KEEP_ALIVE_ENABLED,
             AGENT_SELF_REVIEW_CRITIQUE_ONLY,
             AGENT_TASK_PROGRESS_ELAPSED,
             AGENT_TASK_PROGRESS_PERCENT,
