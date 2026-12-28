@@ -40,4 +40,19 @@ class DynamicHookScriptParserTest {
         assertTrue(DynamicHookScripts.matchesProcess("a.b:play", scripts))
         assertFalse(DynamicHookScripts.matchesProcess(null, scripts))
     }
+    @Test
+    fun `lang defaults to lua and accepts js`() {
+        val raw = """
+            {"scripts":[
+              {"pkg":"a.b","name":"l","code":"log('l')"},
+              {"pkg":"a.b","name":"j","code":"log('j')","lang":"JS"}
+            ]}
+        """.trimIndent()
+
+        val scripts = DynamicHookScriptParser.parse(raw)
+
+        assertEquals(2, scripts.size)
+        assertEquals("lua", scripts[0].lang)
+        assertEquals("js", scripts[1].lang)
+    }
 }

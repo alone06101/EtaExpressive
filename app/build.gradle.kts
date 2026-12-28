@@ -48,10 +48,10 @@ android {
         // 停在 36 的下场是系统照样按 app-op 静默丢包、却不给任何开关，用户无从自助。
         targetSdk = 37
         // versionCode 规则：yyyyMMdd + 两位当日序号（01 起），发版时随 versionName 一起手动递增。
-        versionCode = 2026120862
+        versionCode = 2026120863
         // fork 标识写进 versionName：发版工作流要求 tag 与 versionName 严格一致
         // （tag == "v" + versionName）。App 内版本比较只取首段数字，后缀不影响更新检查。
-        versionName = "5.7.6-etaexp.407"
+        versionName = "5.7.6-etaexp.408"
         val diagnosticSha = System.getenv("GITHUB_SHA")?.takeIf { it.matches(Regex("[0-9a-fA-F]{40}")) } ?: "unknown"
         buildConfigField("String", "GIT_SHA", "\"$diagnosticSha\"")
 
@@ -215,6 +215,7 @@ dependencies {
     implementation(libs.xz)
     compileOnly(libs.libxposed.api)
     implementation(libs.luaj.jse)
+    implementation(libs.rhino)
     // UI 侧 RemotePreferences 写入桥：通过 XposedService 将配置提交到 LSPosed 数据库；
     // Hook 侧用 XposedInterface.getRemotePreferences 读取当前进程持有的配置缓存。
     implementation(libs.libxposed.service)

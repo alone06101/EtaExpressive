@@ -31,6 +31,8 @@ internal data class DynamicHookScript(
     val name: String,
     val code: String,
     val enabled: Boolean = true,
+    /** 脚本语言：`lua`（默认，LuaJ）或 `js`（Rhino）。 */
+    val lang: String = "lua",
 )
 
 internal object DynamicHookScriptParser {
@@ -53,6 +55,7 @@ internal object DynamicHookScriptParser {
                 name = obj.optString("name").trim().ifEmpty { "script" },
                 code = code,
                 enabled = obj.optBoolean("enabled", true),
+                lang = obj.optString("lang").trim().lowercase().ifEmpty { "lua" },
             )
         }
         return scripts
@@ -179,7 +182,27 @@ internal object DynamicHookScripts {
                 }
             })
 
+            val luaHookSeq = java.util.concurrent.atomic.AtomicInteger(0)
+            val luaMethodSeq = java.util.concurrent.atomic.AtomicInteger(0)
             mine.forEachIndexed { index, script ->
+                if (script.lang == "js") {
+                    runCatching {
+                        DynamicHookJs.run(
+                            code = script.code,
+                            name = script.name,
+                            classLoader = classLoader,
+                            packageName = packageName,
+                            registrar = registrar,
+                            logger = logger,
+                            generation = generation,
+                            hookSeq = luaHookSeq,
+                            methodSeq = luaMethodSeq,
+                        )
+                    }.onFailure { error ->
+                        logger.warn("JS 脚本 ${script.name} 执行失败: ${error.javaClass.simpleName}: ${error.message}")
+                    }
+                    return@forEachIndexed
+                }
                 val chunk = runCatching { globals.load(script.code, script.name) }.getOrNull()
                 if (chunk == null) {
                     registrar.failed("script.$index", "Lua 脚本 ${script.name}", "load 失败")

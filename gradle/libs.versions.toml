@@ -7,6 +7,7 @@ ksp = "2.3.9"
 libxposedApi = "102.0.0"
 libxposedService = "102.0.0"
 luaj = "3.0.1"
+rhino = "1.7.15"
 materialIcons = "1.7.8"
 androidx-navigationevent = "1.1.2"
 androidx-lifecycle = "2.11.0"
@@ -48,6 +49,7 @@ androidx-benchmark-macro-junit4 = { group = "androidx.benchmark", name = "benchm
 libxposed-api = { group = "io.github.libxposed", name = "api", version.ref = "libxposedApi" }
 libxposed-service = { group = "io.github.libxposed", name = "service", version.ref = "libxposedService" }
 luaj-jse = { group = "org.luaj", name = "luaj-jse", version.ref = "luaj" }
+rhino = { group = "org.mozilla", name = "rhino", version.ref = "rhino" }
 material-icons-extended = { group = "androidx.compose.material", name = "material-icons-extended", version.ref = "materialIcons" }
 androidx-navigationevent = { group = "androidx.navigationevent", name = "navigationevent-compose", version.ref = "androidx-navigationevent" }
 miuix-nav = { group = "top.yukonga.miuix.kmp", name = "miuix-nav-android", version.ref = "miuix" }
