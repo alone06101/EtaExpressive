@@ -44,6 +44,10 @@ internal object ProviderSecretCipher {
 
     fun isEncrypted(value: String): Boolean = value.startsWith(PREFIX)
 
+    /** 密文仍在库里却解不开（Keystore 别名被清或密文损坏）：需要用户重填 api key。 */
+    fun isUnreadable(cipher: String): Boolean =
+        isEncrypted(cipher) && decrypt(cipher).isBlank()
+
     fun encrypt(plain: String): String {
         if (plain.isBlank()) return ""
         return runCatching {

@@ -58,6 +58,9 @@ sealed interface ProviderSetting {
         get() = BalanceOption()
     val sessionGatewayJson: String
         get() = ""
+    /** 密文还在库里但解不开（Keystore 密钥被系统清空）：界面要提示用户重填 api key。 */
+    val apiKeyUnreadable: Boolean
+        get() = false
 }
 
 internal fun ProviderSetting.canQueryBalance(): Boolean {
@@ -89,6 +92,7 @@ data class OpenAiCompatibleProviderSetting(
     override val hostedWebSearchEnabled: Boolean = false,
     override val balanceOption: BalanceOption = BalanceOption(),
     override val sessionGatewayJson: String = "",
+    override val apiKeyUnreadable: Boolean = false,
 ) : ProviderSetting
 
 @Serializable
@@ -111,6 +115,7 @@ data class AnthropicProviderSetting(
     val anthropicVersion: String = DEFAULT_ANTHROPIC_VERSION,
     override val balanceOption: BalanceOption = BalanceOption(),
     override val sessionGatewayJson: String = "",
+    override val apiKeyUnreadable: Boolean = false,
 ) : ProviderSetting {
     companion object {
         const val DEFAULT_ANTHROPIC_VERSION = "2023-06-01"
@@ -139,6 +144,7 @@ data class CustomProviderSetting(
     override val hostedWebSearchEnabled: Boolean = false,
     override val balanceOption: BalanceOption = BalanceOption(),
     override val sessionGatewayJson: String = "",
+    override val apiKeyUnreadable: Boolean = false,
 ) : ProviderSetting
 
 internal val ProviderSetting.runtimeProviderType: String
@@ -157,6 +163,7 @@ internal val ProviderSetting.typeLabel: String
 
 internal val ProviderSetting.displayApiKeySummary: String
     get() = when {
+        apiKeyUnreadable -> "已失效（Keystore 重置），请重填"
         apiKey.isBlank() -> "未填写"
         apiKey.length <= 8 -> "*".repeat(apiKey.length)
         else -> "${apiKey.take(4)}${"*".repeat(apiKey.length - 8)}${apiKey.takeLast(4)}"

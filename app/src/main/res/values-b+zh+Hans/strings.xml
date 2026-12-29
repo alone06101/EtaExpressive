@@ -3812,4 +3812,5 @@
   <string name="fallback_chain_delete">删除</string>
   <string name="fallback_chain_picker_title">选择备用模型</string>
   <string name="fallback_chain_desc">按顺位尝试：主模型报配额或余额用尽（QUOTA）、模型不存在（NOT_FOUND）时，换下一条还没在冷却（5 分钟）里的备用模型重发本轮请求；成功后回复末尾会注明从哪个模型切过来。</string>
+  <string name="provider_api_key_unreadable">API Key 已失效：系统 Keystore 密钥被打断/重置，库里的密文已解不开，请重新填写 API Key 后保存。</string>
 </resources>

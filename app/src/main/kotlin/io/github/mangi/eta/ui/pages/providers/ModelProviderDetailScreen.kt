@@ -526,6 +526,14 @@ private fun ProviderConfigTab(
                                 },
                             )
                         }
+                        if (provider.apiKeyUnreadable) {
+                            M3Text(
+                                text = stringResource(R.string.provider_api_key_unreadable),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
                         if (provider is AnthropicProviderSetting) {
                             ProviderField(
                                 value = draft.anthropicVersion,

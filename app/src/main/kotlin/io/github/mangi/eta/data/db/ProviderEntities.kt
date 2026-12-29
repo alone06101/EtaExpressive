@@ -166,6 +166,7 @@ internal fun ProviderWithModels.toDomain(): ProviderSetting {
             sourceType = sourceType,
             apiKey = ProviderSecretCipher.decrypt(provider.apiKey)
                 .takeIf { provider.authMode == ProviderAuthModes.API_KEY }.orEmpty(),
+            apiKeyUnreadable = ProviderSecretCipher.isUnreadable(provider.apiKey),
             isEnabled = provider.isEnabled,
             isBuiltIn = provider.isBuiltIn,
             sortOrder = provider.sortOrder,
@@ -189,6 +190,7 @@ internal fun ProviderWithModels.toDomain(): ProviderSetting {
             sourceType = sourceType,
             apiKey = ProviderSecretCipher.decrypt(provider.apiKey)
                 .takeIf { provider.authMode == ProviderAuthModes.API_KEY }.orEmpty(),
+            apiKeyUnreadable = ProviderSecretCipher.isUnreadable(provider.apiKey),
             isEnabled = provider.isEnabled,
             isBuiltIn = provider.isBuiltIn,
             sortOrder = provider.sortOrder,
@@ -212,6 +214,7 @@ internal fun ProviderWithModels.toDomain(): ProviderSetting {
             sourceType = sourceType,
             apiKey = ProviderSecretCipher.decrypt(provider.apiKey)
                 .takeIf { provider.authMode == ProviderAuthModes.API_KEY }.orEmpty(),
+            apiKeyUnreadable = ProviderSecretCipher.isUnreadable(provider.apiKey),
             isEnabled = provider.isEnabled,
             isBuiltIn = provider.isBuiltIn,
             sortOrder = provider.sortOrder,
