@@ -68,8 +68,14 @@ internal object DynamicHookJs {
                         logger.warn("JS hook: 参数必须是对象")
                         return Undefined.instance
                     }
-                    val className = Context.toString(ScriptableObject.getProperty(obj, "class"))
-                    val methodName = Context.toString(ScriptableObject.getProperty(obj, "method"))
+                    val classProp = ScriptableObject.getProperty(obj, "class")
+                    val methodProp = ScriptableObject.getProperty(obj, "method")
+                    if (classProp === Scriptable.NOT_FOUND || methodProp === Scriptable.NOT_FOUND) {
+                        logger.warn("JS hook: class/method 不能为空")
+                        return Undefined.instance
+                    }
+                    val className = Context.toString(classProp)
+                    val methodName = Context.toString(methodProp)
                     if (className.isBlank() || className == "undefined" ||
                         methodName.isBlank() || methodName == "undefined"
                     ) {
@@ -81,11 +87,15 @@ internal object DynamicHookJs {
                     if (paramsValue is Scriptable) {
                         val length = Context.toNumber(ScriptableObject.getProperty(paramsValue, "length")).toInt()
                         for (i in 0 until length) {
-                            params += Context.toString(ScriptableObject.getProperty(paramsValue, i.toString()))
+                            val item = ScriptableObject.getProperty(paramsValue, i)
+                            if (item === Scriptable.NOT_FOUND || item == null) continue
+                            params += Context.toString(item)
                         }
                     }
-                    val before = ScriptableObject.getProperty(obj, "before") as? Function
-                    val after = ScriptableObject.getProperty(obj, "after") as? Function
+                    val before = (ScriptableObject.getProperty(obj, "before") as? Function)
+                        ?.takeIf { it !== Scriptable.NOT_FOUND }
+                    val after = (ScriptableObject.getProperty(obj, "after") as? Function)
+                        ?.takeIf { it !== Scriptable.NOT_FOUND }
                     val clazz = HookSupport.findClassOrNull(classLoader, className)
                     if (clazz == null) {
                         logger.warn("JS hook: 找不到类 $className")
