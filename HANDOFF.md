@@ -595,3 +595,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 单测：`cooling reason survives markFailed and clears on success`。
 - 版本 2026120885 / 5.7.6-etaexp.430。
 
+## 431 冷却表落盘（2026-12-29）
+
+- `Prefs.Keys.MODEL_FALLBACK_COOLDOWNS = "model_fallback_cooldowns"`，JSON `{"provider|model":{"until":ts,"reason":"QUOTA"}}`。
+- `AgentModelFallback`：`cooldownsLoaded` 标志 + `ensureCooldownsLoaded()`（首次访问从 prefs 读回 until 与 reason）+ `persistCooldowns()`（写回）；`eligible` / `coolingReason` / `cooldownRemaining` / `markFailed` / `markSucceeded` / `resetAllCooldowns` / `resetCooldownsForTests` 全部走这两步。
+- `FallbackCooldownRecord(until, reason)` + `AgentModelFallbackCooldownStore.parse/encode`。
+- 单测：`cooldown store round trips and drops invalid entries`。
+- 版本 2026120886 / 5.7.6-etaexp.431。
+

@@ -101,4 +101,16 @@ class AgentModelFallbackTest {
         AgentModelFallback.markFailed(a, now)
         assertEquals(null, AgentModelFallback.coolingReason(a, now))
     }
+
+    @Test
+    fun `cooldown store round trips and drops invalid entries`() {
+        val entries = mapOf(
+            "p1|m1" to FallbackCooldownRecord(until = 123_456L, reason = "QUOTA"),
+            "p2|m2" to FallbackCooldownRecord(until = 999L, reason = ""),
+        )
+        assertEquals(entries, AgentModelFallbackCooldownStore.parse(AgentModelFallbackCooldownStore.encode(entries)))
+        assertTrue(AgentModelFallbackCooldownStore.parse("").isEmpty())
+        assertTrue(AgentModelFallbackCooldownStore.parse("oops").isEmpty())
+        assertTrue(AgentModelFallbackCooldownStore.parse("{\"k\":{\"until\":0}}").isEmpty())
+    }
 }

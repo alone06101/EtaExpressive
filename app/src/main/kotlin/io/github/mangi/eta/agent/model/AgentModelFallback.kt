@@ -24,6 +24,7 @@ internal object AgentModelFallback {
     private val cooldownUntil = mutableMapOf<String, Long>()
     private val lastSwitchAt = mutableMapOf<String, Long>()
     private val cooldownReasons = mutableMapOf<String, AgentModelFailure.PermanentReason>()
+    private var cooldownsLoaded = false
 
     /** 同一服务商两次备用切换的最小间隔：防一条链里同一家多个模型连续抖动。 */
     const val SWITCH_INTERVAL_MS = 60 * 1000L
@@ -81,21 +82,59 @@ internal object AgentModelFallback {
     }.getOrDefault(false)
 
     /** 当前可尝试的备用目标（跳过还在冷却里的）。 */
-    fun eligible(chain: List<FallbackTarget>, now: Long = System.currentTimeMillis()): List<FallbackTarget> =
-        chain.filter { target -> (cooldownUntil[key(target)] ?: 0L) <= now }
+    fun eligible(chain: List<FallbackTarget>, now: Long = System.currentTimeMillis()): List<FallbackTarget> {
+        ensureCooldownsLoaded()
+        return chain.filter { target -> (cooldownUntil[key(target)] ?: 0L) <= now }
+    }
+
+    /** 冷启动时把上次进程落盘的冷却表读回来；只做一次。 */
+    private fun ensureCooldownsLoaded() {
+        if (cooldownsLoaded) return
+        cooldownsLoaded = true
+        val raw = runCatching {
+            Prefs.localAgentPreferences()?.getString(Prefs.Keys.MODEL_FALLBACK_COOLDOWNS, null)
+        }.getOrNull() ?: return
+        AgentModelFallbackCooldownStore.parse(raw).forEach { (key, record) ->
+            cooldownUntil[key] = record.until
+            record.reason.takeIf { it.isNotBlank() }?.let { name ->
+                runCatching { AgentModelFailure.PermanentReason.valueOf(name) }.getOrNull()
+                    ?.let { cooldownReasons[key] = it }
+            }
+        }
+    }
+
+    /** 冷却表写回 prefs，进程被杀后仍保留（5 分钟窗口内不再撞主模型）。 */
+    private fun persistCooldowns() {
+        runCatching {
+            val entries = cooldownUntil.mapValues { (key, until) ->
+                FallbackCooldownRecord(until = until, reason = cooldownReasons[key]?.name ?: "")
+            }
+            Prefs.localAgentPreferences()
+                ?.edit()
+                ?.putString(
+                    Prefs.Keys.MODEL_FALLBACK_COOLDOWNS,
+                    AgentModelFallbackCooldownStore.encode(entries),
+                )
+                ?.commit()
+        }
+    }
 
     fun markFailed(
         target: FallbackTarget,
         now: Long = System.currentTimeMillis(),
         reason: AgentModelFailure.PermanentReason? = null,
     ) {
+        ensureCooldownsLoaded()
         cooldownUntil[key(target)] = now + COOLDOWN_MS
         if (reason != null) cooldownReasons[key(target)] = reason else cooldownReasons.remove(key(target))
+        persistCooldowns()
     }
 
     fun markSucceeded(target: FallbackTarget) {
+        ensureCooldownsLoaded()
         cooldownUntil.remove(key(target))
         cooldownReasons.remove(key(target))
+        persistCooldowns()
     }
 
     /** 冷却中且记过原因时返回原因（主模型预切只用它）；无冷却或无原因返回 null。 */
@@ -103,6 +142,7 @@ internal object AgentModelFallback {
         target: FallbackTarget,
         now: Long = System.currentTimeMillis(),
     ): AgentModelFailure.PermanentReason? {
+        ensureCooldownsLoaded()
         val until = cooldownUntil[key(target)] ?: return null
         if (until <= now) return null
         return cooldownReasons[key(target)]
@@ -112,6 +152,8 @@ internal object AgentModelFallback {
         cooldownUntil.clear()
         cooldownReasons.clear()
         lastSwitchAt.clear()
+        cooldownsLoaded = true
+        persistCooldowns()
     }
 
     fun key(providerId: String, modelId: String): String = "$providerId|$modelId"
@@ -120,14 +162,17 @@ internal object AgentModelFallback {
 
     /** 目标还剩多少毫秒冷却；不在冷却里返回 0。 */
     fun cooldownRemaining(target: FallbackTarget, now: Long = System.currentTimeMillis()): Long {
+        ensureCooldownsLoaded()
         val until = cooldownUntil[key(target)] ?: 0L
         return (until - now).coerceAtLeast(0L)
     }
 
     /** 清掉全部冷却，下一次请求立即重新按顺位尝试。 */
     fun resetAllCooldowns() {
+        ensureCooldownsLoaded()
         cooldownUntil.clear()
         cooldownReasons.clear()
+        persistCooldowns()
     }
 
     /** 清掉最近一次切换记录（设置页「清除最近一次切换记录」）。 */
@@ -223,4 +268,37 @@ internal object AgentModelFallbackLastUseStore {
         .put("to", entry.to)
         .put("reason", entry.reason)
         .toString()
+}
+
+/** 落盘的一条冷却记录（reason 可能为空串）。 */
+internal data class FallbackCooldownRecord(
+    val until: Long,
+    val reason: String = "",
+)
+
+internal object AgentModelFallbackCooldownStore {
+    fun parse(raw: String): Map<String, FallbackCooldownRecord> {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return emptyMap()
+        val obj = runCatching { JSONObject(trimmed) }.getOrNull() ?: return emptyMap()
+        val out = linkedMapOf<String, FallbackCooldownRecord>()
+        for (key in obj.keys()) {
+            val entry = obj.optJSONObject(key) ?: continue
+            val until = entry.optLong("until", 0L)
+            if (until <= 0L) continue
+            out[key] = FallbackCooldownRecord(
+                until = until,
+                reason = entry.optString("reason").trim(),
+            )
+        }
+        return out
+    }
+
+    fun encode(entries: Map<String, FallbackCooldownRecord>): String {
+        val obj = JSONObject()
+        entries.forEach { (key, record) ->
+            obj.put(key, JSONObject().put("until", record.until).put("reason", record.reason))
+        }
+        return obj.toString()
+    }
 }

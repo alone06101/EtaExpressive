@@ -66,6 +66,8 @@ internal object Prefs {
         const val MODEL_FALLBACK_CHAIN = "model_fallback_chain"
         /** 最近一次备用切换的摘要（JSON：{ts,from,to,reason}）。 */
         const val MODEL_FALLBACK_LAST_USED = "model_fallback_last_used"
+        /** 模型冷却表（JSON 对象：{"provider|model":{"until":ts,"reason":"QUOTA"}}，跨进程重启保留）。 */
+        const val MODEL_FALLBACK_COOLDOWNS = "model_fallback_cooldowns"
         /** 上次巡检记录的目标包 versionCode（JSON 对象，供 upgrade_check 比对）。 */
         const val DYNAMIC_HOOK_PACKAGE_VERSIONS = "dynamic_hook_package_versions"
         const val AGENT_TERMINAL_TOOLS = "agent_terminal_tools"
