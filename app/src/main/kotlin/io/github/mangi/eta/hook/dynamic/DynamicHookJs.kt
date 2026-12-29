@@ -75,6 +75,21 @@ internal object DynamicHookJs {
                         ?.call(cx, scope, thisObj, arrayOf(copy))
                 }
             })
+            put("imports", object : BaseFunction() {
+                override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
+                    for (arg in args ?: emptyArray()) {
+                        val full = Context.toString(arg)
+                        val simple = full.substringAfterLast('.')
+                        val clazz = HookSupport.findClassOrNull(classLoader, full)
+                        if (clazz == null) {
+                            logger.warn("JS imports: 找不到类 $full")
+                            continue
+                        }
+                        ScriptableObject.putProperty(scope ?? thisObj, simple, Context.javaToJS(clazz, scope))
+                    }
+                    return Undefined.instance
+                }
+            })
             put("hookctor", object : BaseFunction() {
                 override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
                     val obj = args?.getOrNull(0) as? Scriptable ?: run {

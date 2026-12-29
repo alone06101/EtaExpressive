@@ -209,6 +209,24 @@ internal object DynamicHookScripts {
                     return globals.get("hook").call(copy)
                 }
             })
+            // imports：把 Java 类按简单名挂到全局（供 Lua 用 Facade 调用）。
+            globals.set("imports", object : VarArgFunction() {
+                override fun invoke(args: Varargs): Varargs {
+                    for (i in 1..args.narg()) {
+                        val full = args.arg(i).tojstring()
+                        val simple = full.substringAfterLast('.')
+                        val clazz = HookSupport.findClassOrNull(classLoader, full)
+                        if (clazz == null) {
+                            logger.warn("Lua imports: 找不到类 $full")
+                            continue
+                        }
+                        runCatching { globals.set(simple, CoerceJavaToLua.coerce(clazz)) }
+                            .onFailure { logger.warn("Lua imports: 挂载 $full 失败") }
+                    }
+                    return LuaValue.NIL
+                }
+            })
+
             // hookctor：Hook 构造方法（params 省略则命中所有重载）。
             globals.set("hookctor", object : OneArgFunction() {
                 override fun call(table: LuaValue): LuaValue {
