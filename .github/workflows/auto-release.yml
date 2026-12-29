@@ -157,7 +157,11 @@ jobs:
             echo "::error::构建产物 versionName（$built_version）与预期不符。"
             exit 1
           fi
-          echo "release_path=${release_apks[0]}" >> "$GITHUB_OUTPUT"
+          # 产物按版本名落盘（如 5.7.6-etaexp.424.apk），artifact 与 Release 附件同名可读
+          version_name="${{ needs.prepare.outputs.version_name }}"
+          named_release="$RUNNER_TEMP/${version_name}.apk"
+          mv "${release_apks[0]}" "$named_release"
+          echo "release_path=${named_release}" >> "$GITHUB_OUTPUT"
 
       - name: 上传 Release APK 供人工检查
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7

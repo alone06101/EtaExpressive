@@ -55,6 +55,8 @@ jobs:
     name: 构建 Debug 与 Release APK
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    outputs:
+      release_name: ${{ steps.apk.outputs.release_name }}
 
     steps:
       - name: 检出代码
@@ -125,8 +127,14 @@ jobs:
               exit 1
             fi
           fi
+          # 产物按版本名落盘（如 5.7.6-etaexp.424.apk），artifact 与 Release 附件同名可读
+          version_name="$(jq -r '.elements[0].versionName' \
+            app/build/outputs/apk/release/output-metadata.json)"
+          named_release="$RUNNER_TEMP/${version_name}.apk"
+          mv "${release_apks[0]}" "$named_release"
           echo "debug_path=${debug_apks[0]}" >> "$GITHUB_OUTPUT"
-          echo "release_path=${release_apks[0]}" >> "$GITHUB_OUTPUT"
+          echo "release_path=$named_release" >> "$GITHUB_OUTPUT"
+          echo "release_name=${version_name}.apk" >> "$GITHUB_OUTPUT"
 
       - name: 上传 Debug APK
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7
@@ -155,13 +163,12 @@ jobs:
       contents: write
 
     steps:
-      # 未压缩上传的 Artifact 以文件名命名。文件名不经 job outputs 传递：
-      # 输出值只要包含任一 Secret 的子串就会被 Actions 整体丢弃，下载步骤随之退化为下载全部产物。
-      # Eta底座沿用 AGP 默认产物名，Release APK 固定为 app-release.apk。
+      # 未压缩上传的 Artifact 以文件名命名；产物已按版本名落盘（如 5.7.6-etaexp.424.apk），
+      # 名字经 build-apks 的 job output 传递（版本号不含 Secret）。
       - name: 下载 Release APK
         uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8
         with:
-          name: app-release.apk
+          name: ${{ needs.build-apks.outputs.release_name }}
           path: ${{ runner.temp }}/release
 
       # 直接发布：README 的下载按钮指向 releases/latest，草稿不进 latest，
@@ -169,7 +176,7 @@ jobs:
       - name: 创建 Release
         env:
           GH_TOKEN: ${{ github.token }}
-          APK_PATH: ${{ runner.temp }}/release/app-release.apk
+          APK_PATH: ${{ runner.temp }}/release/${{ needs.build-apks.outputs.release_name }}
         run: >-
           gh release create "$GITHUB_REF_NAME" "$APK_PATH"
           --repo "$GITHUB_REPOSITORY"

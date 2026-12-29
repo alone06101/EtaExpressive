@@ -75,6 +75,8 @@ internal object AgentModelFallback {
 
     fun key(providerId: String, modelId: String): String = "$providerId|$modelId"
 
+    fun key(target: FallbackTarget): String = key(target.providerId, target.modelId)
+
     /** 从整条异常链里找出可切换的永久原因：QUOTA / NOT_FOUND 才切。 */
     fun switchReason(error: Throwable): AgentModelFailure.PermanentReason? {
         var cursor: Throwable? = error
@@ -95,7 +97,10 @@ internal object AgentModelFallback {
      * 用备用目标的 provider/model 重建配置，但沿用主模型的人格提示词与工具开关。
      * 解析失败（provider 被删/禁用、模型被禁用、Keystore 解密失败）返回 null，跳过该项。
      */
-    fun resolveConfig(target: FallbackTarget, primary: ModelConfig): ModelConfig? = runCatching {
+    fun resolveConfig(
+        target: FallbackTarget,
+        primary: AgentModelClient.ModelConfig,
+    ): AgentModelClient.ModelConfig? = runCatching {
         kotlinx.coroutines.runBlocking {
             io.github.mangi.eta.data.repository.RuntimeConfigRepository
                 .configForProviderAndModel(target.providerId, target.modelId)
