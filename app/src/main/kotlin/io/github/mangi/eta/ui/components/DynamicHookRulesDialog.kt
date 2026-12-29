@@ -26,6 +26,8 @@ import io.github.mangi.eta.hook.dynamic.DynamicHookAction
 import io.github.mangi.eta.hook.dynamic.DynamicHookCondition
 import io.github.mangi.eta.hook.dynamic.DynamicHookRule
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
+import io.github.mangi.eta.hook.dynamic.DynamicHookScript
+import io.github.mangi.eta.hook.dynamic.DynamicHookScriptParser
 import io.github.mangi.eta.ui.adaptive.EtaDimens
 import org.json.JSONArray
 import org.json.JSONObject
@@ -43,6 +45,9 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
     var refresh by remember { mutableStateOf(0) }
     var status by remember { mutableStateOf<String?>(null) }
     var editingIndex by remember { mutableStateOf<Int?>(null) }
+    var tab by remember { mutableStateOf(0) }
+    var editingScriptIndex by remember { mutableStateOf<Int?>(null) }
+    var creatingScript by remember { mutableStateOf(false) }
 
     val prefs = Prefs.localAgentPreferences()
     val raw = remember(refresh) { prefs?.getString(Prefs.Keys.DYNAMIC_HOOK_RULES, null).orEmpty() }
@@ -110,6 +115,33 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
         refresh += 1
     }
 
+    val scriptRaw = remember(refresh) { prefs?.getString(Prefs.Keys.DYNAMIC_HOOK_SCRIPTS, null).orEmpty() }
+    val scripts = remember(refresh) { DynamicHookScriptParser.parse(scriptRaw) }
+
+    fun commitScripts(list: List<DynamicHookScript>, message: String) {
+        val p = prefs ?: return
+        val array = JSONArray()
+        list.forEach { array.put(scriptToJson(it)) }
+        val ok = runCatching {
+            p.edit().putString(
+                Prefs.Keys.DYNAMIC_HOOK_SCRIPTS,
+                JSONObject().put("scripts", array).toString(),
+            ).commit()
+        }.getOrDefault(false)
+        if (ok) runCatching { Prefs.reconcileAgentPreferences(EtaApp.serviceInstance) }
+        status = if (ok) message else "写入失败"
+        refresh += 1
+    }
+
+    fun toggleScriptAt(index: Int) {
+        val updated = scripts.mapIndexed { i, s -> if (i == index) s.copy(enabled = !s.enabled) else s }
+        commitScripts(updated, if (updated.getOrNull(index)?.enabled == true) "已启用脚本" else "已禁用脚本")
+    }
+
+    fun removeScriptAt(index: Int) {
+        commitScripts(scripts.filterIndexed { i, _ -> i != index }, "已删除脚本")
+    }
+
     val editing = editingIndex?.let { rules.getOrNull(it) }
 
     if (editing != null) {
@@ -122,9 +154,31 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
         return
     }
 
+    val editingScript = editingScriptIndex?.let { scripts.getOrNull(it) }
+    if (creatingScript || editingScriptIndex != null) {
+        DynamicHookScriptEditDialog(
+            initial = if (creatingScript) null else editingScript,
+            onDismiss = {
+                creatingScript = false
+                editingScriptIndex = null
+            },
+            onSave = { saved ->
+                val next = if (editingScriptIndex == null) {
+                    scripts + saved
+                } else {
+                    scripts.mapIndexed { i, item -> if (i == editingScriptIndex) saved else item }
+                }
+                creatingScript = false
+                editingScriptIndex = null
+                commitScripts(next, "已保存脚本")
+            },
+        )
+        return
+    }
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { M3Text(text = "动态 hook 规则") },
+        title = { M3Text(text = if (tab == 0) "动态 hook 规则" else "动态 hook 脚本") },
         text = {
             Column(
                 modifier = Modifier
@@ -132,12 +186,40 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                     .verticalScroll(rememberScrollState())
                     .padding(vertical = EtaDimens.SpaceSm),
             ) {
-                M3Text(
-                    text = "共 ${rules.size} 条 · " + (if (inSync) "已同步" else "未同步") +
-                        " · 快照 ${history.length()}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = { tab = 0 }) {
+                        M3Text(
+                            text = "规则 ${rules.size}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (tab == 0) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                    TextButton(onClick = { tab = 1 }) {
+                        M3Text(
+                            text = "脚本 ${scripts.size}",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (tab == 1) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                }
+                if (tab == 0) {
+                    M3Text(
+                        text = "共 ${rules.size} 条 · " + (if (inSync) "已同步" else "未同步") +
+                            " · 快照 ${history.length()}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 status?.let { line ->
                     M3Text(
                         text = line,
@@ -200,6 +282,51 @@ internal fun DynamicHookRulesDialog(onDismiss: () -> Unit) {
                 if (history.length() > 0) {
                     TextButton(onClick = { restore() }, modifier = Modifier.fillMaxWidth()) {
                         M3Text(text = "回滚上一版（快照 ${history.length()} 条）", style = MaterialTheme.typography.bodySmall)
+                    }
+                }
+                } else {
+                    if (scripts.isEmpty()) {
+                        M3Text(
+                            text = "还没有动态脚本。点下方「新增脚本」，或在对话里让 AI 调 lsp_hook scripts_set 写入。",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    scripts.forEachIndexed { index, script ->
+                        Column(modifier = Modifier.fillMaxWidth().padding(vertical = EtaDimens.SpaceSm)) {
+                            M3Text(
+                                text = "${appLabel(context, script.pkg)} · ${script.name}（${script.lang}）" +
+                                    if (script.enabled) "" else "（已禁用）",
+                                style = MaterialTheme.typography.bodyMedium,
+                                maxLines = 2,
+                            )
+                            M3Text(
+                                text = script.pkg,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                            )
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                TextButton(onClick = { editingScriptIndex = index }) {
+                                    M3Text(text = "编辑", style = MaterialTheme.typography.bodySmall)
+                                }
+                                TextButton(onClick = { toggleScriptAt(index) }) {
+                                    M3Text(
+                                        text = if (script.enabled) "禁用" else "启用",
+                                        style = MaterialTheme.typography.bodySmall,
+                                    )
+                                }
+                                TextButton(onClick = { removeScriptAt(index) }) {
+                                    M3Text(text = "删除", style = MaterialTheme.typography.bodySmall)
+                                }
+                            }
+                        }
+                    }
+                    TextButton(onClick = { creatingScript = true }, modifier = Modifier.fillMaxWidth()) {
+                        M3Text(text = "新增脚本", style = MaterialTheme.typography.bodySmall)
                     }
                 }
             }
@@ -347,6 +474,127 @@ private fun DynamicHookRuleEditDialog(
         dismissButton = { TextButton(onClick = onDismiss) { M3Text(text = "取消") } },
     )
 }
+
+\/** 单条脚本编辑/新增弹窗：改包名（仅新增可改）、名字、语言、启用与代码。 *\/
+@Composable
+private fun DynamicHookScriptEditDialog(
+    initial: DynamicHookScript?,
+    onDismiss: () -> Unit,
+    onSave: (DynamicHookScript) -> Unit,
+) {
+    var pkg by remember { mutableStateOf(initial?.pkg.orEmpty()) }
+    var name by remember { mutableStateOf(initial?.name ?: "script") }
+    var lang by remember { mutableStateOf(initial?.lang ?: "lua") }
+    var code by remember { mutableStateOf(initial?.code.orEmpty()) }
+    var enabled by remember { mutableStateOf(initial?.enabled ?: true) }
+    var error by remember { mutableStateOf<String?>(null) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { M3Text(text = if (initial == null) "新增脚本" else "编辑脚本") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(vertical = EtaDimens.SpaceSm),
+            ) {
+                OutlinedTextField(
+                    value = pkg,
+                    onValueChange = { pkg = it },
+                    label = { M3Text("目标包名") },
+                    singleLine = true,
+                    enabled = initial == null,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { M3Text("脚本名") },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = EtaDimens.SpaceSm),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    TextButton(onClick = { lang = "lua" }) {
+                        M3Text(
+                            text = "Lua",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (lang == "lua") {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                    TextButton(onClick = { lang = "js" }) {
+                        M3Text(
+                            text = "JS",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (lang == "js") {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                        )
+                    }
+                    M3Text(
+                        text = "启用",
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Switch(checked = enabled, onCheckedChange = { enabled = it })
+                }
+                OutlinedTextField(
+                    value = code,
+                    onValueChange = { code = it },
+                    label = { M3Text("脚本代码") },
+                    modifier = Modifier.fillMaxWidth(),
+                    minLines = 6,
+                )
+                error?.let { line ->
+                    M3Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                val pkgTrim = pkg.trim()
+                if (pkgTrim.isEmpty()) {
+                    error = "包名不能为空"
+                    return@TextButton
+                }
+                if (code.isBlank()) {
+                    error = "脚本代码不能为空"
+                    return@TextButton
+                }
+                onSave(
+                    DynamicHookScript(
+                        pkg = pkgTrim,
+                        name = name.trim().ifEmpty { "script" },
+                        code = code,
+                        enabled = enabled,
+                        lang = lang,
+                    ),
+                )
+            }) { M3Text(text = "保存") }
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { M3Text(text = "取消") } },
+    )
+}
+
+private fun scriptToJson(script: DynamicHookScript): JSONObject = JSONObject()
+    .put("pkg", script.pkg)
+    .put("name", script.name)
+    .put("code", script.code)
+    .put("lang", script.lang)
+    .put("enabled", script.enabled)
 
 private fun appLabel(context: android.content.Context, pkg: String): String = runCatching {
     val pm = context.applicationContext.packageManager
