@@ -489,6 +489,7 @@ private fun titleForRoute(route: AppRoute?, currentConversationTitle: String? = 
     is AppRoute.ModelProviderModelEdit -> stringResource(R.string.page_edit_model_29e31e)
     is AppRoute.ContextCompression -> stringResource(R.string.route_context_compression)
     is AppRoute.DecisionModel -> stringResource(R.string.route_decision_model)
+    is AppRoute.FallbackChain -> stringResource(R.string.fallback_chain_title)
     is AppRoute.UsageStats -> stringResource(R.string.stats_page_title)
     is AppRoute.ManageChats -> stringResource(R.string.manage_page_title)
     is AppRoute.ConversationTrash -> stringResource(R.string.drawer_trash_title)

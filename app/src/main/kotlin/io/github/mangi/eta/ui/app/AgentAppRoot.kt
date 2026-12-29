@@ -101,6 +101,7 @@ import io.github.mangi.eta.ui.GitHubAccountSettingsScreen
 import io.github.mangi.eta.ui.LiveActivitySettingsScreen
 import io.github.mangi.eta.ui.ContextCompressionSettingsScreen
 import io.github.mangi.eta.ui.DecisionModelSettingsScreen
+import io.github.mangi.eta.ui.FallbackChainSettingsScreen
 import io.github.mangi.eta.ui.SettingsScreen
 import io.github.mangi.eta.ui.SettingsDetailEmptyPane
 import io.github.mangi.eta.ui.SettingsDetailFirstRoute

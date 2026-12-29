@@ -112,6 +112,7 @@ private val settingsDetailAnchorKeys: Map<KClass<out AppRoute>, String> = mapOf(
     AppRoute.TraditionalOcrSettings::class to SettingsKeys.TRADITIONAL_OCR,
     AppRoute.ContextCompression::class to SettingsKeys.CONTEXT_COMPRESSION,
     AppRoute.DecisionModel::class to SettingsKeys.DECISION_MODEL,
+    AppRoute.FallbackChain::class to SettingsKeys.FALLBACK_CHAIN,
     AppRoute.AuxiliaryVision::class to SettingsKeys.AUXILIARY_VISION,
     AppRoute.TitleModel::class to SettingsKeys.TITLE_MODEL,
     AppRoute.TranslateModel::class to SettingsKeys.TRANSLATE_MODEL,

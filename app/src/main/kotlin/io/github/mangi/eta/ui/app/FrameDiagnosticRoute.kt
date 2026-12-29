@@ -71,6 +71,7 @@ internal fun AppRoute.frameDiagnosticPage(): FrameDiagnosticPage = when (this) {
     is AppRoute.ModelProviderModelEdit -> FrameDiagnosticPage.ModelProviderModelEdit
     AppRoute.ContextCompression -> FrameDiagnosticPage.ContextCompression
     AppRoute.DecisionModel -> FrameDiagnosticPage.Settings
+    AppRoute.FallbackChain -> FrameDiagnosticPage.Settings
     is AppRoute.Assistants -> FrameDiagnosticPage.Assistants
     is AppRoute.AssistantSearch -> FrameDiagnosticPage.Assistants
     is AppRoute.AssistantEdit -> FrameDiagnosticPage.AssistantEdit
