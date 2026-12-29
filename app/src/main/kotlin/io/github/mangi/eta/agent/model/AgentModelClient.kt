@@ -318,6 +318,11 @@ internal object AgentModelClient {
                         fallbackAttempted = attempted + targetKey,
                     )
                     AgentModelFallback.markSucceeded(target)
+                    AgentModelFallback.recordUse(
+                        from = config.providerName.ifBlank { config.providerId },
+                        to = nextConfig.providerName.ifBlank { nextConfig.providerId },
+                        reason = reason.name,
+                    )
                     return ModelResponse.Text(
                         content = response.content +
                             "\n\n（已从 ${config.providerName} 切换到 ${nextConfig.providerName} 回复）",

@@ -114,4 +114,50 @@ internal object AgentModelFallback {
         deviceTools = primary.deviceTools,
         personalTools = primary.personalTools,
     )
+
+
+    fun recordUse(from: String, to: String, reason: String, now: Long = System.currentTimeMillis()) {
+        val entry = FallbackLastUse(ts = now, from = from, to = to, reason = reason)
+        runCatching {
+            Prefs.localAgentPreferences()
+                ?.edit()
+                ?.putString(Prefs.Keys.MODEL_FALLBACK_LAST_USED, AgentModelFallbackLastUseStore.encode(entry))
+                ?.commit()
+        }
+    }
+
+    fun lastUse(): FallbackLastUse? =
+        AgentModelFallbackLastUseStore.parse(Prefs.getString(Prefs.Keys.MODEL_FALLBACK_LAST_USED, ""))
+}
+
+/** 最近一次切换记录：用于设置页的「最近一次切换」与日志/诊断。 */
+internal data class FallbackLastUse(
+    val ts: Long,
+    val from: String,
+    val to: String,
+    val reason: String,
+)
+
+internal object AgentModelFallbackLastUseStore {
+    fun parse(raw: String): FallbackLastUse? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val obj = runCatching { JSONObject(trimmed) }.getOrNull() ?: return null
+        val from = obj.optString("from").trim()
+        val to = obj.optString("to").trim()
+        if (from.isEmpty() || to.isEmpty()) return null
+        return FallbackLastUse(
+            ts = obj.optLong("ts", 0L),
+            from = from,
+            to = to,
+            reason = obj.optString("reason").trim(),
+        )
+    }
+
+    fun encode(entry: FallbackLastUse): String = JSONObject()
+        .put("ts", entry.ts)
+        .put("from", entry.from)
+        .put("to", entry.to)
+        .put("reason", entry.reason)
+        .toString()
 }

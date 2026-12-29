@@ -569,3 +569,14 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 425：备用模型链设置页（`ui/FallbackChainSettingsScreen.kt`，路由 `AppRoute.FallbackChain`，入口「模型功能→备用模型链」）——有序列表 ↑↓ 排序/删除/模型选择器添加（`TtsModelPickerDialog` + `AgentModelPickerProjector`），写 `AgentModelFallback.saveChain`。
 - 426：M3 脚本管理 UI——`DynamicHookRulesDialog` 顶部「规则 N / 脚本 M」页签，脚本页列出 `DYNAMIC_HOOK_SCRIPTS` 每条（应用名·脚本名（lang）·包名·启用态），编辑弹窗 `DynamicHookScriptEditDialog`（包名仅新增可改 / Lua-JS 切换 / 名字 / 代码 / 启用），启停与删除；`scriptToJson` 写回 `{"scripts":[...]}` 后 `reconcileAgentPreferences` 热重载。
 - 427：api key 失效提示——`ProviderSecretCipher.isUnreadable`（`enc1.` 密文但 decrypt 为空）；`ProviderSetting.apiKeyUnreadable`（接口默认 false，3 个 data class 构造参数默认 false，toDomain 三处传 `isUnreadable(provider.apiKey)`）；`displayApiKeySummary` 显示「已失效（Keystore 重置），请重填」；供应商配置页 API Key 输入框下红字 `provider_api_key_unreadable`。
+
+## 428 备用链切换留痕（2026-12-29）
+
+- 新增 `Prefs.Keys.MODEL_FALLBACK_LAST_USED = "model_fallback_last_used"`（LOCAL_AGENT_GROUP 里，随 `localAgentPreferences` 落盘）。
+- `AgentModelFallback.recordUse(from, to, reason, now = System.currentTimeMillis())`：写 JSON `{ts,from,to,reason}`；`lastUse(): FallbackLastUse?` 走 `Prefs.getString` 读回。
+- `FallbackLastUse(ts, from, to, reason)` + `AgentModelFallbackLastUseStore.parse/encode`（空串/非 JSON/from 或 to 为空 → null）。
+- `AgentModelClient` 在 `AgentModelFallback.markSucceeded(target)` 之后调 `recordUse(from = config.providerName, to = nextConfig.providerName, reason = reason.name)`。
+- `FallbackChainSettingsScreen` 在说明文字上方显示 `R.string.fallback_chain_last_used`（「最近一次切换：%1$s · %2$s → %3$s（%4$s）」），时间格式 `MM-dd HH:mm`；三语言各加一条。
+- 单测：`AgentModelFallbackTest` 加 `last use round trips and rejects blank endpoints`。
+- 版本 2026120883 / 5.7.6-etaexp.428。
+

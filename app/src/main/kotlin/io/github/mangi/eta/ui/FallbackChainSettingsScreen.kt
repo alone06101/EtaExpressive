@@ -141,6 +141,23 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                         )
                     }
                 }
+                val lastUse = remember { AgentModelFallback.lastUse() }
+                if (lastUse != null) {
+                    val time = remember(lastUse) {
+                        java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+                            .format(java.util.Date(lastUse.ts))
+                    }
+                    EtaText(
+                        text = stringResource(
+                            R.string.fallback_chain_last_used,
+                            time,
+                            lastUse.from,
+                            lastUse.to,
+                            lastUse.reason,
+                        ),
+                        style = EtaTextStyle.Secondary,
+                    )
+                }
                 EtaText(
                     text = stringResource(R.string.fallback_chain_desc),
                     style = EtaTextStyle.Secondary,

@@ -3848,4 +3848,5 @@
   <string name="fallback_chain_picker_title">Pick fallback model</string>
   <string name="fallback_chain_desc">Tried in order: when the primary model fails with QUOTA (balance/quota exhausted) or NOT_FOUND (model offline), the next fallback that is not cooling down (5 minutes) resends this turn; on success the reply ends with a note naming the model it switched from.</string>
   <string name="provider_api_key_unreadable">API Key is unreadable: the system Keystore key was reset so the stored ciphertext can no longer be decrypted. Enter the API Key again and save.</string>
+  <string name="fallback_chain_last_used">Last fallback: %1$s · %2$s -> %3$s (%4$s)</string>
 </resources>

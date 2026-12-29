@@ -45,4 +45,14 @@ class AgentModelFallbackTest {
         AgentModelFallback.markSucceeded(a)
         assertEquals(listOf(a, b), AgentModelFallback.eligible(chain, now))
     }
+
+    @Test
+    fun `last use round trips and rejects blank endpoints`() {
+        val entry = FallbackLastUse(ts = 1234L, from = "DeepSeek", to = "硅基流动", reason = "QUOTA")
+        val parsed = AgentModelFallbackLastUseStore.parse(AgentModelFallbackLastUseStore.encode(entry))
+        assertEquals(entry, parsed)
+        assertEquals(null, AgentModelFallbackLastUseStore.parse(""))
+        assertEquals(null, AgentModelFallbackLastUseStore.parse("not json"))
+        assertEquals(null, AgentModelFallbackLastUseStore.parse("{\"from\":\"\",\"to\":\"X\"}"))
+    }
 }
