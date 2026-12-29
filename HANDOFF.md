@@ -547,3 +547,13 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 405 CI run `52287599685` **success**（`DispatchSchemaDriftMigrationTest` 那次的偶发失败自行消失，确属抖动）；Release `v5.7.6-etaexp.405` 已出（app-release.apk 48.96 MB）。
 - 设备 `versionCode=2026120860 / versionName=5.7.6-etaexp.405`。`lsp_hook rules_validate` → `{"ruleCount":6,"parsedCount":6,"issues":[],"ok":true}`；`restart_app io.github.hyperisland` 后日志 `19:57:37 [Dynamic] Hook 安装完成: installed=2, missing=0`。
 - 顺带看到命中计数正常工作：`hv3.i -> remap_arg` 在进程启动后几秒内已经打到 700/800/…/1200 次（`hv3.i` 是 StateFlow 写入口，调用很频繁，计数会很快到 10000 封顶）。
+
+## ✅ Lua + JS 双脚本引擎上机验证通过（2026-12-29 11:02，etaexp.415）
+
+- 412→415 的坑一路修：413 脚本组异常隔离（不让脚本错误拖垮规则安装）；414 给 LuaJ/Rhino 加 `-keep` 全量保留（之前 R8 把 `org.luaj.vm2.lib.Bit32Lib$Bit32LibV` 裁掉 → NoClassDefFoundError，Rhino 则 ExceptionInInitializerError）；415 修 Rhino 数组属性读取（`ScriptableObject.getProperty(arr, i)` 整型下标，防 NOT_FOUND）。
+- 415 实测（io.github.hyperisland / com.web.czero 都 force-stop 再拉起）：
+  - `(io.github.hyperisland) [Script] JS 脚本已装 hook：t4.e（1 个重载）` + `[Script] Hook 安装完成: installed=1`
+  - `(com.web.czero) [Script] Lua 脚本已装 hook：ct0.c（1 个重载）` + `[Script] Lua: ct0.c ret=true`（真命中回调）
+  - `[Dynamic] Hook 安装完成: installed=2` 同时正常
+- 观察用 Lua 脚本已 `scripts_remove` 清掉（`removedIndex:1`），JS 观察脚本保留（只在 t4.e 调用时打日志）。
+- 结论：`dynamic_hook_scripts` 里 `lang=lua`（LuaJ）与 `lang=js`（Rhino）都能装 hooks 并执行 before/after。下一步 M2：`hookctor` / `hookAll` / `replace` / `imports`。
