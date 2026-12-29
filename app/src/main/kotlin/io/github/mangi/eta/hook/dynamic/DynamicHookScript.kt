@@ -209,6 +209,57 @@ internal object DynamicHookScripts {
                     return globals.get("hook").call(copy)
                 }
             })
+            // hookctor：Hook 构造方法（params 省略则命中所有重载）。
+            globals.set("hookctor", object : OneArgFunction() {
+                override fun call(table: LuaValue): LuaValue {
+                    if (!table.istable()) return LuaValue.NIL
+                    val t = table.checktable()
+                    val className = t.get("class").tojstring()
+                    val params = mutableListOf<String>()
+                    val paramsTable = t.get("params")
+                    if (paramsTable.istable()) {
+                        val pt = paramsTable.checktable()
+                        for (i in 1..pt.length()) params += pt.get(i).tojstring()
+                    }
+                    val before = t.get("before").takeIf { it.isfunction() }
+                    val after = t.get("after").takeIf { it.isfunction() }
+                    val clazz = HookSupport.findClassOrNull(classLoader, className)
+                    if (clazz == null) {
+                        logger.warn("Lua hookctor: 找不到类 $className")
+                        return LuaValue.NIL
+                    }
+                    val ctors = runCatching {
+                        clazz.declaredConstructors.filter { ctor ->
+                            params.isEmpty() || ctor.parameterTypes.map { it.name } == params
+                        }
+                    }.getOrDefault(emptyArray())
+                    if (ctors.isEmpty()) {
+                        logger.warn("Lua hookctor: 找不到构造方法 $className(${params.joinToString(",")})")
+                        return LuaValue.NIL
+                    }
+                    val seq = hookSeq++
+                    ctors.forEachIndexed { idx, ctor ->
+                        registrar.intercept(
+                            "script.g$generation.ctor$seq.m$idx",
+                            ctor,
+                            "Lua <init> $className(${params.joinToString(",")})",
+                        ) { chain ->
+                            val paramTable = buildParamTable(chain)
+                            try {
+                                before?.call(paramTable)
+                                val result = chain.proceed()
+                                after?.call(paramTable)
+                                result
+                            } catch (error: Throwable) {
+                                logger.warn("Lua hookctor 执行异常: ${error.javaClass.simpleName}: ${error.message}")
+                                chain.proceed()
+                            }
+                        }
+                    }
+                    logger.info("Lua 脚本已装 hookctor：$className（${ctors.size} 个重载）")
+                    return LuaValue.NIL
+                }
+            })
             }.onFailure { error -> logger.warn("Lua 桥初始化失败: ${error.javaClass.simpleName}: ${error.message}") }
 
             val luaHookSeq = java.util.concurrent.atomic.AtomicInteger(0)

@@ -75,6 +75,78 @@ internal object DynamicHookJs {
                         ?.call(cx, scope, thisObj, arrayOf(copy))
                 }
             })
+            put("hookctor", object : BaseFunction() {
+                override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
+                    val obj = args?.getOrNull(0) as? Scriptable ?: run {
+                        logger.warn("JS hookctor: 参数必须是对象")
+                        return Undefined.instance
+                    }
+                    val classProp = ScriptableObject.getProperty(obj, "class")
+                    if (classProp === Scriptable.NOT_FOUND) {
+                        logger.warn("JS hookctor: class 不能为空")
+                        return Undefined.instance
+                    }
+                    val className = Context.toString(classProp)
+                    val params = mutableListOf<String>()
+                    val paramsValue = ScriptableObject.getProperty(obj, "params")
+                    if (paramsValue is Scriptable) {
+                        val length = Context.toNumber(ScriptableObject.getProperty(paramsValue, "length")).toInt()
+                        for (i in 0 until length) {
+                            val item = ScriptableObject.getProperty(paramsValue, i)
+                            if (item === Scriptable.NOT_FOUND || item == null) continue
+                            params += Context.toString(item)
+                        }
+                    }
+                    val before = (ScriptableObject.getProperty(obj, "before") as? Function)
+                        ?.takeIf { it !== Scriptable.NOT_FOUND }
+                    val after = (ScriptableObject.getProperty(obj, "after") as? Function)
+                        ?.takeIf { it !== Scriptable.NOT_FOUND }
+                    val clazz = HookSupport.findClassOrNull(classLoader, className)
+                    if (clazz == null) {
+                        logger.warn("JS hookctor: 找不到类 $className")
+                        return Undefined.instance
+                    }
+                    val ctors = clazz.declaredConstructors.filter { ctor ->
+                        params.isEmpty() || ctor.parameterTypes.map { it.name } == params
+                    }
+                    if (ctors.isEmpty()) {
+                        logger.warn("JS hookctor: 找不到构造方法 $className(${params.joinToString(",")})")
+                        return Undefined.instance
+                    }
+                    val seq = hookSeq.incrementAndGet()
+                    ctors.forEachIndexed { idx, ctor ->
+                        val id = "js.g$generation.ctor$seq.m$idx"
+                        registrar.intercept(id, ctor, "JS <init> $className") { chain ->
+                            val ctx = Context.enter()
+                            try {
+                                val holder = ctx.newObject(scope)
+                                ScriptableObject.putProperty(
+                                    holder, "thisObject",
+                                    chain.thisObject?.let { Context.javaToJS(it, scope) } ?: null,
+                                )
+                                val chainArgs = chain.args
+                                val jsArgs = arrayOfNulls<Any?>(chainArgs.size)
+                                for (i in chainArgs.indices) {
+                                    jsArgs[i] = chainArgs[i]?.let { Context.javaToJS(it, scope) }
+                                }
+                                ScriptableObject.putProperty(holder, "args", ctx.newArray(scope, jsArgs))
+                                before?.call(ctx, scope, scope, arrayOf(holder))
+                                val result = chain.proceed()
+                                after?.call(ctx, scope, scope, arrayOf(holder))
+                                result
+                            } catch (error: Throwable) {
+                                logger.warn("JS hookctor 执行异常: ${error.javaClass.simpleName}: ${error.message}")
+                                chain.proceed()
+                            } finally {
+                                Context.exit()
+                            }
+                        }
+                        methodSeq.incrementAndGet()
+                    }
+                    logger.info("JS 脚本已装 hookctor：$className（${ctors.size} 个重载）")
+                    return Undefined.instance
+                }
+            })
             put("replace", object : BaseFunction() {
                 override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
                     val hookFn = ScriptableObject.getProperty(scope ?: thisObj ?: return Undefined.instance, "hook") as? Function
