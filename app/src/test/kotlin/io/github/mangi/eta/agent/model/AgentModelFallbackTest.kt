@@ -24,7 +24,7 @@ class AgentModelFallbackTest {
 
         assertEquals(2, targets.size)
         assertEquals(FallbackTarget("deepseek", "deepseek-chat"), targets[0])
-        assertEquals(raw, AgentModelFallback.encode(targets).replace(" ", "").let { raw })
+        assertEquals(AgentModelFallback.parse(raw), AgentModelFallback.parse(AgentModelFallback.encode(targets)))
         assertEquals(targets, AgentModelFallback.parse(AgentModelFallback.encode(targets)))
         assertTrue(AgentModelFallback.parse("not json").isEmpty())
         assertTrue(AgentModelFallback.parse("").isEmpty())

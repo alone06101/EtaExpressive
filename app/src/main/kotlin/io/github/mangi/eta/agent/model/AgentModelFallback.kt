@@ -73,5 +73,40 @@ internal object AgentModelFallback {
         cooldownUntil.clear()
     }
 
-    private fun key(target: FallbackTarget): String = "${target.providerId}/${target.modelId}"
+    fun key(providerId: String, modelId: String): String = "$providerId|$modelId"
+
+    /** 从整条异常链里找出可切换的永久原因：QUOTA / NOT_FOUND 才切。 */
+    fun switchReason(error: Throwable): AgentModelFailure.PermanentReason? {
+        var cursor: Throwable? = error
+        var depth = 0
+        while (cursor != null && depth++ < 16) {
+            val reason = (cursor as? AgentModelFailure)?.permanentReason
+            if (reason == AgentModelFailure.PermanentReason.QUOTA ||
+                reason == AgentModelFailure.PermanentReason.NOT_FOUND
+            ) {
+                return reason
+            }
+            cursor = cursor.cause
+        }
+        return null
+    }
+
+    /**
+     * 用备用目标的 provider/model 重建配置，但沿用主模型的人格提示词与工具开关。
+     * 解析失败（provider 被删/禁用、模型被禁用、Keystore 解密失败）返回 null，跳过该项。
+     */
+    fun resolveConfig(target: FallbackTarget, primary: ModelConfig): ModelConfig? = runCatching {
+        kotlinx.coroutines.runBlocking {
+            io.github.mangi.eta.data.repository.RuntimeConfigRepository
+                .configForProviderAndModel(target.providerId, target.modelId)
+        }
+    }.getOrNull()?.copy(
+        systemPrompt = primary.systemPrompt,
+        assistantId = primary.assistantId,
+        terminalTools = primary.terminalTools,
+        browserTools = primary.browserTools,
+        screenTools = primary.screenTools,
+        deviceTools = primary.deviceTools,
+        personalTools = primary.personalTools,
+    )
 }

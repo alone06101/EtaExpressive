@@ -79,7 +79,262 @@ internal object AgentModelClient {
         )
     }
 
+    /**
+     * 备用模型链入口：主模型以 QUOTA（余额/配额用尽）或 NOT_FOUND（模型下线）失败时，
+     * 按 Prefs 里的备用链顺序换下一家重发同一轮请求；其余失败（AUTH / BAD_REQUEST /
+     * 用户停止 / 瞬时抖动）原样抛出。整轮沿用主模型的消息、历史与工具目录，只换
+     * provider/model/baseUrl/apiKey。全部失败时抛最后一个真实错误。
+     */
     fun complete(
+        config: ModelConfig,
+        prompt: String,
+        toolExecutor: ToolExecutor,
+        images: List<ModelImage> = emptyList(),
+        history: List<ConversationMessage> = emptyList(),
+        provider: AgentProviderClient = ProviderClientFactory.getClient(config),
+        runController: AgentRunController = AgentRunController(),
+        skillContext: SkillContext = SkillContext.EMPTY,
+        memoryContext: AgentMemoryContext = AgentMemoryContext.DISABLED,
+        /** 目标上下文（系统消息）；有会话目标时由 Runtime 传入，见 AgentGoalModels.kt。 */
+        goalContext: String? = null,
+        /** 调度台身份才为 true：目录追加派发工具（见 AgentDispatchAssistant / AgentDispatchToolCatalog）。 */
+        dispatchTools: Boolean = false,
+        /**
+         * 会话级纯对话模式：本轮不下发任何工具，系统提示只留人格与一条纯对话约束。
+         *
+         * 与 [presetToolNames] 的空集等价（目录收口到零工具），但语义不同：预设是
+         * 「这次只看这几条工具」，本参数是「这个会话不要任何工具」。调用方在纯对话时
+         * 两者都会给空集，这里再兜一层，避免追加的 MCP / 配方 / 压缩档案工具漏下发。
+         */
+        pureChat: Boolean = false,
+        skillContextProvider: () -> SkillContext = { skillContext },
+        memoryContextProvider: () -> AgentMemoryContext = { memoryContext },
+        additionalTools: JSONArray = JSONArray(),
+        /**
+         * 模型自建配方的 function schema；**每轮重新读取**，因此新建的配方下一轮即可调用。
+         * 必须是 provider：配方由模型在 run 中途创建，固定快照会让它在本 run 内永远缺席。
+         */
+        recipeToolsProvider: () -> JSONArray = { JSONArray() },
+        capabilitiesProvider: () -> AgentToolCapabilities = { AgentToolCapabilities(rootAvailable = false) },
+        /** 本次 run 已按需打开的工具域；由执行器在 tools_use_group 成功后累积。 */
+        openedToolGroupsProvider: () -> Set<String> = { emptySet() },
+        /**
+         * MCP 渐进加载投影；null = always 暴露（[additionalTools] 已含全部 MCP schema）。
+         * 非 null 时 [additionalTools] 应不含 MCP 工具，schema 由每轮目录重建按
+         * 已打开 server 追加，动态延迟组同步进目录与组索引。
+         */
+        mcpProjection: McpToolProjection? = null,
+        /**
+         * tools_search 的评分语料出口；每轮目录重建时清空重填（ withheld 过滤前的
+         * 全量「开关允许」目录）。null = 调用方不需要工具级搜索。
+         */
+        searchIndex: MutableMap<String, String>? = null,
+        /**
+         * 渐进加载模式（对齐 ZCode「工具搜索」设置的 auto/off 两档）：
+         * true = 关闭渐进加载——所有延迟组视为已打开、MCP 全量，即发送完整工具目录。
+         * 由调用方在**会话首个 run** 决定并锁定（见 Prefs.toolLoadingFullCatalog），
+         * 当前会话保持原设置，新建会话或上下文压缩后才重读用户偏好。
+         */
+        toolLoadingFullCatalog: Boolean = false,
+        /**
+         * 缓存优先转发（渐进档）：延迟组工具不进 `tools`，改用固定入口
+         * [AgentToolGroupCatalog.CALL] 转发，工具说明作为组加载回执进入历史尾部；
+         * 同时启用会话级原生组集合（见 [resolveNativeGroups]）。off 档传 false，
+         * 与 [toolLoadingFullCatalog]、预设运行互斥（调用方按会话锁定后传入）。
+         */
+        toolLoadingSuffixMode: Boolean = false,
+        sessionId: String = java.util.UUID.randomUUID().toString(),
+        onEvent: (AgentEvent) -> Unit = {},
+        linuxEnvironmentLabelProvider: () -> String = { "Linux" },
+        terminalSessionEnvironmentProvider: (String) -> String? = { null },
+        terminalSessionIdentityProvider: (String) -> String? = { null },
+        skipHistoryTrimming: Boolean = false,
+        compactPolicy: AgentLoop.CompactPolicy = AgentLoop.CompactPolicy.Disabled,
+        compactionArchive: AgentCompactionArchive? = null,
+        turnId: String = java.util.UUID.randomUUID().toString(),
+        calibratedInputTokens: Int? = null,
+        allowUnmeasuredContextSend: Boolean = false,
+        onHistorySnapshot: ((Int, List<ConversationMessage>) -> String)? = null,
+        // The parent owner freezes this value; other model callers do not inherit its preference.
+        interactiveModeEnabled: Boolean = false,
+        /**
+         * 判断模型的 run 级 overlay（M2）。null = 不接管：目录、提示、枚举全部保持现状。
+         * 只读本参数，不写回 Prefs；跨轮通过 [initialOpenedGroups] 与每轮重建保持一致。
+         */
+        decision: AgentDecisionPlan? = null,
+        /**
+         * 语音快捷功能预设：非 null 时目录只保留这些工具（空集 = 零工具纯对话）。
+         * 与 [decision] 互斥：预设运行在 Runtime 侧不产生决策 overlay。
+         */
+        presetToolNames: Set<String>? = null,
+        /**
+         * 预设运行视为已打开的延迟组；非 null 时替代历史/决策推出来的初始组集合。
+         * 只影响目录与提示里的组可用性，不改变后续轮次的工具调用恢复。
+         */
+        presetOpenedGroups: Set<String>? = null,
+        /**
+         * 预设运行发起时刻；非 null 时在系统提示里注入该时刻的本地时间、时区与
+         * 相对日期换算口径（语音「创建屏幕日程」免去取时间往返）。
+         */
+        presetRunAt: java.time.Instant? = null,
+        /**
+         * 命中日历关键词（非显式零工具预设）时置 true：若预设工具在能力投影后实际为空，
+         * 本轮退回普通对话（正常目录 + 正常渐进加载），而不是退化成零工具纯对话。
+         */
+        presetFallbackWhenEmpty: Boolean = false,
+        /**
+         * 唤起即屏幕上下文（助手弹窗 run）：true 时在系统提示注入「先 observe_screen 带截图
+         * 看屏幕」的首轮规则。调用方已保证仅弹窗链路、消息未附图、且屏幕组已预开。
+         */
+        screenObservationRule: Boolean = false,
+        /**
+         * 唤醒截图兜底：入口进程已采集、但前置判断没有附进消息的屏幕截图。
+         *
+         * 仅在助手弹窗 run 且消息无附图时为 true。此时目录额外下发
+         * `view_entry_screenshot`，提示也优先引导模型取用这张截图，而不是重新截屏。
+         * 与 [screenObservationRule] 可同时成立；提示侧以本标记优先。
+         */
+        entryScreenFallback: Boolean = false,
+        /**
+         * 「添加日程」快速路径：用一条专用短系统约束替换全部常驻提示，并在超轮次后
+         * 清空工具目录强制收束。仅在预设目录确实生效时为 true（退化回普通对话时自动关闭）。
+         */
+        calendarFastTask: Boolean = false,
+        /** 快速路径允许的模型请求轮数；仅 [calendarFastTask] 生效时读取。 */
+        fastPathMaxRounds: Int = Int.MAX_VALUE,
+        /** 会话目标自动续跑回调；null = 不续跑（见 AgentGoalContinuationController）。 */
+        goalContinuation: ((Set<String>) -> String?)? = null,
+        /** 本轮已尝试过的 provider/model 键；由备用链逻辑自行累积，调用方不传。 */
+        fallbackAttempted: Set<String> = emptySet(),
+    ): ModelResponse.Text {
+        val primaryKey = AgentModelFallback.key(config.providerId, config.model)
+        val attempted = fallbackAttempted + primaryKey
+        try {
+            return completeOnce(
+                config = config,
+                prompt = prompt,
+                toolExecutor = toolExecutor,
+                images = images,
+                history = history,
+                provider = provider,
+                runController = runController,
+                skillContext = skillContext,
+                memoryContext = memoryContext,
+                goalContext = goalContext,
+                dispatchTools = dispatchTools,
+                pureChat = pureChat,
+                skillContextProvider = skillContextProvider,
+                memoryContextProvider = memoryContextProvider,
+                additionalTools = additionalTools,
+                recipeToolsProvider = recipeToolsProvider,
+                capabilitiesProvider = capabilitiesProvider,
+                openedToolGroupsProvider = openedToolGroupsProvider,
+                mcpProjection = mcpProjection,
+                searchIndex = searchIndex,
+                toolLoadingFullCatalog = toolLoadingFullCatalog,
+                toolLoadingSuffixMode = toolLoadingSuffixMode,
+                sessionId = sessionId,
+                onEvent = onEvent,
+                linuxEnvironmentLabelProvider = linuxEnvironmentLabelProvider,
+                terminalSessionEnvironmentProvider = terminalSessionEnvironmentProvider,
+                terminalSessionIdentityProvider = terminalSessionIdentityProvider,
+                skipHistoryTrimming = skipHistoryTrimming,
+                compactPolicy = compactPolicy,
+                compactionArchive = compactionArchive,
+                turnId = turnId,
+                calibratedInputTokens = calibratedInputTokens,
+                allowUnmeasuredContextSend = allowUnmeasuredContextSend,
+                onHistorySnapshot = onHistorySnapshot,
+                interactiveModeEnabled = interactiveModeEnabled,
+                decision = decision,
+                presetToolNames = presetToolNames,
+                presetOpenedGroups = presetOpenedGroups,
+                presetRunAt = presetRunAt,
+                presetFallbackWhenEmpty = presetFallbackWhenEmpty,
+                screenObservationRule = screenObservationRule,
+                entryScreenFallback = entryScreenFallback,
+                calendarFastTask = calendarFastTask,
+                fastPathMaxRounds = fastPathMaxRounds,
+                goalContinuation = goalContinuation,
+            )
+        } catch (execution: AgentModelExecutionException) {
+            val reason = AgentModelFallback.switchReason(execution) ?: throw execution
+            var lastError: AgentModelExecutionException = execution
+            for (target in AgentModelFallback.eligible(AgentModelFallback.chain())) {
+                val targetKey = AgentModelFallback.key(target.providerId, target.modelId)
+                if (targetKey in attempted) continue
+                val nextConfig = AgentModelFallback.resolveConfig(target, config) ?: continue
+                io.github.mangi.eta.core.AndroidAgentLogger.warn(
+                    "主模型 ${config.providerName}/${config.model} 不可用（$reason），切换备用 ${target.providerId}/${target.modelId}",
+                )
+                val nextProvider = ProviderClientFactory.getClient(nextConfig)
+                try {
+                    val response = complete(
+                config = nextConfig,
+                prompt = prompt,
+                toolExecutor = toolExecutor,
+                images = images,
+                history = history,
+                provider = nextProvider,
+                runController = runController,
+                skillContext = skillContext,
+                memoryContext = memoryContext,
+                goalContext = goalContext,
+                dispatchTools = dispatchTools,
+                pureChat = pureChat,
+                skillContextProvider = skillContextProvider,
+                memoryContextProvider = memoryContextProvider,
+                additionalTools = additionalTools,
+                recipeToolsProvider = recipeToolsProvider,
+                capabilitiesProvider = capabilitiesProvider,
+                openedToolGroupsProvider = openedToolGroupsProvider,
+                mcpProjection = mcpProjection,
+                searchIndex = searchIndex,
+                toolLoadingFullCatalog = toolLoadingFullCatalog,
+                toolLoadingSuffixMode = toolLoadingSuffixMode,
+                sessionId = sessionId,
+                onEvent = onEvent,
+                linuxEnvironmentLabelProvider = linuxEnvironmentLabelProvider,
+                terminalSessionEnvironmentProvider = terminalSessionEnvironmentProvider,
+                terminalSessionIdentityProvider = terminalSessionIdentityProvider,
+                skipHistoryTrimming = skipHistoryTrimming,
+                compactPolicy = compactPolicy,
+                compactionArchive = compactionArchive,
+                turnId = turnId,
+                calibratedInputTokens = calibratedInputTokens,
+                allowUnmeasuredContextSend = allowUnmeasuredContextSend,
+                onHistorySnapshot = onHistorySnapshot,
+                interactiveModeEnabled = interactiveModeEnabled,
+                decision = decision,
+                presetToolNames = presetToolNames,
+                presetOpenedGroups = presetOpenedGroups,
+                presetRunAt = presetRunAt,
+                presetFallbackWhenEmpty = presetFallbackWhenEmpty,
+                screenObservationRule = screenObservationRule,
+                entryScreenFallback = entryScreenFallback,
+                calendarFastTask = calendarFastTask,
+                fastPathMaxRounds = fastPathMaxRounds,
+                goalContinuation = goalContinuation,
+                        fallbackAttempted = attempted + targetKey,
+                    )
+                    AgentModelFallback.markSucceeded(target)
+                    return ModelResponse.Text(
+                        content = response.content +
+                            "\n\n（已从 ${config.providerName} 切换到 ${nextConfig.providerName} 回复）",
+                        reasoningContent = response.reasoningContent,
+                        transcript = response.transcript,
+                    )
+                } catch (nextError: AgentModelExecutionException) {
+                    lastError = nextError
+                    if (AgentModelFallback.switchReason(nextError) == null) break
+                    AgentModelFallback.markFailed(target)
+                }
+            }
+            throw lastError
+        }
+    }
+
+    private fun completeOnce(
         config: ModelConfig,
         prompt: String,
         toolExecutor: ToolExecutor,

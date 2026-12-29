@@ -564,3 +564,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 420/421：Lua+JS 都加 `hookctor { class, params?, before, after }`（构造方法 Hook；`declaredConstructors` 按参数类型匹配）。
 - 422：Lua+JS 都加 `imports "android.widget.Toast"`（全名 findClass → 简单名挂全局；JS 用 Rhino Context.javaToJS(Class)，Lua 用 CoerceJavaToLua.coerce(Class)）。至此 M2（hookAll / replace / hookctor / imports）全部落地。下一步 M3：脚本在规则弹窗里的管理 UI（列表/编辑/启停/删除）。
 - 423：修 422 的 JS imports 可空 receiver 编译错（`scope ?: thisObj` 判空后再 put）。注意：发版提交后别再立即推 docs 提交，否则并发组取消构建（422 就是这么没出包）。
+- 424：对话模型备用链落地——`AgentModelFallback`（链解析/冷却 5min/`switchReason` 只看 QUOTA|NOT_FOUND/`resolveConfig` 复用主模型提示词与工具开关）+ `AgentModelClient.complete` 外层包装（递归重发，`fallbackAttempted` 防环，成功在回复末尾追加「已从 X 切换到 Y 回复」）；`Prefs.Keys.MODEL_FALLBACK_CHAIN`。设置页 UI 与 `fallback_used` 事件排 425。
