@@ -557,3 +557,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `[Dynamic] Hook 安装完成: installed=2` 同时正常
 - 观察用 Lua 脚本已 `scripts_remove` 清掉（`removedIndex:1`），JS 观察脚本保留（只在 t4.e 调用时打日志）。
 - 结论：`dynamic_hook_scripts` 里 `lang=lua`（LuaJ）与 `lang=js`（Rhino）都能装 hooks 并执行 before/after。下一步 M2：`hookctor` / `hookAll` / `replace` / `imports`。
+
+## 421 安装复核 + 脚本引擎 M2 完成（2026-12-29 14:06）
+
+- 421 装好（versionCode 2026120876）：重启 HyperIsland 后 `[Script] JS 脚本已装 hook：t4.e（1 个重载）`、`[Script] Hook 安装完成: installed=1` 正常。
+- 420/421：Lua+JS 都加 `hookctor { class, params?, before, after }`（构造方法 Hook；`declaredConstructors` 按参数类型匹配）。
+- 422：Lua+JS 都加 `imports "android.widget.Toast"`（全名 findClass → 简单名挂全局；JS 用 Rhino Context.javaToJS(Class)，Lua 用 CoerceJavaToLua.coerce(Class)）。至此 M2（hookAll / replace / hookctor / imports）全部落地。下一步 M3：脚本在规则弹窗里的管理 UI（列表/编辑/启停/删除）。
