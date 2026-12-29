@@ -318,7 +318,7 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 
 - `PublicGitHubSkillSource.candidateDescription`：先查 `cacheDir/skill-github/descriptions/<sha256(owner/repo|commitSha|SKILL.md 路径)>.txt`，命中直接返回；未命中拉 raw 解析后写盘（正描述 `D\n<文本>`，无 description 写 `N`）。缓存读写异常一律降级为未命中，不阻安装。
 - 单测 `PublicGitHubSkillSourceTest` 新增 2 例：二次调用（含新建 source 复用同一 cacheRoot）只发 1 次请求；缺失描述同样落盘缓存。旧用例的 pinned raw 请求断言不变（TemporaryFolder 每个用例独立，互不污染）。
-- 379 首轮 CI `51975735452` 红：单测里 `/` 被写成 `\/`，`compileDebugUnitTestKotlin` 报 `Unsupported escape sequence`；修于 `c04767ab8`。该提交未改 versionName，push 触发的 Auto Release 主动跳过，用 `workflow_dispatch` 补发（run `51976761849` 绿），Release `v5.7.6-etaexp.379` 已出（app-release.apk 48.8 MB）。
+- 379 首轮 CI `51975735452` 红：单测里 `/` 被写成 `/`，`compileDebugUnitTestKotlin` 报 `Unsupported escape sequence`；修于 `c04767ab8`。该提交未改 versionName，push 触发的 Auto Release 主动跳过，用 `workflow_dispatch` 补发（run `51976761849` 绿），Release `v5.7.6-etaexp.379` 已出（app-release.apk 48.8 MB）。
 
 ## 验收（2026-12-27，设备 5.7.6-etaexp.379 / 2026120834）
 
@@ -586,4 +586,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `AgentModelClient`：遍历 `eligible` 目标时 `canSwitch(target.providerId)` 为 false 就记 info 日志「跳过备用 provider/model（同一服务商 60 秒内已切换过）」并 continue；成功命中后 `markSucceeded(target)` + `markSwitch(target.providerId)`。
 - 单测：`switch throttle blocks the same provider for 60s then reopens`。
 - 版本 2026120884 / 5.7.6-etaexp.429。
+
+## 430 主模型冷却预切（2026-12-29）
+
+- `AgentModelFallback`：`cooldownReasons: MutableMap<String, AgentModelFailure.PermanentReason>`；`markFailed(target, now, reason)` 记原因；`coolingReason(target, now)` 冷却中且有原因才返回原因；`markSucceeded` / `resetAllCooldowns` / `resetCooldownsForTests` 清掉原因表。
+- `AgentModelClient.complete`：`fallbackAttempted` 为空且 `coolingReason(primary)` 非空 → 记 info「主模型 X/Y 冷却中（REASON），跳过主请求直接切备用」，抛 `AgentModelExecutionException(AgentModelFailure(code="primary_cooldown", permanentReason=reason, retryMode=PERMANENT))` 进同一 catch，走既有备用链；主模型首次永久失败时 markFailed 记原因；备用目标失败 `markFailed(target, reason = nextReason)`。
+- `.github/workflows/build-debug.yml`：校验原签名那步不再写死 `app-release.apk`，改成 `find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit`。
+- 单测：`cooling reason survives markFailed and clears on success`。
+- 版本 2026120885 / 5.7.6-etaexp.430。
 

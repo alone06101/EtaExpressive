@@ -115,7 +115,9 @@ jobs:
           set -euo pipefail
           apksigner_path="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           test -n "$apksigner_path"
-          "$apksigner_path" verify --verbose --print-certs app/build/outputs/apk/release/app-release.apk > "$RUNNER_TEMP/apk-signature.txt"
+          apk_file="$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)"
+          test -n "$apk_file"
+          "$apksigner_path" verify --verbose --print-certs "$apk_file" > "$RUNNER_TEMP/apk-signature.txt"
           cat "$RUNNER_TEMP/apk-signature.txt"
           actual="$(sed -n 's/^.*certificate SHA-256 digest: //p' "$RUNNER_TEMP/apk-signature.txt" | tr '[:upper:]' '[:lower:]' | tr -d '\r' | sort -u)"
           # fork 用自己的正式证书（CyIME/alone06101），与上游 Mangi-11 的证书不同。

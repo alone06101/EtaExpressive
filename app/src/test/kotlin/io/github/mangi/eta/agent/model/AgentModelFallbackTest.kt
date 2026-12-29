@@ -87,4 +87,18 @@ class AgentModelFallbackTest {
         AgentModelFallback.resetCooldownsForTests()
         assertTrue(AgentModelFallback.canSwitch("p1", t0))
     }
+
+    @Test
+    fun `cooling reason survives markFailed and clears on success`() {
+        AgentModelFallback.resetCooldownsForTests()
+        val a = FallbackTarget("p1", "m1")
+        val now = 5_000_000L
+        AgentModelFallback.markFailed(a, now, AgentModelFailure.PermanentReason.QUOTA)
+        assertEquals(AgentModelFailure.PermanentReason.QUOTA, AgentModelFallback.coolingReason(a, now))
+        assertEquals(null, AgentModelFallback.coolingReason(a, now + AgentModelFallback.COOLDOWN_MS + 1))
+        AgentModelFallback.markSucceeded(a)
+        assertEquals(null, AgentModelFallback.coolingReason(a, now))
+        AgentModelFallback.markFailed(a, now)
+        assertEquals(null, AgentModelFallback.coolingReason(a, now))
+    }
 }

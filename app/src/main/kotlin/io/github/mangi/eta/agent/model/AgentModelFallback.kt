@@ -23,6 +23,7 @@ internal object AgentModelFallback {
 
     private val cooldownUntil = mutableMapOf<String, Long>()
     private val lastSwitchAt = mutableMapOf<String, Long>()
+    private val cooldownReasons = mutableMapOf<String, AgentModelFailure.PermanentReason>()
 
     /** 同一服务商两次备用切换的最小间隔：防一条链里同一家多个模型连续抖动。 */
     const val SWITCH_INTERVAL_MS = 60 * 1000L
@@ -83,16 +84,33 @@ internal object AgentModelFallback {
     fun eligible(chain: List<FallbackTarget>, now: Long = System.currentTimeMillis()): List<FallbackTarget> =
         chain.filter { target -> (cooldownUntil[key(target)] ?: 0L) <= now }
 
-    fun markFailed(target: FallbackTarget, now: Long = System.currentTimeMillis()) {
+    fun markFailed(
+        target: FallbackTarget,
+        now: Long = System.currentTimeMillis(),
+        reason: AgentModelFailure.PermanentReason? = null,
+    ) {
         cooldownUntil[key(target)] = now + COOLDOWN_MS
+        if (reason != null) cooldownReasons[key(target)] = reason else cooldownReasons.remove(key(target))
     }
 
     fun markSucceeded(target: FallbackTarget) {
         cooldownUntil.remove(key(target))
+        cooldownReasons.remove(key(target))
+    }
+
+    /** 冷却中且记过原因时返回原因（主模型预切只用它）；无冷却或无原因返回 null。 */
+    fun coolingReason(
+        target: FallbackTarget,
+        now: Long = System.currentTimeMillis(),
+    ): AgentModelFailure.PermanentReason? {
+        val until = cooldownUntil[key(target)] ?: return null
+        if (until <= now) return null
+        return cooldownReasons[key(target)]
     }
 
     internal fun resetCooldownsForTests() {
         cooldownUntil.clear()
+        cooldownReasons.clear()
         lastSwitchAt.clear()
     }
 
@@ -109,6 +127,7 @@ internal object AgentModelFallback {
     /** 清掉全部冷却，下一次请求立即重新按顺位尝试。 */
     fun resetAllCooldowns() {
         cooldownUntil.clear()
+        cooldownReasons.clear()
     }
 
     /** 清掉最近一次切换记录（设置页「清除最近一次切换记录」）。 */

@@ -209,7 +209,30 @@ internal object AgentModelClient {
     ): ModelResponse.Text {
         val primaryKey = AgentModelFallback.key(config.providerId, config.model)
         val attempted = fallbackAttempted + primaryKey
+        val primaryCooldownReason = if (fallbackAttempted.isEmpty()) {
+            AgentModelFallback.coolingReason(FallbackTarget(config.providerId, config.model))
+        } else {
+            null
+        }
+        if (primaryCooldownReason != null) {
+            io.github.mangi.eta.core.AndroidAgentLogger.info(
+                "主模型 ${config.providerName}/${config.model} 冷却中（$primaryCooldownReason），跳过主请求直接切备用",
+            )
+        }
         try {
+            if (primaryCooldownReason != null) {
+                throw AgentModelExecutionException(
+                    cause = AgentModelFailure(
+                        code = "primary_cooldown",
+                        retryable = false,
+                        message = "主模型冷却中（$primaryCooldownReason）",
+                        permanentReason = primaryCooldownReason,
+                        retryMode = AgentModelFailure.RetryMode.PERMANENT,
+                    ),
+                    reasoningContent = "",
+                    transcript = emptyList(),
+                )
+            }
             return completeOnce(
                 config = config,
                 prompt = prompt,
@@ -259,6 +282,12 @@ internal object AgentModelClient {
             )
         } catch (execution: AgentModelExecutionException) {
             val reason = AgentModelFallback.switchReason(execution) ?: throw execution
+            if (primaryCooldownReason == null) {
+                AgentModelFallback.markFailed(
+                    target = FallbackTarget(config.providerId, config.model),
+                    reason = reason,
+                )
+            }
             var lastError: AgentModelExecutionException = execution
             for (target in AgentModelFallback.eligible(AgentModelFallback.chain())) {
                 val targetKey = AgentModelFallback.key(target.providerId, target.modelId)
@@ -338,8 +367,8 @@ internal object AgentModelClient {
                     )
                 } catch (nextError: AgentModelExecutionException) {
                     lastError = nextError
-                    if (AgentModelFallback.switchReason(nextError) == null) break
-                    AgentModelFallback.markFailed(target)
+                    val nextReason = AgentModelFallback.switchReason(nextError) ?: break
+                    AgentModelFallback.markFailed(target, reason = nextReason)
                 }
             }
             throw lastError
