@@ -70,7 +70,7 @@ internal object ProviderSecretCipher {
             val cipher = Cipher.getInstance(TRANSFORMATION)
             cipher.init(
                 Cipher.DECRYPT_MODE,
-                secretKey(),
+                existingSecretKey(),
                 GCMParameterSpec(GCM_TAG_BITS, payload, 0, GCM_IV_BYTES),
             )
             cipher.updateAAD(AAD.toByteArray(Charsets.UTF_8))
@@ -82,6 +82,22 @@ internal object ProviderSecretCipher {
             )
             ""
         }
+    }
+
+    /** Keystore 里是否还有加密别名（没有说明密钥被系统清了，需要用户重填 api key）。 */
+    fun hasKey(): Boolean = runCatching {
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        keyStore.getKey(KEY_ALIAS, null) is SecretKey
+    }.getOrDefault(false)
+
+    /**
+     * 解密路径专用：别名不存在时**绝不**生成新密钥（那会让旧密文变成 AEADBadTagException，
+     * 把「密钥丢了」伪装成「密文损坏」）；直接抛明确错误由上层记日志。
+     */
+    private fun existingSecretKey(): SecretKey {
+        val keyStore = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
+        return (keyStore.getKey(KEY_ALIAS, null) as? SecretKey)
+            ?: throw IllegalStateException("Keystore 密钥 $KEY_ALIAS 不存在（可能随锁屏/凭据变更被清空），需要重填")
     }
 
     private fun secretKey(): SecretKey {

@@ -102,7 +102,19 @@ internal object ProviderRepository {
             if (previous.authMode != provider.authMode) {
                 forgetCredentials(provider.id)
             }
-            require(dao().updateProvider(provider.toEntity()) == 1) { "Provider 不存在" }
+            var entity = provider.toEntity()
+            // 解不开的密文（Keystore 密钥失效）不要被「界面读出的空串」覆盖掉：
+            // 库里那条 enc1. 仍然有用（密钥恢复/排障），空串回写会把证据抹掉。
+            val storedCipher = dao().providerById(provider.id)?.provider?.apiKey.orEmpty()
+            if (
+                entity.apiKey.isBlank() &&
+                storedCipher.isNotBlank() &&
+                ProviderSecretCipher.isEncrypted(storedCipher) &&
+                ProviderSecretCipher.decrypt(storedCipher).isBlank()
+            ) {
+                entity = entity.copy(apiKey = storedCipher)
+            }
+            require(dao().updateProvider(entity) == 1) { "Provider 不存在" }
         }
         repairSelection()
     }
