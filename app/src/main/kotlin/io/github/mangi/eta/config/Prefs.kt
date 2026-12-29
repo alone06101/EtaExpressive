@@ -62,6 +62,8 @@ internal object Prefs {
         const val DYNAMIC_HOOK_RULES_HISTORY = "dynamic_hook_rules_history"
         /** Lua 动态脚本（JSON：{"scripts":[{pkg,name,code,enabled}]}）。 */
         const val DYNAMIC_HOOK_SCRIPTS = "dynamic_hook_scripts"
+        /** 对话模型备用链（JSON 数组：[{"provider","model"}]）。 */
+        const val MODEL_FALLBACK_CHAIN = "model_fallback_chain"
         /** 上次巡检记录的目标包 versionCode（JSON 对象，供 upgrade_check 比对）。 */
         const val DYNAMIC_HOOK_PACKAGE_VERSIONS = "dynamic_hook_package_versions"
         const val AGENT_TERMINAL_TOOLS = "agent_terminal_tools"
