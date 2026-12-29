@@ -143,6 +143,7 @@ internal object DynamicHookScripts {
                     }
                     val before = t.get("before").takeIf { it.isfunction() }
                     val after = t.get("after").takeIf { it.isfunction() }
+                    val replaceFn = t.get("replace").takeIf { it.isfunction() }
                     val clazz = HookSupport.findClassOrNull(classLoader, className)
                     if (clazz == null) {
                         logger.warn("Lua hook: 找不到类 $className")
@@ -164,6 +165,10 @@ internal object DynamicHookScripts {
                         registrar.intercept(id, method, "Lua $className.$methodName") { chain ->
                             val it = buildParamTable(chain)
                             try {
+                                if (replaceFn != null) {
+                                    val replaced = replaceFn.call(it)
+                                    coerceBack(replaced, method)
+                                } else {
                                 before?.call(it)
                                 val result = chain.proceed()
                                 it.set("result", if (result == null) LuaValue.NIL else CoerceJavaToLua.coerce(result))
@@ -172,6 +177,7 @@ internal object DynamicHookScripts {
                                     coerceBack(returned, method)
                                 } else {
                                     result
+                                }
                                 }
                             } catch (error: Throwable) {
                                 logger.warn("Lua hook 执行异常: ${error.javaClass.simpleName}: ${error.message}")
@@ -188,6 +194,26 @@ internal object DynamicHookScripts {
 
             val luaHookSeq = java.util.concurrent.atomic.AtomicInteger(0)
             val luaMethodSeq = java.util.concurrent.atomic.AtomicInteger(0)
+            globals.set("replace", globals.get("hook"))
+
+            // hookAll：和 hook 一样，只是不传 params（按方法名命中所有重载）。
+            globals.set("hookAll", object : OneArgFunction() {
+                override fun call(table: LuaValue): LuaValue {
+                    if (!table.istable()) return LuaValue.NIL
+                    val src = table.checktable()
+                    val copy = LuaTable()
+                    var key: LuaValue = LuaValue.NIL
+                    while (true) {
+                        val entry = src.next(key)
+                        val nextKey = entry.arg1()
+                        if (nextKey.isnil()) break
+                        if (nextKey.tojstring() != "params") copy.set(nextKey, entry.arg(2))
+                        key = nextKey
+                    }
+                    return globals.get("hook").call(copy)
+                }
+            })
+
             mine.forEachIndexed { index, script ->
                 if (script.lang == "js") {
                     runCatching {

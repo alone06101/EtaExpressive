@@ -62,6 +62,25 @@ internal object DynamicHookJs {
             ScriptableObject.putProperty(param, "classLoader", Context.javaToJS(classLoader, scope))
             put("lpparam", param)
 
+            put("hookAll", object : BaseFunction() {
+                override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
+                    val src = args?.getOrNull(0) as? Scriptable ?: return Undefined.instance
+                    val copy = cx!!.newObject(scope)
+                    for (id in src.ids) {
+                        if (id.toString() == "params") continue
+                        ScriptableObject.putProperty(copy, id, ScriptableObject.getProperty(src, id))
+                    }
+                    return (ScriptableObject.getProperty(scope ?: copy, "hook") as? Function)
+                        ?.call(cx, scope, thisObj, arrayOf(copy))
+                }
+            })
+            put("replace", object : BaseFunction() {
+                override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
+                    val hookFn = ScriptableObject.getProperty(scope ?: thisObj ?: return Undefined.instance, "hook") as? Function
+                        ?: return Undefined.instance
+                    return hookFn.call(cx, scope, thisObj, args)
+                }
+            })
             put("hook", object : BaseFunction() {
                 override fun call(cx: Context?, scope: Scriptable?, thisObj: Scriptable?, args: Array<Any?>?): Any? {
                     val obj = args?.getOrNull(0) as? Scriptable ?: run {
@@ -96,6 +115,8 @@ internal object DynamicHookJs {
                         ?.takeIf { it !== Scriptable.NOT_FOUND }
                     val after = (ScriptableObject.getProperty(obj, "after") as? Function)
                         ?.takeIf { it !== Scriptable.NOT_FOUND }
+                    val replaceFn = (ScriptableObject.getProperty(obj, "replace") as? Function)
+                        ?.takeIf { it !== Scriptable.NOT_FOUND }
                     val clazz = HookSupport.findClassOrNull(classLoader, className)
                     if (clazz == null) {
                         logger.warn("JS hook: 找不到类 $className")
@@ -128,6 +149,14 @@ internal object DynamicHookJs {
                                     jsArgs[i] = chainArgs[i]?.let { Context.javaToJS(it, scope) }
                                 }
                                 ScriptableObject.putProperty(holder, "args", ctx.newArray(scope, jsArgs))
+                                if (replaceFn != null) {
+                                    val replaced = replaceFn.call(ctx, scope, scope, arrayOf(holder))
+                                    if (replaced != null && replaced !== Undefined.instance) {
+                                        runCatching { Context.jsToJava(replaced, method.returnType) }.getOrNull()
+                                    } else {
+                                        null
+                                    }
+                                } else {
                                 if (before != null) before.call(ctx, scope, scope, arrayOf(holder))
                                 val result = chain.proceed()
                                 ScriptableObject.putProperty(
@@ -139,6 +168,7 @@ internal object DynamicHookJs {
                                     runCatching { Context.jsToJava(returned, method.returnType) }.getOrNull() ?: result
                                 } else {
                                     result
+                                }
                                 }
                             } catch (error: Throwable) {
                                 logger.warn("JS hook 执行异常: ${error.javaClass.simpleName}: ${error.message}")
