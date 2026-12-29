@@ -85,7 +85,10 @@ internal object DynamicHookJs {
                             logger.warn("JS imports: 找不到类 $full")
                             continue
                         }
-                        ScriptableObject.putProperty(scope ?? thisObj, simple, Context.javaToJS(clazz, scope))
+                        val target = scope ?: thisObj
+                        if (target != null) {
+                            ScriptableObject.putProperty(target, simple, Context.javaToJS(clazz, scope))
+                        }
                     }
                     return Undefined.instance
                 }

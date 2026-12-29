@@ -563,3 +563,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 421 装好（versionCode 2026120876）：重启 HyperIsland 后 `[Script] JS 脚本已装 hook：t4.e（1 个重载）`、`[Script] Hook 安装完成: installed=1` 正常。
 - 420/421：Lua+JS 都加 `hookctor { class, params?, before, after }`（构造方法 Hook；`declaredConstructors` 按参数类型匹配）。
 - 422：Lua+JS 都加 `imports "android.widget.Toast"`（全名 findClass → 简单名挂全局；JS 用 Rhino Context.javaToJS(Class)，Lua 用 CoerceJavaToLua.coerce(Class)）。至此 M2（hookAll / replace / hookctor / imports）全部落地。下一步 M3：脚本在规则弹窗里的管理 UI（列表/编辑/启停/删除）。
+- 423：修 422 的 JS imports 可空 receiver 编译错（`scope ?: thisObj` 判空后再 put）。注意：发版提交后别再立即推 docs 提交，否则并发组取消构建（422 就是这么没出包）。
