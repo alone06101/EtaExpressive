@@ -67,8 +67,9 @@ internal object DynamicHookJs {
                     val src = args?.getOrNull(0) as? Scriptable ?: return Undefined.instance
                     val copy = cx!!.newObject(scope)
                     for (id in src.ids) {
-                        if (id.toString() == "params") continue
-                        ScriptableObject.putProperty(copy, id, ScriptableObject.getProperty(src, id))
+                        val key = id.toString()
+                        if (key == "params") continue
+                        ScriptableObject.putProperty(copy, key, ScriptableObject.getProperty(src, key))
                     }
                     return (ScriptableObject.getProperty(scope ?: copy, "hook") as? Function)
                         ?.call(cx, scope, thisObj, arrayOf(copy))

@@ -190,10 +190,6 @@ internal object DynamicHookScripts {
                     return LuaValue.NIL
                 }
             })
-            }.onFailure { error -> logger.warn("Lua 桥初始化失败: ${error.javaClass.simpleName}: ${error.message}") }
-
-            val luaHookSeq = java.util.concurrent.atomic.AtomicInteger(0)
-            val luaMethodSeq = java.util.concurrent.atomic.AtomicInteger(0)
             globals.set("replace", globals.get("hook"))
 
             // hookAll：和 hook 一样，只是不传 params（按方法名命中所有重载）。
@@ -213,6 +209,10 @@ internal object DynamicHookScripts {
                     return globals.get("hook").call(copy)
                 }
             })
+            }.onFailure { error -> logger.warn("Lua 桥初始化失败: ${error.javaClass.simpleName}: ${error.message}") }
+
+            val luaHookSeq = java.util.concurrent.atomic.AtomicInteger(0)
+            val luaMethodSeq = java.util.concurrent.atomic.AtomicInteger(0)
 
             mine.forEachIndexed { index, script ->
                 if (script.lang == "js") {
