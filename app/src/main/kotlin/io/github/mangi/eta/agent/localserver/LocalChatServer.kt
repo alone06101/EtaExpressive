@@ -43,10 +43,8 @@ internal class LocalChatServer(
     fun start(port: Int, lanAccess: Boolean, token: String): LocalServerStatus {
         if (running.get()) stop()
         return try {
-            val server = ServerSocket()
-            server.reuseAddress = true
             val bindAddress: InetAddress? = if (lanAccess) null else InetAddress.getLoopbackAddress()
-            server.bind(InetSocketAddress(bindAddress, port))
+            val server = bindWithRetry(bindAddress, port)
             socket = server
             running.set(true)
             val workers = Executors.newFixedThreadPool(WORKERS) { runnable ->
@@ -79,9 +77,29 @@ internal class LocalChatServer(
 
     fun stop() {
         running.set(false)
+        val thread = acceptThread
         runCatching { socket?.close() }
+        // 停止后立即重绑同一端口（重启服务/单测）时，等 accept 线程退出再返回，避免偶发 BindException。
+        runCatching { thread?.join(STOP_JOIN_TIMEOUT_MS) }
         socket = null
         acceptThread = null
+    }
+
+    /** 绑定端口；刚关掉的端口偶尔还在内核回收中，重试几次再判「被占用」。 */
+    private fun bindWithRetry(bindAddress: InetAddress?, port: Int): ServerSocket {
+        var lastError: BindException? = null
+        repeat(BIND_ATTEMPTS) { attempt ->
+            try {
+                val server = ServerSocket()
+                server.reuseAddress = true
+                server.bind(InetSocketAddress(bindAddress, port))
+                return server
+            } catch (error: BindException) {
+                lastError = error
+                if (attempt < BIND_ATTEMPTS - 1) runCatching { Thread.sleep(BIND_RETRY_DELAY_MS) }
+            }
+        }
+        throw lastError ?: BindException("bind failed")
     }
 
     private fun serve(client: Socket, token: String) {
@@ -144,5 +162,9 @@ internal class LocalChatServer(
 
     companion object {
         private const val WORKERS = 4
+        private const val BIND_ATTEMPTS = 3
+        private const val BIND_RETRY_DELAY_MS = 60L
+        private const val STOP_JOIN_TIMEOUT_MS = 500L
     }
+
 }
