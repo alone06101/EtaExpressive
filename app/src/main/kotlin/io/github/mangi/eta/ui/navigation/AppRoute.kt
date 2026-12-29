@@ -230,6 +230,10 @@ sealed interface AppRoute : NavKey {
     @Serializable
     data object DecisionModel : AppRoute
 
+    /** 对话模型备用链设置页：有序 provider+model 列表，QUOTA/NOT_FOUND 时按顺位切换。 */
+    @Serializable
+    data object FallbackChain : AppRoute
+
     @Serializable
     data class Assistants(val picker: Boolean = false) : AppRoute
 

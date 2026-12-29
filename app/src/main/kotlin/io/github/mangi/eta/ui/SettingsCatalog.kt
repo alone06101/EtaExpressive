@@ -89,6 +89,7 @@ internal object SettingsKeys {
     const val CONTEXT_COMPRESSION = "context_compression"
     const val DECISION_MODEL = "decision_model"
     const val AUXILIARY_VISION = "auxiliary_vision"
+    const val FALLBACK_CHAIN = "fallback_chain"
     const val TITLE_MODEL = "title_model"
     const val TRANSLATE_MODEL = "translate_model"
     const val ERROR_RECONNECT = "error_reconnect"
@@ -280,6 +281,17 @@ internal fun settingsCatalog(): List<SettingsEntry> {
                 icon = SettingsIcons.of(SettingsKeys.DECISION_MODEL),
                 group = groupModelFeatures,
                 destination = SettingsDestination.Route(AppRoute.DecisionModel),
+            ),
+        )
+        add(
+            SettingsEntry(
+                key = SettingsKeys.FALLBACK_CHAIN,
+                title = stringResource(R.string.fallback_chain_title),
+                summary = null,
+                keywords = "fallback chain 备用模型 兜底 切换 配额 quota 余额 冷却 备用 备份模型",
+                icon = SettingsIcons.of(SettingsKeys.FALLBACK_CHAIN),
+                group = groupModelFeatures,
+                destination = SettingsDestination.Route(AppRoute.FallbackChain),
             ),
         )
         add(

@@ -746,6 +746,14 @@ internal fun SettingsScreen(
                     )
                 }
 
+                row(key = SettingsKeys.FALLBACK_CHAIN) {
+                    EtaClickableRow(
+                        title = stringResource(R.string.fallback_chain_title),
+                        leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.FALLBACK_CHAIN)) },
+                        onClick = { onNavigate(AppRoute.FallbackChain) },
+                    )
+                }
+
                 row(key = SettingsKeys.AUXILIARY_VISION) {
                     EtaClickableRow(
                         title = stringResource(R.string.auxiliary_vision_title),

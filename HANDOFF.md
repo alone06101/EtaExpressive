@@ -566,3 +566,4 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 423：修 422 的 JS imports 可空 receiver 编译错（`scope ?: thisObj` 判空后再 put）。注意：发版提交后别再立即推 docs 提交，否则并发组取消构建（422 就是这么没出包）。
 - 424：对话模型备用链落地——`AgentModelFallback`（链解析/冷却 5min/`switchReason` 只看 QUOTA|NOT_FOUND/`resolveConfig` 复用主模型提示词与工具开关）+ `AgentModelClient.complete` 外层包装（递归重发，`fallbackAttempted` 防环，成功在回复末尾追加「已从 X 切换到 Y 回复」）；`Prefs.Keys.MODEL_FALLBACK_CHAIN`。设置页 UI 与 `fallback_used` 事件排 425。
 - 424 修：`AgentModelFallback.resolveConfig` 返回类型写 `AgentModelClient.ModelConfig`（嵌套类没解析到）+ 补 `key(target)` 重载；发布产物改名——auto-release/android-release 在签名校验后 `mv` 成 `${version_name}.apk`（如 `5.7.6-etaexp.424.apk`），android-release 用 `build-apks.outputs.release_name` 传名字给 publish-release。
+- 425：备用模型链设置页（`ui/FallbackChainSettingsScreen.kt`，路由 `AppRoute.FallbackChain`，入口「模型功能→备用模型链」）——有序列表 ↑↓ 排序/删除/模型选择器添加（`TtsModelPickerDialog` + `AgentModelPickerProjector`），写 `AgentModelFallback.saveChain`。

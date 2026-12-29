@@ -3803,4 +3803,13 @@
   <string name="keep_alive_notification_title">Eta 正在后台待命</string>
   <string name="keep_alive_notification_text">可在设置中关闭后台保活</string>
   <string name="keep_alive_state_running">运行中</string>
+  <string name="fallback_chain_title">备用模型链</string>
+  <string name="fallback_chain_add">添加备用模型</string>
+  <string name="fallback_chain_empty">还没有备用模型</string>
+  <string name="fallback_chain_order">第 %1$d 顺位</string>
+  <string name="fallback_chain_move_up">上移</string>
+  <string name="fallback_chain_move_down">下移</string>
+  <string name="fallback_chain_delete">删除</string>
+  <string name="fallback_chain_picker_title">选择备用模型</string>
+  <string name="fallback_chain_desc">按顺位尝试：主模型报配额或余额用尽（QUOTA）、模型不存在（NOT_FOUND）时，换下一条还没在冷却（5 分钟）里的备用模型重发本轮请求；成功后回复末尾会注明从哪个模型切过来。</string>
 </resources>

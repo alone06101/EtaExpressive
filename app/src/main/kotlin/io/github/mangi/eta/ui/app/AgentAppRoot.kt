@@ -2172,6 +2172,9 @@ fun AgentAppRoot(
             entry<AppRoute.DecisionModel>(swipeDismiss = navSwipeDismiss) {
                 DecisionModelSettingsScreen(onBack = ::popRoute)
             }
+            entry<AppRoute.FallbackChain>(swipeDismiss = navSwipeDismiss) {
+                FallbackChainSettingsScreen(onBack = ::popRoute)
+            }
             entry<AppRoute.Assistants>(swipeDismiss = navSwipeDismiss) { route ->
                 AssistantsScreen(
                     picker = route.picker,

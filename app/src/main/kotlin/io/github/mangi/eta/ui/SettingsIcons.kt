@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.Lan
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Layers
 import androidx.compose.material.icons.rounded.Memory
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Policy
@@ -96,6 +97,7 @@ internal object SettingsIcons {
         SettingsKeys.CONTEXT_COMPRESSION -> Icons.Rounded.Compress
         SettingsKeys.DATA_BACKUP -> Icons.Rounded.Backup
         SettingsKeys.DECISION_MODEL -> Icons.Rounded.Psychology
+        SettingsKeys.FALLBACK_CHAIN -> Icons.Rounded.SwapHoriz
         SettingsKeys.ENFORCE_ACCESSIBILITY -> Icons.Rounded.Accessibility
         SettingsKeys.ERROR_RECONNECT -> Icons.Rounded.Refresh
         SettingsKeys.EXPORT_LOGS -> Icons.Rounded.Share

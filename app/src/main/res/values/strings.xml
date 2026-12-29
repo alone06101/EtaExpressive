@@ -3838,4 +3838,13 @@
   <string name="keep_alive_notification_title">Eta 正在后台待命</string>
   <string name="keep_alive_notification_text">可在设置中关闭后台保活</string>
   <string name="keep_alive_state_running">运行中</string>
+  <string name="fallback_chain_title">Fallback model chain</string>
+  <string name="fallback_chain_add">Add fallback model</string>
+  <string name="fallback_chain_empty">No fallback models yet</string>
+  <string name="fallback_chain_order">Priority %1$d</string>
+  <string name="fallback_chain_move_up">Move up</string>
+  <string name="fallback_chain_move_down">Move down</string>
+  <string name="fallback_chain_delete">Remove</string>
+  <string name="fallback_chain_picker_title">Pick fallback model</string>
+  <string name="fallback_chain_desc">Tried in order: when the primary model fails with QUOTA (balance/quota exhausted) or NOT_FOUND (model offline), the next fallback that is not cooling down (5 minutes) resends this turn; on success the reply ends with a note naming the model it switched from.</string>
 </resources>

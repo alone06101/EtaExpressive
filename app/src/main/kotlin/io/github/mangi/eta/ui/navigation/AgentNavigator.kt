@@ -83,6 +83,7 @@ private val appRouteTypes: List<KClass<out AppRoute>> = listOf(
     AppRoute.ModelProviderModelEdit::class,
     AppRoute.ContextCompression::class,
     AppRoute.DecisionModel::class,
+    AppRoute.FallbackChain::class,
     AppRoute.Assistants::class,
     AppRoute.AssistantSearch::class,
     AppRoute.AssistantEdit::class,

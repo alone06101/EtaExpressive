@@ -1,0 +1,164 @@
+package io.github.mangi.eta.ui
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import io.github.mangi.eta.R
+import io.github.mangi.eta.agent.model.AgentModelFallback
+import io.github.mangi.eta.agent.model.FallbackTarget
+import io.github.mangi.eta.data.repository.ProviderRepository
+import io.github.mangi.eta.ui.adaptive.EtaClickableRow
+import io.github.mangi.eta.ui.adaptive.EtaGroupHorizontalPadding
+import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
+import io.github.mangi.eta.ui.adaptive.EtaSegmentedColumn
+import io.github.mangi.eta.ui.adaptive.EtaSegmentedGroupSpacing
+import io.github.mangi.eta.ui.adaptive.EtaText
+import io.github.mangi.eta.ui.adaptive.EtaTextStyle
+import io.github.mangi.eta.ui.model.AgentModelPickerProjector
+
+/**
+ * 对话模型备用链设置页。
+ *
+ * 有序列表：主模型报 QUOTA（余额/配额用尽）或 NOT_FOUND（模型下线）时，
+ * 按这里的顺序挑第一个没进冷却（5 分钟）的备用模型重发本轮请求。
+ * 每条可上移/下移/删除，新增走模型选择器，可选任意已启用的服务商与模型。
+ * 写入 `Prefs.Keys.MODEL_FALLBACK_CHAIN`，只影响本轮切换，不改变会话主模型。
+ */
+@Composable
+internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
+    val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
+    var chain by remember { mutableStateOf(AgentModelFallback.chain()) }
+    var picker by remember { mutableStateOf(false) }
+    val pickerState = remember(providers) {
+        AgentModelPickerProjector.project(providers, null, null, excludeMediaOutput = true)
+    }
+    val labels = remember(providers, chain) {
+        chain.map { target ->
+            val provider = providers.firstOrNull { it.id == target.providerId }
+            val model = provider?.models?.firstOrNull { it.id == target.modelId }
+            val providerName = provider?.name ?: target.providerId
+            val modelName = model?.let { it.displayName.ifBlank { it.modelId } } ?: target.modelId
+            "$providerName / $modelName"
+        }
+    }
+    fun persist(next: List<FallbackTarget>) {
+        chain = next
+        AgentModelFallback.saveChain(next)
+    }
+    EtaScaffoldPage(title = stringResource(R.string.fallback_chain_title), onBack = onBack) {
+        item {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(
+                        start = EtaGroupHorizontalPadding,
+                        end = EtaGroupHorizontalPadding,
+                        bottom = EtaSegmentedGroupSpacing,
+                    ),
+                verticalArrangement = Arrangement.spacedBy(EtaSegmentedGroupSpacing),
+            ) {
+                EtaSegmentedColumn {
+                    if (chain.isEmpty()) {
+                        item(key = "fb_empty") {
+                            EtaClickableRow(
+                                title = stringResource(R.string.fallback_chain_empty),
+                                showChevron = false,
+                            )
+                        }
+                    }
+                    chain.forEachIndexed { index, target ->
+                        item(key = "fb_${target.providerId}_${target.modelId}") {
+                            EtaClickableRow(
+                                title = labels.getOrElse(index) { target.modelId },
+                                summary = stringResource(R.string.fallback_chain_order, index + 1),
+                                showChevron = false,
+                                endActions = {
+                                    IconButton(
+                                        enabled = index > 0,
+                                        onClick = {
+                                            if (index > 0) {
+                                                val next = chain.toMutableList()
+                                                val moved = next.removeAt(index)
+                                                next.add(index - 1, moved)
+                                                persist(next)
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.ArrowUpward,
+                                            stringResource(R.string.fallback_chain_move_up),
+                                        )
+                                    }
+                                    IconButton(
+                                        enabled = index < chain.lastIndex,
+                                        onClick = {
+                                            if (index < chain.lastIndex) {
+                                                val next = chain.toMutableList()
+                                                val moved = next.removeAt(index)
+                                                next.add(index + 1, moved)
+                                                persist(next)
+                                            }
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.ArrowDownward,
+                                            stringResource(R.string.fallback_chain_move_down),
+                                        )
+                                    }
+                                    IconButton(
+                                        onClick = {
+                                            persist(chain.filterIndexed { i, _ -> i != index })
+                                        },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.DeleteOutline,
+                                            stringResource(R.string.fallback_chain_delete),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
+                    item(key = "fb_add") {
+                        EtaClickableRow(
+                            title = stringResource(R.string.fallback_chain_add),
+                            onClick = { picker = true },
+                        )
+                    }
+                }
+                EtaText(
+                    text = stringResource(R.string.fallback_chain_desc),
+                    style = EtaTextStyle.Secondary,
+                )
+            }
+        }
+    }
+    TtsModelPickerDialog(
+        state = pickerState,
+        show = picker,
+        onDismiss = { picker = false },
+        onModelSelected = { providerId, modelId ->
+            picker = false
+            if (providerId.isNotBlank() && modelId.isNotBlank()) {
+                val target = FallbackTarget(providerId, modelId)
+                if (chain.none { it == target }) persist(chain + target)
+            }
+        },
+        title = stringResource(R.string.fallback_chain_picker_title),
+    )
+}
