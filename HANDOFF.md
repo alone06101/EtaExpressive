@@ -580,3 +580,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 单测：`AgentModelFallbackTest` 加 `last use round trips and rejects blank endpoints`。
 - 版本 2026120883 / 5.7.6-etaexp.428。
 
+## 429 备用链切换节流（2026-12-29）
+
+- `AgentModelFallback` 加 `SWITCH_INTERVAL_MS = 60_000L`、`lastSwitchAt: MutableMap<String, Long>`、`canSwitch(providerId, now)`、`markSwitch(providerId, now)`、`switchThrottleRemaining(providerId, now)`；`resetCooldownsForTests` 一併清空 `lastSwitchAt`。
+- `AgentModelClient`：遍历 `eligible` 目标时 `canSwitch(target.providerId)` 为 false 就记 info 日志「跳过备用 provider/model（同一服务商 60 秒内已切换过）」并 continue；成功命中后 `markSucceeded(target)` + `markSwitch(target.providerId)`。
+- 单测：`switch throttle blocks the same provider for 60s then reopens`。
+- 版本 2026120884 / 5.7.6-etaexp.429。
+

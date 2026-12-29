@@ -22,6 +22,28 @@ internal object AgentModelFallback {
     const val COOLDOWN_MS = 5 * 60 * 1000L
 
     private val cooldownUntil = mutableMapOf<String, Long>()
+    private val lastSwitchAt = mutableMapOf<String, Long>()
+
+    /** 同一服务商两次备用切换的最小间隔：防一条链里同一家多个模型连续抖动。 */
+    const val SWITCH_INTERVAL_MS = 60 * 1000L
+
+    /** 该服务商是否已过切换节流窗口。 */
+    fun canSwitch(providerId: String, now: Long = System.currentTimeMillis()): Boolean {
+        val last = lastSwitchAt[providerId] ?: 0L
+        return last <= 0L || now - last >= SWITCH_INTERVAL_MS
+    }
+
+    /** 记一次成功的备用切换，进入 60 秒节流窗口。 */
+    fun markSwitch(providerId: String, now: Long = System.currentTimeMillis()) {
+        lastSwitchAt[providerId] = now
+    }
+
+    /** 该服务商距节流窗口结束还剩多少毫秒；窗口已过返回 0。 */
+    fun switchThrottleRemaining(providerId: String, now: Long = System.currentTimeMillis()): Long {
+        val last = lastSwitchAt[providerId] ?: 0L
+        if (last <= 0L) return 0L
+        return (last + SWITCH_INTERVAL_MS - now).coerceAtLeast(0L)
+    }
 
     fun parse(raw: String): List<FallbackTarget> {
         val trimmed = raw.trim()
@@ -71,11 +93,33 @@ internal object AgentModelFallback {
 
     internal fun resetCooldownsForTests() {
         cooldownUntil.clear()
+        lastSwitchAt.clear()
     }
 
     fun key(providerId: String, modelId: String): String = "$providerId|$modelId"
 
     fun key(target: FallbackTarget): String = key(target.providerId, target.modelId)
+
+    /** 目标还剩多少毫秒冷却；不在冷却里返回 0。 */
+    fun cooldownRemaining(target: FallbackTarget, now: Long = System.currentTimeMillis()): Long {
+        val until = cooldownUntil[key(target)] ?: 0L
+        return (until - now).coerceAtLeast(0L)
+    }
+
+    /** 清掉全部冷却，下一次请求立即重新按顺位尝试。 */
+    fun resetAllCooldowns() {
+        cooldownUntil.clear()
+    }
+
+    /** 清掉最近一次切换记录（设置页「清除最近一次切换记录」）。 */
+    fun clearLastUse() {
+        runCatching {
+            Prefs.localAgentPreferences()
+                ?.edit()
+                ?.remove(Prefs.Keys.MODEL_FALLBACK_LAST_USED)
+                ?.commit()
+        }
+    }
 
     /** 从整条异常链里找出可切换的永久原因：QUOTA / NOT_FOUND 才切。 */
     fun switchReason(error: Throwable): AgentModelFailure.PermanentReason? {

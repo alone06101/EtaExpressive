@@ -44,8 +44,17 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
     val providers by remember { ProviderRepository.providersFlow() }.collectAsState(initial = emptyList())
     var chain by remember { mutableStateOf(AgentModelFallback.chain()) }
     var picker by remember { mutableStateOf(false) }
+    var refreshTick by remember { mutableStateOf(0) }
+    val lastUse = remember(refreshTick) { AgentModelFallback.lastUse() }
     val pickerState = remember(providers) {
         AgentModelPickerProjector.project(providers, null, null, excludeMediaOutput = true)
+    }
+    val cooldownMinutes = remember(chain, refreshTick) {
+        val now = System.currentTimeMillis()
+        chain.map { target ->
+            val remaining = AgentModelFallback.cooldownRemaining(target, now)
+            if (remaining <= 0L) 0 else ((remaining + 59_999L) / 60_000L).toInt()
+        }
     }
     val labels = remember(providers, chain) {
         chain.map { target ->
@@ -85,7 +94,15 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                         item(key = "fb_${target.providerId}_${target.modelId}") {
                             EtaClickableRow(
                                 title = labels.getOrElse(index) { target.modelId },
-                                summary = stringResource(R.string.fallback_chain_order, index + 1),
+                                summary = if (cooldownMinutes.getOrElse(index) { 0 } > 0) {
+                                    stringResource(
+                                        R.string.fallback_chain_cooldown,
+                                        index + 1,
+                                        cooldownMinutes[index],
+                                    )
+                                } else {
+                                    stringResource(R.string.fallback_chain_order, index + 1)
+                                },
                                 showChevron = false,
                                 endActions = {
                                     IconButton(
@@ -141,7 +158,30 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                         )
                     }
                 }
-                val lastUse = remember { AgentModelFallback.lastUse() }
+                EtaSegmentedColumn {
+                    item(key = "fb_reset_cooldown") {
+                        EtaClickableRow(
+                            title = stringResource(R.string.fallback_chain_reset_cooldown),
+                            showChevron = false,
+                            onClick = {
+                                AgentModelFallback.resetAllCooldowns()
+                                refreshTick++
+                            },
+                        )
+                    }
+                    if (lastUse != null) {
+                        item(key = "fb_clear_last_used") {
+                            EtaClickableRow(
+                                title = stringResource(R.string.fallback_chain_clear_last_used),
+                                showChevron = false,
+                                onClick = {
+                                    AgentModelFallback.clearLastUse()
+                                    refreshTick++
+                                },
+                            )
+                        }
+                    }
+                }
                 if (lastUse != null) {
                     val time = remember(lastUse) {
                         java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())

@@ -1,6 +1,7 @@
 package io.github.mangi.eta.agent.model
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -54,5 +55,36 @@ class AgentModelFallbackTest {
         assertEquals(null, AgentModelFallbackLastUseStore.parse(""))
         assertEquals(null, AgentModelFallbackLastUseStore.parse("not json"))
         assertEquals(null, AgentModelFallbackLastUseStore.parse("{\"from\":\"\",\"to\":\"X\"}"))
+    }
+
+    @Test
+    fun `cooldown remaining reports minutes and does not go negative`() {
+        val a = FallbackTarget("deepseek", "deepseek-chat")
+        val now = 2_000_000L
+        AgentModelFallback.resetCooldownsForTests()
+        assertEquals(0L, AgentModelFallback.cooldownRemaining(a, now))
+
+        AgentModelFallback.markFailed(a, now)
+        assertEquals(AgentModelFallback.COOLDOWN_MS, AgentModelFallback.cooldownRemaining(a, now))
+        assertEquals(AgentModelFallback.COOLDOWN_MS - 60_000L, AgentModelFallback.cooldownRemaining(a, now + 60_000L))
+        assertEquals(0L, AgentModelFallback.cooldownRemaining(a, now + AgentModelFallback.COOLDOWN_MS + 1))
+
+        AgentModelFallback.resetAllCooldowns()
+        assertEquals(listOf(a), AgentModelFallback.eligible(listOf(a), now))
+        assertEquals(0L, AgentModelFallback.cooldownRemaining(a, now))
+    }
+
+    @Test
+    fun `switch throttle blocks the same provider for 60s then reopens`() {
+        AgentModelFallback.resetCooldownsForTests()
+        val t0 = 10_000L
+        assertTrue(AgentModelFallback.canSwitch("p1", t0))
+        AgentModelFallback.markSwitch("p1", t0)
+        assertFalse(AgentModelFallback.canSwitch("p1", t0 + 59_999L))
+        assertEquals(1L, AgentModelFallback.switchThrottleRemaining("p1", t0 + 59_999L))
+        assertTrue(AgentModelFallback.canSwitch("p1", t0 + 60_000L))
+        assertTrue(AgentModelFallback.canSwitch("p2", t0 + 1_000L))
+        AgentModelFallback.resetCooldownsForTests()
+        assertTrue(AgentModelFallback.canSwitch("p1", t0))
     }
 }

@@ -3814,4 +3814,7 @@
   <string name="fallback_chain_desc">按順位嘗試：主模型回報配額或餘額用盡（QUOTA）、模型不存在（NOT_FOUND）時，換下一條未在冷卻（5 分鐘）中的備用模型重發本輪請求；成功後回覆末尾會註明從哪個模型切過來。</string>
   <string name="provider_api_key_unreadable">API Key 已失效：系統 Keystore 金鑰被重置，資料庫裡的密文已無法解密，請重新填寫 API Key 後儲存。</string>
   <string name="fallback_chain_last_used">最近一次切換：%1$s · %2$s → %3$s（%4$s）</string>
+  <string name="fallback_chain_cooldown">第 %1$d 順位 · 冷卻中 %2$d 分鐘</string>
+  <string name="fallback_chain_reset_cooldown">重置全部冷卻</string>
+  <string name="fallback_chain_clear_last_used">清除最近一次切換記錄</string>
 </resources>

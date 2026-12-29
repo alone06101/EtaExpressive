@@ -263,6 +263,12 @@ internal object AgentModelClient {
             for (target in AgentModelFallback.eligible(AgentModelFallback.chain())) {
                 val targetKey = AgentModelFallback.key(target.providerId, target.modelId)
                 if (targetKey in attempted) continue
+                if (!AgentModelFallback.canSwitch(target.providerId)) {
+                    io.github.mangi.eta.core.AndroidAgentLogger.info(
+                        "跳过备用 ${target.providerId}/${target.modelId}（同一服务商 60 秒内已切换过）",
+                    )
+                    continue
+                }
                 val nextConfig = AgentModelFallback.resolveConfig(target, config) ?: continue
                 io.github.mangi.eta.core.AndroidAgentLogger.warn(
                     "主模型 ${config.providerName}/${config.model} 不可用（$reason），切换备用 ${target.providerId}/${target.modelId}",
@@ -318,6 +324,7 @@ internal object AgentModelClient {
                         fallbackAttempted = attempted + targetKey,
                     )
                     AgentModelFallback.markSucceeded(target)
+                    AgentModelFallback.markSwitch(target.providerId)
                     AgentModelFallback.recordUse(
                         from = config.providerName.ifBlank { config.providerId },
                         to = nextConfig.providerName.ifBlank { nextConfig.providerId },
