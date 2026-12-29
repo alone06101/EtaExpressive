@@ -475,7 +475,7 @@ private fun DynamicHookRuleEditDialog(
     )
 }
 
-\/** 单条脚本编辑/新增弹窗：改包名（仅新增可改）、名字、语言、启用与代码。 *\/
+/** 单条脚本编辑/新增弹窗：改包名（仅新增可改）、名字、语言、启用与代码。 */
 @Composable
 private fun DynamicHookScriptEditDialog(
     initial: DynamicHookScript?,
