@@ -228,11 +228,11 @@ internal object DynamicHookScripts {
                         logger.warn("Lua hookctor: 找不到类 $className")
                         return LuaValue.NIL
                     }
-                    val ctors = runCatching {
+                    val ctors: List<java.lang.reflect.Constructor<*>> = runCatching {
                         clazz.declaredConstructors.filter { ctor ->
                             params.isEmpty() || ctor.parameterTypes.map { it.name } == params
                         }
-                    }.getOrDefault(emptyArray())
+                    }.getOrDefault(emptyList())
                     if (ctors.isEmpty()) {
                         logger.warn("Lua hookctor: 找不到构造方法 $className(${params.joinToString(",")})")
                         return LuaValue.NIL
