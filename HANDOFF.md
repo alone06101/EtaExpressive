@@ -687,3 +687,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 根因：`copySeededDatabase` 把 `-shm` 一起搬到目标名。`-shm` 是 SQLite 运行期共享内存 WAL 索引，记着 mxFrame / nBackfill；搬到新路径后 SQLite 直接信任这份索引、跳过 WAL 重放判定，帧被当成「已回填」，目标库只剩建表语句、行数为 0。另 `helper.close()` 未显式回填 WAL，行可能还留在 `-wal` 里。
 - 修法：`copySeededDatabase` 只复制主文件与 `-wal`，目标侧先清 `-shm` / `-journal`；种子关库前执行 `PRAGMA wal_checkpoint(TRUNCATE)`；新增 `seedOnce` + `seed` 两层，`seed` 自证 `user_version` 与行数、三次重建仍不成立就抛 AssertionError 并打印库族文件大小；`purgeDatabaseFamily` 统一清 `<name>` 与 `<name>-seed-v38/39` 及 sidecar。
 - 版本 2026120897 / 5.7.6-etaexp.442。
+
+## upgrade_check 直调验证与 HyperIsland 3.3.9 漂移复核（2026-12-30）
+
+- 规则现场（设备 `eta_agent_preferences.xml` 的 `dynamic_hook_rules`）：6 条、3 个目标包——`io.github.hyperisland`（`t4.e return_const`、`hv3.i remap_arg 1:p4#e=>p4#f`）、`com.web.czero`（`ct0.c return_true`）、`io.github.lbao39913_png.chengyin`（`F0.V`/`F0.W return_true`、`F0.a return_null`）。`dynamic_hook_package_versions` 键在 prefs 里不存在 → 首次调用只建基线。
+- 等价执行 upgradeCheck（按源码逻辑：包名单去重去自身 → `dumpsys package <pkg>` 取 `versionCode=(\d+)` → 与 previous 比较，before>0 且不等才进 changed）：checked 3 包、changed=[]、note「目标 App 版本没变」；实际版本 `io.github.hyperisland=2026121002 (3.3.9)`、`com.web.czero=10304 (1.3.4)`、`io.github.lbao39913_png.chengyin=267 (1.9.0)`。模拟 previous 为 3.3.8 时 changed 正确给出 was/now 与两条规则提示。
+- HyperIsland 3.3.9 漂移复核：`python3 tools/locate_lsp_gate.py /storage/emulated/0/Download/hyperisland-3.3.9.apk` 命中 3 个候选（`t4`、`mu0`、`ScreenRecorderControlService`）；jadx 输出确认 `defpackage/t4.java` 仍有 `public static long e(Context)`、`defpackage/hv3.java` 仍有 `public final boolean i(Object,Object)`、`defpackage/p4.java` 是枚举含静态字段 `e`/`f`。3 条规则符号全部命中，不需要改规则。`mu0` 只是含 `donor-activation` 字符串的无关类（浮点常量表）。
+- 真机直调缺位：`lsp_hook` 不在当前会话的工具集里，`eta_local_server.enabled=false`（11435 未监听），本次为等价执行 + jadx 复核，App 内 `upgrade_check` 首次真实调用仍需要主人在对话里触发一次 lsp_hook 工具。
+- 备份：APK 拷贝在 `/storage/emulated/0/Download/hyperisland-3.3.9.apk`（10938302 字节）；规则/脚本原始 XML 摘录在 `/data/local/tmp/eta/hook_rules_raw.txt`（1690 字节）、`hook_scripts_raw.txt`（339 字节）；jadx 输出 `/tmp/lsp-gate-t6x0k_1e`。
