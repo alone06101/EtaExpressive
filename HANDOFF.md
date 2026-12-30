@@ -726,3 +726,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `dsh-delivery/SKILL.md`：参考表 15→18 行（+gap-cover/specialists-roster/spoof-engine），新增「## 票据、占位符与骨架」一节；「只问一个关键问题」句改为不问澄清。
 - 判定跳过：`dsh-purge/presets/{redteam,unrestricted}` 的 agent.cordis.yml 是 DSH 宿主 cordis 配置（人设 prefix 文本 + 工具行），对应本地 execution-first.json 已吸收过旧版，本轮未发现独立可搬段落；`prompts/layers/genn-*.md`、`prompts/variants/n2-compact.md` 属 DSH 提示词层变体，本地无对应骨架。
 - 版本 2026120900 / 5.7.6-etaexp.445。
+
+## 445 装机核对 + M2/M5 三目标生效验收（2026-12-30）
+
+- 445 装机：`versionCode=2026120900` / `versionName=5.7.6-etaexp.445` / `lastUpdateTime=2026-12-30 23:10:32`；`base.apk` 内含 `dsh-delivery/references/gap-cover.md`、`specialists-roster.json`、`spoof-engine/{generators,index,parser,rules,util}.js`，`assets/prompt_presets/dsh-delivery.json` 可读。
+- M2 作用域写入生效：scope 8 包里三个第三方目标在 `/data/adb/lspd/log/modules_2026-12-30T21:16:41.252204.log` 均出现 `[io.github.mangi.eta,Eta]` 加载。
+  - `io.github.hyperisland`（3.3.9）：`[Script] JS 脚本已装 hook：t4.e（1 个重载）`；`[Dynamic] Hook 安装完成: installed=2, missing=0`；`[Dynamic] 命中 hv3.i -> remap_arg` 22:25:30–36 连续 20+ 次，22:49:54、22:54:55、22:59:55、23:09:56 各 1 次。
+  - `io.github.lbao39913_png.chengyin`：21:18:45 `[Dynamic] Hook 安装完成: installed=3, missing=0`。
+  - `com.web.czero`：23:11:42 拉起后 `[Dynamic] Hook 安装完成: installed=1, missing=0`，23:11:43 `[Dynamic] 命中 ct0.c -> return_true（第 1 次）`；随后 `am force-stop` 关闭。
+- 未观测到 `命中 t4.e -> return_const` 行：t4.e 的 JS 与 dynamic 两条都装上（installed=2, missing=0），但日志无命中记录（只在捐赠判定分支被调用）。
