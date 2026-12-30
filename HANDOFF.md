@@ -735,3 +735,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
   - `io.github.lbao39913_png.chengyin`：21:18:45 `[Dynamic] Hook 安装完成: installed=3, missing=0`。
   - `com.web.czero`：23:11:42 拉起后 `[Dynamic] Hook 安装完成: installed=1, missing=0`，23:11:43 `[Dynamic] 命中 ct0.c -> return_true（第 1 次）`；随后 `am force-stop` 关闭。
 - 未观测到 `命中 t4.e -> return_const` 行：t4.e 的 JS 与 dynamic 两条都装上（installed=2, missing=0），但日志无命中记录（只在捐赠判定分支被调用）。
+
+## M5 t4.e 命中验证：拉起 HyperIsland 界面后的实测（2026-12-30）
+
+- 动作：虚拟屏启动 `io.github.hyperisland`（系统权限弹窗点「本次允许」），进主界面后读 LSPosed 日志并看 UI 树。
+- 日志：23:14:21 新进程 `[Script] JS 脚本已装 hook：t4.e（1 个重载）`、`[Dynamic] Hook 安装完成: installed=2, missing=0`；`[Dynamic] 命中 hv3.i -> remap_arg` 从第 1 次到第 500 次（每 100 次一记，23:14:38–39 三次 100/200/300/400/500），此前单进程已到第 10000 次（23:13:31）。
+- `t4.e`：12 次进程安装里都只有 `[Script] JS 脚本已装 hook：t4.e（1 个重载）`，全日志无 `t4.e` 命中行（脚本 `observe-t4e-js` 里有 `log('t4.e...')`，被调必留痕）→ t4.e 在打开主界面过程中未被调用。
+- UI 树（无障碍）：主界面显示「已激活」「当前设备已激活捐赠版」，与顶部状态行「未激活」（Xposed 框架/系统版本/应用版本显示「未知」）并存。
+- 处置：只关了 CZero；HyperIsland 是常驻岛服务，未 force-stop；虚拟屏界面未回桌面不影响主屏。
