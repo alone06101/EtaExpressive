@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.442**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.443**。
 
+- 本版（etaexp.443）：LSPosed 直连 hook 的 M1 只读探测落地——`lsp_hook` 新增 `status`（别名 `lsp_status`）：走 `LspLsposedCli status <module>` 以单行 JSON 导出配置库三表（modules / modules_state / scope 与总数）＋ `lspctl status` 的 daemon 状态（版本、API、开发者模式、安全模式、系统服务、hook debug、模块计数），全程只读；`lspctl status` 文本解析抽成 `LspLsposedStatus` 并补 2 例单测。
 - 本版（etaexp.442）：修数据库迁移单测偶发「种子库 conversations 行数 expected:<1> but was:<0>」——`copySeededDatabase` 把 SQLite 的 `-shm`（运行期共享内存 WAL 索引，记着 mxFrame / nBackfill）连带搬到了新路径，新库被当成「WAL 已回填」，只剩建表语句没有行。现在只复制主文件与 `-wal`、目标侧先清 `-shm`/`-journal`；种子构造关库前做 `PRAGMA wal_checkpoint(TRUNCATE)` 把行回填进主文件；`seed()` 自带校验（user_version + 行数）与三次重建，仍不成立直接红并打印库文件现场。
 
 - 本版（etaexp.441）：修 440 冒烟/可写两项不出现——chroot 内 `/dev/null` 打不开（`cannot create /dev/null: Permission denied`）、`rm` 不在精简 rootfs 里，`eta_smoke=$(/bin/sh -c 'echo eta-ok' 2>/dev/null)` 触发重定向失败让 chroot 的 sh 以 exit 2 中断（13 条 ETA-STATE 之后全丢）。改为内层双引号、去掉 `2>/dev/null` 与 `rm`（探针 `/tmp/.eta-doctor-probe` 保留 0 字节）；设备上实测 `ETA-SMOKE|OK`、`ETA-WRITE|OK`、`exit=0`。

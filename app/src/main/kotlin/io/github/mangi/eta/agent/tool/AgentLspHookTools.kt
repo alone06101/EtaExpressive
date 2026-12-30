@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.tool
 import android.content.Context
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
+import io.github.mangi.eta.agent.lsp.LspLsposedStatus
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.hook.dynamic.DynamicHookAction
@@ -40,6 +41,7 @@ internal class AgentLspHookTools(
             return error("ROOT_REQUIRED", "LSPosed 规则与作用域管理需要 Root；不要重复调用本工具")
         }
         return when (action) {
+            "status", "lsp_status" -> lspStatus()
             "scope_list" -> scopeList()
             "scope_add" -> scopeChange(args, add = true)
             "scope_request" -> scopeRequest(args)
@@ -57,12 +59,45 @@ internal class AgentLspHookTools(
             "restart_app" -> restartApp(args)
             else -> error(
                 "INVALID_ARGUMENT",
-                "action 仅支持 scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / scripts_get / scripts_set / scripts_remove / upgrade_check / restart_app",
+                "action 仅支持 status / scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / scripts_get / scripts_set / scripts_remove / upgrade_check / restart_app",
             )
         }
     }
 
     // ---------------------------------------------------------------- scope
+
+    /**
+     * M1 只读探测：LSPosed 配置库三表（modules / modules_state / scope）+ `lspctl status` 的 daemon 状态。
+     * 两个来源都只读，不改任何 LSPosed 状态；`lspctl` 只有 status 子命令在 Eta 的 su shell 里放行。
+     */
+    private fun lspStatus(): String {
+        val dbResult = runCli("status $MODULE_PACKAGE")
+        if (!dbResult.ok) return rootFailure("STATUS_FAILED", dbResult)
+        val db = runCatching {
+            JSONObject(dbResult.stdout.lineSequence().map { it.trim() }.first { it.startsWith("{") })
+        }.getOrElse { failure ->
+            return error(
+                "STATUS_PARSE_FAILED",
+                "LSPosed 配置库状态输出不是 JSON：${failure.message ?: failure.javaClass.simpleName}",
+            )
+        }
+        val payload = JSONObject().put("module", MODULE_PACKAGE).put("db", db)
+        val statusResult = root.execute("$LSPCTL status", timeoutMillis = COMMAND_TIMEOUT_MS)
+        if (statusResult.ok) {
+            payload.put("daemon", LspLsposedStatus.parseCliStatus(statusResult.stdout))
+        } else {
+            payload.put(
+                "daemonError",
+                listOf(statusResult.stdout.trim(), statusResult.stderr.trim())
+                    .filter { it.isNotEmpty() }
+                    .joinToString(" | ")
+                    .take(200)
+                    .ifEmpty { "exit=${statusResult.exitCode}" },
+            )
+        }
+        payload.put("note", "只读探测：LSPosed 配置库三表 + lspctl status，不改任何状态")
+        return ok(payload)
+    }
 
     private fun scopeList(): String {
         val result = runCli("scope-list ${MODULE_PACKAGE}")
@@ -555,6 +590,7 @@ internal class AgentLspHookTools(
     private companion object {
         const val MODULE_PACKAGE = "io.github.mangi.eta"
         const val CLI_CLASS = "io.github.mangi.eta.agent.lsp.LspLsposedCli"
+        const val LSPCTL = "/data/adb/modules/zygisk_lsposed/lspctl"
         const val COMMAND_TIMEOUT_MS = 30_000L
         const val HISTORY_LIMIT = 5
         val PACKAGE_PATTERN = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")

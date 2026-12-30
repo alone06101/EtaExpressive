@@ -3,6 +3,8 @@ package io.github.mangi.eta.agent.lsp
 import android.database.sqlite.SQLiteDatabase
 import java.io.ByteArrayOutputStream
 import java.io.ObjectOutputStream
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * LSPosed 配置库的 root 侧写入口。
@@ -37,9 +39,17 @@ object LspLsposedCli {
 
     private fun dispatch(args: Array<String>): Int {
         val command = args.firstOrNull() ?: return usage()
+        // 统一以 OPEN_READWRITE 打开：库是 WAL 模式且 lspd 常驻读写同一份文件，只读标志会让
+        // SQLite 在 -shm 需要恢复时直接失败；只读语义由 status / scope-list 的纯 SELECT 保证。
         val database = SQLiteDatabase.openDatabase(DB_PATH, null, SQLiteDatabase.OPEN_READWRITE)
         try {
             return when (command) {
+                "status" -> {
+                    val module = args.getOrNull(1) ?: return usage()
+                    println(statusJson(database, module))
+                    0
+                }
+
                 "scope-add" -> {
                     val module = args.getOrNull(1) ?: return usage()
                     val app = args.getOrNull(2) ?: return usage()
@@ -119,6 +129,55 @@ object LspLsposedCli {
         }
     }
 
+    /** 只读导出某模块的 LSPosed 配置现场：三表 + 总数，JSON 一行给 App 侧解析。 */
+    private fun statusJson(database: SQLiteDatabase, module: String): String {
+        val payload = JSONObject()
+        payload.put("module", module)
+        val apk = database.rawQuery(
+            "SELECT apk_path FROM modules WHERE module_pkg_name = ?",
+            arrayOf(module),
+        ).use { cursor -> if (cursor.moveToFirst()) cursor.getString(0) else null }
+        payload.put("installed", apk != null)
+        if (apk != null) payload.put("apk", apk)
+        var stateFound = false
+        var enabled = false
+        var blocked = false
+        database.rawQuery(
+            "SELECT enabled, scope_request_blocked FROM modules_state " +
+                "WHERE module_pkg_name = ? AND user_id = 0",
+            arrayOf(module),
+        ).use { cursor ->
+            if (cursor.moveToFirst()) {
+                stateFound = true
+                enabled = cursor.getInt(0) != 0
+                blocked = cursor.getInt(1) != 0
+            }
+        }
+        payload.put("stateFound", stateFound)
+        payload.put("enabled", enabled)
+        payload.put("scopeRequestBlocked", blocked)
+        val scope = JSONArray()
+        database.rawQuery(
+            "SELECT app_pkg_name FROM scope WHERE module_pkg_name = ? ORDER BY app_pkg_name",
+            arrayOf(module),
+        ).use { cursor ->
+            while (cursor.moveToNext()) scope.put(cursor.getString(0))
+        }
+        payload.put("scope", scope)
+        payload.put(
+            "totals",
+            JSONObject()
+                .put("modules", countRows(database, "SELECT COUNT(*) FROM modules"))
+                .put("states", countRows(database, "SELECT COUNT(*) FROM modules_state"))
+                .put("enabledStates", countRows(database, "SELECT COUNT(*) FROM modules_state WHERE enabled != 0"))
+                .put("scopes", countRows(database, "SELECT COUNT(*) FROM scope")),
+        )
+        return payload.toString()
+    }
+
+    private fun countRows(database: SQLiteDatabase, sql: String): Int =
+        database.rawQuery(sql, null).use { cursor -> if (cursor.moveToFirst()) cursor.getInt(0) else 0 }
+
     /** RemotePreferences 的值是 Java 序列化的对象，字符串就是 0xACED0005 74 <len> <utf8>。 */
     private fun serialize(value: String): ByteArray {
         val bytes = ByteArrayOutputStream()
@@ -127,7 +186,7 @@ object LspLsposedCli {
     }
 
     private fun usage(): Int {
-        System.err.println("usage: scope-add|scope-remove|scope-list|pref-put|pref-del|enable ...")
+        System.err.println("usage: status|scope-add|scope-remove|scope-list|pref-put|pref-del|enable ...")
         return 2
     }
 }
