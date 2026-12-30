@@ -610,3 +610,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 三语言 strings 各加 2 条。
 - 版本 2026120887 / 5.7.6-etaexp.432。
 
+## 433 切换提示带原因 + desc 更新（2026-12-29）
+
+- `AgentModelClient` 备用命中后的 reply 尾注改为 `（${switchNote}，已从 X 切换到 Y 回复）`：QUOTA → 余额/配额用尽，NOT_FOUND → 模型不可用，其他 → reason.name。
+- `fallback_chain_desc` 三语言同步：补 60 秒同服务商节流、主模型冷却期直接走备用链、冷却表重启保留。
+- 版本 2026120888 / 5.7.6-etaexp.433。
+

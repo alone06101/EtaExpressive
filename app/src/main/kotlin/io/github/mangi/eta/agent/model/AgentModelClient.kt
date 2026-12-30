@@ -359,9 +359,14 @@ internal object AgentModelClient {
                         to = nextConfig.providerName.ifBlank { nextConfig.providerId },
                         reason = reason.name,
                     )
+                    val switchNote = when (reason) {
+                        AgentModelFailure.PermanentReason.QUOTA -> "余额/配额用尽"
+                        AgentModelFailure.PermanentReason.NOT_FOUND -> "模型不可用"
+                        else -> reason.name
+                    }
                     return ModelResponse.Text(
                         content = response.content +
-                            "\n\n（已从 ${config.providerName} 切换到 ${nextConfig.providerName} 回复）",
+                            "\n\n（${switchNote}，已从 ${config.providerName} 切换到 ${nextConfig.providerName} 回复）",
                         reasoningContent = response.reasoningContent,
                         transcript = response.transcript,
                     )
