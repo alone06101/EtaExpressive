@@ -61,6 +61,8 @@ class LinuxEnvironmentDoctorLinksTest {
             "ETA-STATE|jadx|BROKEN|chroot",
             "ETA-LINK|python3|/opt/eta/python/cpython-3.14-linux-aarch64-gnu/bin/python3.14",
             "ETA-LINK|jadx|../../../opt/eta/apk-analysis/current/jadx/bin/jadx",
+            "ETA-SMOKE|OK",
+            "ETA-WRITE|BROKEN",
         ).joinToString("\n")
         val links = LinuxEnvironmentDoctor.parseRootToolLinks(output)
         assertNotNull(links)
@@ -69,7 +71,13 @@ class LinuxEnvironmentDoctorLinksTest {
             "/opt/eta/python/cpython-3.14-linux-aarch64-gnu/bin/python3.14",
             links.targets["python3"],
         )
+        assertTrue(links!!.smokeOk == true)
+        assertTrue(links!!.writable == false)
         assertNull(LinuxEnvironmentDoctor.parseRootToolLinks("noise only"))
+        val smokeOnly = LinuxEnvironmentDoctor.parseRootToolLinks("ETA-SMOKE|OK")
+        assertNotNull(smokeOnly)
+        assertTrue(smokeOnly!!.smokeOk == true)
+        assertTrue(smokeOnly.broken.isEmpty())
     }
 
     @Test

@@ -664,3 +664,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 修法：`rootToolLinks` 两段输出——先 `busybox unshare -m … chroot <rootfs> /bin/sh -c` 扫 `/usr/local/bin` 打 `ETA-STATE|名字|OK|BROKEN|chroot`；再宿主 `readlink` 打 `ETA-LINK|名字|目标` 与 `ETA-STATE|…|host`。`parseRootToolLinks` 有 chroot 状态就用 chroot，没有再退回 host。
 - 单测：`root link scan output is parsed and chroot state wins`（host 说 BROKEN、chroot 说 OK → 取 OK）。
 - 版本 2026120894 / 5.7.6-etaexp.439。
+
+## 440 体检再加运行冒烟与可写性（2026-12-30）
+
+- 体检 7 项 → 9 项（root 可用时）：「运行冒烟」chroot 内 `/bin/sh -c 'echo eta-ok'` 比对回显；「rootfs 可写」chroot 内 `/tmp/.eta-doctor-probe` 写入再删。
+- 两者并进 439 的 chroot 段输出 `ETA-SMOKE|OK|BROKEN` / `ETA-WRITE|OK|BROKEN`；`RootToolLinks` 增 `smokeOk` / `writable`（可空 = 没跑到 chroot 段），`parseRootToolLinks` 返回条件放宽为「链接状态或 smoke/write 任一有值」。
+- 无 root（proot）时两项不显示，不会误报。
+- 单测更新 `root link scan output is parsed and chroot state wins`（加 smoke/write 断言与 smokeOnly 分支）。
+- 版本 2026120895 / 5.7.6-etaexp.440。

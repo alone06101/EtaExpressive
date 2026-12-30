@@ -117,6 +117,24 @@ internal object LinuxEnvironmentDoctor {
                     toolVersionLines.entries.joinToString(" · ") { entry -> entry.key + " " + entry.value }
                 },
             )
+            rootLinks?.smokeOk?.let { ok ->
+                checks += LinuxEnvironmentCheck(
+                    label = "运行冒烟",
+                    ok = ok,
+                    detail = if (ok) {
+                        "chroot 内 /bin/sh 可执行并回显"
+                    } else {
+                        "chroot 内 /bin/sh 执行失败（rootfs 半损坏）"
+                    },
+                )
+            }
+            rootLinks?.writable?.let { ok ->
+                checks += LinuxEnvironmentCheck(
+                    label = "rootfs 可写",
+                    ok = ok,
+                    detail = if (ok) "/tmp 可写" else "/tmp 写入失败（空间满或只读挂载）",
+                )
+            }
             val mirror = mirrorUrlFor(distribution)
             checks += checkMirror(mirror)
             AndroidAgentLogger.info(
@@ -147,6 +165,10 @@ internal object LinuxEnvironmentDoctor {
     internal data class RootToolLinks(
         val targets: Map<String, String>,
         val broken: List<String>,
+        /** chroot 内能否 spawn 子 sh 并拿到输出；null = 没跑到 chroot 段。 */
+        val smokeOk: Boolean? = null,
+        /** chroot 内 /tmp 能否写临时文件；null = 没跑到 chroot 段。 */
+        val writable: Boolean? = null,
     )
 
     /**
@@ -175,6 +197,18 @@ internal object LinuxEnvironmentDoctor {
                       printf "ETA-STATE|%s|BROKEN|chroot\n" "${'$'}eta_n"
                     fi
                   done
+                  eta_smoke=${'$'}(/bin/sh -c 'echo eta-ok' 2>/dev/null)
+                  if [ "${'$'}eta_smoke" = eta-ok ]; then
+                    printf "ETA-SMOKE|OK\n"
+                  else
+                    printf "ETA-SMOKE|BROKEN\n"
+                  fi
+                  if ( : > /tmp/.eta-doctor-probe ) 2>/dev/null; then
+                    rm -f /tmp/.eta-doctor-probe
+                    printf "ETA-WRITE|OK\n"
+                  else
+                    printf "ETA-WRITE|BROKEN\n"
+                  fi
                 ' 2>/dev/null
             fi
             for eta_f in "${'$'}eta_bin"/*; do
@@ -211,6 +245,8 @@ internal object LinuxEnvironmentDoctor {
         val targets = LinkedHashMap<String, String>()
         val chrootState = LinkedHashMap<String, Boolean>()
         val hostState = LinkedHashMap<String, Boolean>()
+        var smokeOk: Boolean? = null
+        var writable: Boolean? = null
         output.lineSequence().forEach { line ->
             when {
                 line.startsWith("ETA-LINK|") -> {
@@ -219,6 +255,12 @@ internal object LinuxEnvironmentDoctor {
                         val name = parts[1].trim()
                         if (name.isNotEmpty()) targets[name] = parts[2]
                     }
+                }
+                line.startsWith("ETA-SMOKE|") -> {
+                    smokeOk = line.split("|").getOrNull(1)?.trim() == "OK"
+                }
+                line.startsWith("ETA-WRITE|") -> {
+                    writable = line.split("|").getOrNull(1)?.trim() == "OK"
                 }
                 line.startsWith("ETA-STATE|") -> {
                     val parts = line.split("|")
@@ -236,8 +278,13 @@ internal object LinuxEnvironmentDoctor {
             }
         }
         val state = if (chrootState.isNotEmpty()) chrootState else hostState
-        if (state.isEmpty()) return null
-        return RootToolLinks(targets, state.filterValues { ok -> !ok }.keys.sorted().toList())
+        if (state.isEmpty() && smokeOk == null && writable == null) return null
+        return RootToolLinks(
+            targets = targets,
+            broken = state.filterValues { ok -> !ok }.keys.sorted().toList(),
+            smokeOk = smokeOk,
+            writable = writable,
+        )
     }
 
     /** 用 root 读到的链接目标串出版本行（uv 这类非链接脚本仍读文件头）。 */

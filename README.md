@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.439**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.440**。
 
+- 本版（etaexp.440）：体检再加两项真实故障面——「运行冒烟」（root shell 进 chroot 跑 `/bin/sh -c 'echo eta-ok'`，回显不上即 ✕）与「rootfs 可写」（chroot 内 `/tmp` 写探针文件再删）；两项只在 root 可用时出现，输出 `ETA-SMOKE|` / `ETA-WRITE|`，`parseRootToolLinks` 一并解析并补单测断言（含只有 smoke 无链接时的返回）。
 - 本版（etaexp.439）：修 438 剩下的 3 条假断链（python, python3, python3.14）——python 的版本目录 `cpython-3.14-linux-aarch64-gnu` 是指向绝对 `/opt/eta/python/cpython-3.14.7-…` 的符号链接，宿主侧 `test -e` 按手机根 `/opt` 解析必然失败，进了 chroot 才判得对。root 扫描改两段输出：先 `busybox chroot <rootfs> /bin/sh -c` 出 `ETA-STATE|名字|OK/BROKEN|chroot`，再宿主 `readlink` 出 `ETA-LINK|名字|目标` 与 host 状态；`parseRootToolLinks` 以 chroot 为准、chroot 段缺失才退回 host。补单测（chroot 与 host 冲突时取 chroot）。
 - 本版（etaexp.438）：修 437 「工具链接」整屏误报——App 进程是 `untrusted_app:s0:c74,c257,c512,c768`，root 创建的 rootfs 文件是 `app_data_file:s0`，读链接目标被 SELinux 拒（`avc denied { read } lnk_file app_data_file:s0`），`Files.readSymbolicLink` 抛异常后被当成断链，13 条全中。现在 `LinuxEnvironmentDoctor.rootToolLinks` 在有 root 时用 root shell 扫一遍（`readlink` + `test -e`，输出 `ETA-LINK|名字|目标|OK/BROKEN`），体检与弹窗重装按钮都改用它；`parseRootToolLinks` 可测，补单测 1 例；Java 回退路径改为「读不到链接目标判未知、不算断链」。
 - 本版（etaexp.437）：环境体检三项拓展——①断链归到所属工具（`LinuxEnvironmentDoctor.toolOwnersFor`：python3/uv→Python、node/npm/npx→Node、java/jadx/apktool→APK 分析、adb/ssh/go/rustc/kimi 同理），体检弹窗底部按 owner 给「重装 X」按钮，点击关窗并以 force=true 走 `startProfileInstall`/`startApkAnalysisInstall` 重装；②体检加「工具版本」行（`toolVersions` 从链接目标路径与 uv 壳脚本抽 3.14 / 26.8.1 / 0.12.7 这类版本号，断链不列）；③体检弹窗加「复制结果」写剪贴板，且安装/删除任务在 finally 自动重跑体检。补单测 2 例。
