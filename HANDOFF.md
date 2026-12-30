@@ -680,3 +680,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 修法：内层改双引号 `/bin/sh -c "echo eta-ok"`；去掉 `2>/dev/null`；去掉 `rm`，探针 `/tmp/.eta-doctor-probe` 留 0 字节。
 - 设备实测：`ETA-SMOKE|OK`、`ETA-WRITE|OK`、`exit=0`（13 条 ETA-STATE 之后）。
 - 版本 2026120896 / 5.7.6-etaexp.441。
+
+## 442 修迁移单测偶发 0 行：-shm 不能跨路径搬运（2026-12-30）
+
+- 现象：`DispatchSchemaDriftMigrationTest > productionBuilderMigratesVersion38WithoutWipingAnything` 偶发 `种子库 conversations 行数 expected:<1> but was:<0>`（437→438 那次 CI attempt1 红、rerun 绿）。
+- 根因：`copySeededDatabase` 把 `-shm` 一起搬到目标名。`-shm` 是 SQLite 运行期共享内存 WAL 索引，记着 mxFrame / nBackfill；搬到新路径后 SQLite 直接信任这份索引、跳过 WAL 重放判定，帧被当成「已回填」，目标库只剩建表语句、行数为 0。另 `helper.close()` 未显式回填 WAL，行可能还留在 `-wal` 里。
+- 修法：`copySeededDatabase` 只复制主文件与 `-wal`，目标侧先清 `-shm` / `-journal`；种子关库前执行 `PRAGMA wal_checkpoint(TRUNCATE)`；新增 `seedOnce` + `seed` 两层，`seed` 自证 `user_version` 与行数、三次重建仍不成立就抛 AssertionError 并打印库族文件大小；`purgeDatabaseFamily` 统一清 `<name>` 与 `<name>-seed-v38/39` 及 sidecar。
+- 版本 2026120897 / 5.7.6-etaexp.442。

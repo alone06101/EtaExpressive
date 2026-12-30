@@ -350,26 +350,41 @@ class DispatchSchemaDriftMigrationTest {
      */
     private fun copySeededDatabase(context: Context, from: String, to: String) {
         val src = context.getDatabasePath(from)
-        if (!src.isFile) return
+        check(src.isFile) { "种子主文件不存在：${src.path}" }
         val dst = context.getDatabasePath(to)
+        // -shm 是 SQLite 的共享内存 WAL 索引，记的是「这份库在某个运行期连接眼里的 mxFrame /
+        // nBackfill」，不能跨路径搬运：搬过去后 SQLite 直接信任这份索引、跳过 WAL 重放判定，
+        // 帧被当成「已回填」，新路径的库就只剩建表语句、行数是 0 —— 即偶发的
+        // 「种子库 conversations 行数 expected:<1> but was:<0>」。目标侧先清掉 -shm / -journal。
+        listOf("-shm", "-journal").forEach { suffix -> File(dst.path + suffix).delete() }
         src.copyTo(dst, overwrite = true)
-        listOf("-wal", "-shm").forEach { suffix ->
-            val sidecar = File(src.path + suffix)
-            val target = File(dst.path + suffix)
-            if (sidecar.isFile) sidecar.copyTo(target, overwrite = true) else target.delete()
-        }
+        val srcWal = File(src.path + "-wal")
+        val dstWal = File(dst.path + "-wal")
+        if (srcWal.isFile) srcWal.copyTo(dstWal, overwrite = true) else dstWal.delete()
     }
 
     private fun purgeProductionDatabase(context: Context) {
-        val db = context.getDatabasePath(dbName)
-        // 先走 Context.deleteDatabase 断开同名连接再清文件：只 unlink 主文件时，别的测试类
-        // 留下的 SQLite 连接仍持有 fd，WAL checkpoint 会把旧版本写回同一个路径。
-        context.deleteDatabase(dbName)
-        // 注意这里必须是 Kotlin 模板 ${db.path}：早先写成 ${'$'}{db.path} 会展开成字面量
-        // `${db.path}-wal`，等于从来没删过 -wal/-shm，残留连接一次 checkpoint 就能把旧
-        // 版本写回同一路径——那正是本组用例随机 expected:<44> but was:<5> 的来源之一。
-        listOf(db, File("${db.path}-wal"), File("${db.path}-shm"), File("${db.path}-journal"))
-            .forEach { it.delete() }
+        purgeDatabaseFamily(context, dbName)
+    }
+
+    /** 删掉某个库名及其全部 sidecar；种子库（`<name>-seed-vNN`）也跟着一起清。 */
+    private fun purgeDatabaseFamily(context: Context, name: String) {
+        val families = buildList {
+            add(name)
+            add("$name-seed-v38")
+            add("$name-seed-v39")
+        }
+        families.forEach { family ->
+            val db = context.getDatabasePath(family)
+            // 先走 Context.deleteDatabase 断开同名连接再清文件：只 unlink 主文件时，别的测试类
+            // 留下的 SQLite 连接仍持有 fd，WAL checkpoint 会把旧版本写回同一个路径。
+            context.deleteDatabase(family)
+            // 注意这里必须是 Kotlin 模板 ${db.path}：早先写成 ${'$'}{db.path} 会展开成字面量
+            // `${db.path}-wal`，等于从来没删过 -wal/-shm，残留连接一次 checkpoint 就能把旧
+            // 版本写回同一路径——那正是本组用例随机 expected:<44> but was:<5> 的来源之一。
+            listOf(db, File("${db.path}-wal"), File("${db.path}-shm"), File("${db.path}-journal"))
+                .forEach { it.delete() }
+        }
     }
 
     /** 当前代码编译出来的期望 schema 指纹：与全新安装一致，实体再漂移而版本号不动时本组测试即失败。 */
@@ -474,11 +489,51 @@ class DispatchSchemaDriftMigrationTest {
         helper.close()
     }
 
+    /**
+     * 造一份目标名上的种子库，并当场自证「user_version 正确 + conversations 恰 1 行」。
+     *
+     * 构造链上任何一步漏气（WAL 没回填、-shm 被误搬、路径上残留旧连接）都会让目标库变成
+     * 「表在、行数为 0」的空壳，现象就是偶发的
+     * 「种子库 conversations 行数 expected:<1> but was:<0>」。这里把自证收进构造本身：
+     * 不成立即清掉整个库名家族重建，三次仍不成直接红并带上磁盘现场，判定标准不放宽。
+     */
     private fun seed(
         context: Context,
         name: String,
         version: Int,
         stripDispatchParentColumn: Boolean = false,
+    ) {
+        var lastState: Pair<Int, Long>? = null
+        var lastError: Throwable? = null
+        repeat(3) {
+            purgeDatabaseFamily(context, name)
+            try {
+                seedOnce(context, name, version, stripDispatchParentColumn)
+                val state = readSeededState(context, name, version)
+                if (state.first == version && state.second == 1L) return
+                lastState = state
+            } catch (error: Throwable) {
+                lastError = error
+            }
+            EtaDatabase.closeForTests()
+        }
+        val db = context.getDatabasePath(name)
+        val files = listOf(db, File("${db.path}-wal"), File("${db.path}-shm"), File("${db.path}-journal"))
+            .joinToString { "${it.name}=${if (it.isFile) it.length().toString() else "缺"}" }
+        throw AssertionError(
+            "种子库构造失败：期望 user_version=$version / conversations=1，实际 " +
+                (lastState?.let { "user_version=${it.first} / conversations=${it.second}" } ?: "无法读取") +
+                (lastError?.let { "，异常=${it.message}" } ?: "") + "；文件：$files",
+            lastError,
+        )
+    }
+
+    /** 一次性构造：独立的 `-seed-vNN` 库写完、WAL 回填、关连接，再搬到目标名。 */
+    private fun seedOnce(
+        context: Context,
+        name: String,
+        version: Int,
+        stripDispatchParentColumn: Boolean,
     ) {
         // 种子库与目标库分离，理由同 v5 用例：同名路径的旧 SQLite 连接会把版本写回。
         val seedName = "$name-seed-v$version"
@@ -520,12 +575,17 @@ class DispatchSchemaDriftMigrationTest {
         FrameworkSQLiteOpenHelperFactory()
             .create(configuration)
             .also { helper ->
-                helper.writableDatabase
+                val db = helper.writableDatabase
+                // 关库前先把 WAL 回填进主文件：直接 close 时行可能还在 -wal 里，复制阶段就会
+                // 带着「主文件空壳 + 行在 WAL」的状态走，错位一次就是 0 行。
+                runCatching {
+                    db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor -> cursor.moveToFirst() }
+                }
                 helper.close()
             }
         // 关掉种子连接后复制到目标名：目标路径此前没有连接打开过，Room 读到的就是干净种子库。
         copySeededDatabase(context, seedName, name)
-        context.deleteDatabase(seedName)
+        purgeDatabaseFamily(context, seedName)
     }
 
     private companion object {
