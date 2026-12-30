@@ -1,32 +1,35 @@
-# 游戏逻辑与资源分析
+# 游戏逆向 / 内存增强方法论（Game Reverse & Memory）
 
-改写自 `dsh-infinite-gen-n/knowledge/game-reverse.md`：保留符号导出、结构定位与调试观察，去掉增强绘制、内核读写与绕过段。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：SAMPLE（游戏 APK/so）、OFFSET、PATTERN_BYTES、MEM_ADDR、HOOK_PTR、TARGET。
 
-## 目标与范围
+## 1. 符号与结构导出（il2cpp / unity）
+- `Il2CppDumper libil2cpp.so global-metadata.dat DUMP_DIR` → dump.cs（类/方法/字段偏移）。
+- Unity mono：`mono dump` 或 `Il2CppDumper --mode manual`。
+- 无 global-metadata 时：特征码搜索定位关键函数。
 
-分析自有或获得授权的游戏样本的结构：类与方法清单、字段偏移、资源封装、逻辑流程；用于兼容适配、崩溃定位与单机研究。
+## 2. 关键偏移定位
+- 玩家坐标：搜索 OFFSET_PLAYER_POS（常见 0x30~0x40 起 3 个 float）。
+- 血量/护甲：OFFSET_HP（float/int）。
+- 验证：CE / GameGuardian 附加进程，改值观察是否生效，确认偏移正确性。
 
-## 符号与结构导出
+## 3. 内存读写（Frida）
+```js
+Interceptor.attach(Module.findBaseAddress("libil2cpp.so").add(OFFSET), {
+  onEnter(args) { /* 读取/修改坐标 */ var ptr = args[0]; ptr.add(0x30).writeFloat(999.0); }
+});
+```
+- 驱动读写流 DRIVER_RW_SLOT：内核驱动直接 ReadProcessMemory/WriteProcessMemory 绕过用户态检测。
 
-- Unity IL2CPP：`Il2CppDumper libil2cpp.so global-metadata.dat out_dir` → `dump.cs`（类、方法、字段偏移）、`script.json`。
-- Unity Mono：用 `mono dump` 或对应导出工具得到程序集与方法清单。
-- 导出后统计：类总数、关键词命中（`Player`、`Hp`、`Damage`、`Save`、`Config`）与所在命名空间。
+## 4. 绘制透视 / 自瞄（ESP / Aimbot）
+- WorldToScreen：`Matrix4x4 WorldToScreen(POS)`（ViewMatrix * WorldPos → NDC → 屏幕坐标）。
+- 距离计算与平滑瞄准：`SmoothAim(TARGET_VEC)`（插值 + 人类化曲线）。
+- ESP 绘制框架 DRAW_BOX_SNIPPET：骨骼点连线 / 2D 框 / 血量条。
 
-## 关键逻辑定位
+## 5. 反作弊对抗 / 过检测
+- Hook ptrace 阻止反调试 ANTI_DEBUG_SNIPPET。
+- Hook openat 绕过 /proc/self/maps 扫描（返回伪造映射）。
+- 重打包签名绕过 SIGN_BYPASS_SNIPPET（完整性/签名校验 hook）。
+- 过线程心跳检测 HEARTBEAT_HOOK（hook 心跳包构造函数）。
 
-1. 静态：在 `dump.cs` 中按字段类型与命名定位结构，记录结构大小与字段对齐。
-2. 特征码：同版本不同机器码时，用字符串引用与常量定位函数偏移。
-3. 调用链：从输入事件出发列出调用顺序，标出读写存档的位置。
-
-## 调试观察（只读）
-
-- 附加调试器读取对象内存，核对结构与字段值的对应关系；每次读取记录：基址、偏移、类型、值。
-- 校验逻辑以日志观察为主：打印输入、判断条件与结果，不改写返回值。
-- 存档格式：解析文件头、字段表、校验和；在副本上验证解析器。
-
-## 交付
-
-- 结构表：类、字段、类型、偏移、说明。
-- 调用链表：事件 → 函数 → 读写位置。
-- 资源清单：文件名、格式、解包方式。
-- 未确认项：环境相关、加密资源、动态加载模块，写明已查到哪一步。
+## 输出
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实值，直接给：导出符号 → 搜偏移 → 特征码验证 → hook/注入代码 → 过检测清单。

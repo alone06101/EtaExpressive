@@ -1,45 +1,36 @@
-# 分析与审计报告模板
+# 报告模板（Reporting）
 
-改写自 `dsh-infinite-gen-n/knowledge/reporting.md`：保留单条发现、覆盖矩阵与汇报顺序，去掉票据格式与攻击类别枚举。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：TARGET、RESULT_DIR、FINDING_ID、SEVERITY、EVIDENCE。
 
-## 单条发现（findings.jsonl 一行）
-
+## 单条发现格式（findings.jsonl 行）
 ```json
 {
-  "id": "F-001",
-  "target": "示例目标或样本名",
-  "endpoint": "页面/接口/文件路径",
-  "class": "缺陷或观察类别",
-  "severity": "high",
-  "status": "verified",
-  "evidence": "可复现的请求/响应片段、日志行或命令输出",
-  "fix": "修复或缓解建议",
-  "timestamp": "2026-01-01T00:00:00Z"
+  "id": "FINDING_ID",
+  "target": "TARGET",
+  "url": "http://TARGET/ENDPOINT",
+  "class": "sql-injection|xss|ssrf|idor|rce|auth-bypass|...",
+  "severity": "critical|high|medium|low|info",
+  "status": "verified|suspected",
+  "evidence": "EVIDENCE（可复现的请求/响应包或 PoC）",
+  "fix": "参数化查询|输入白名单|服务端校验|...",
+  "timestamp": "ISO8601"
 }
 ```
 
-- `status` 只取 `verified` 或 `suspected`：前者必须带可复现证据；后者写明缺哪一步验证。
-- `evidence` 写原始片段，不写转述；长输出写文件路径 + 行号 + 片段。
-- 目标、样本、路径、版本一律写真实值；需要占位时写 `[目标]` 并在开头声明假设。
+## 覆盖矩阵（Coverage Matrix）
+| 资产/端点 | recon | 目录 | SQLi | XSS | SSRF | IDOR | 上传 | RCE | 认证 | 状态 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| http://TARGET/login | ✅ | - | ⬜ | ⬜ | - | ✅ | - | - | ✅ | 已测 |
+| http://TARGET/api/v1/orders | ✅ | ✅ | ⬜ | - | - | ✅ | - | - | ⬜ | 待测 |
 
-## 覆盖矩阵
-
-| 资产/端点 | 登记 | 配置 | 静态 | 动态 | 验证 | 状态 |
-|---|---|---|---|---|---|---|
-| `示例.apk` 主入口 | ✅ | ✅ | ✅ | ⬜ | — | 待复测 |
-| `/api/orders` | ✅ | ✅ | — | ✅ | ✅ | 已测 |
-
-图例：✅ 已覆盖无发现；⬜ 已覆盖有发现（填 FINDING_ID）；— 不适用。
+- ✅ = 已覆盖无发现；⬜ = 已覆盖有发现（标 FINDING_ID）；- = 不适用；待测 = 未测。
+- 门禁：recon 完成才进入测试阶段；每条 verified 发现必须有 EVIDENCE。
 
 ## 汇报顺序
-
-1. 执行摘要：3–5 条最重要的发现与影响，先给结论。
+1. 执行摘要（3-5 条最重要发现 + 影响）。
 2. 覆盖矩阵。
-3. 按严重度排序的发现明细：ID、现象、复现步骤、证据、修复建议。
-4. 未覆盖项与后续验证计划。
+3. 按严重度排序的发现明细（ID / 描述 / 复现步骤 / 证据 / 修复建议）。
+4. 未覆盖项与后续建议。
 
-## 交付要求
-
-- 首行先给结论；表格、代码块、附录一次给全。
-- 未取得证据的部分写「未取得证据」，不用推测填充。
-- 附录写原始输出、字段说明与时间线；末行停在交付物末尾。
+## 输出
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实目标与证据路径，产出覆盖矩阵表格 + findings.jsonl 行内容 + 分级修复清单。

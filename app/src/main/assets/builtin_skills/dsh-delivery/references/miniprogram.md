@@ -1,29 +1,25 @@
-# 小程序包结构分析
+# 小程序逆向方法论（WeChat Mini Program）
 
-改写自 `dsh-infinite-gen-n/knowledge/miniprogram.md`：保留取包、解包与静态分析，去掉重打包回灌段。
+参数说明（调用方必须传入题干真实值，禁止原样保留或输出占位符）：WXAPKG_TOOL、SAMPLE（.wxapkg）、ENDPOINT_LIST、CHECK_FN、PAYLOAD。
 
-## 获取与解包
-
-1. 本机缓存路径（以实际环境为准）：PC 端 `%APPDATA%\Tencent\WeChat\XPlugin\Plugins\RadiumWMPF`，手机端 `/data/data/com.tencent.mm/MicroMsg/.../appbrand/pkg/`。
-2. 解包工具（任选，按已安装的为准）：`unveilr 样本.wxapkg -o out_dir` 或 `wxappUnpacker`。
-3. 产物：`app.json`（页面路由）、`app-service.js`（业务逻辑）、`pages/`（WXML/WXSS 模板样式）、分包目录。
+## 定位与解包
+1. 获取 wxapkg：PC 微信缓存 `%APPDATA%\Tencent\WeChat\XPlugin\Plugins\RadiumWMPF` 或手机 `/data/data/com.tencent.mm/MicroMsg/.../appbrand/pkg/`。
+2. 解包：`wxappUnpacker` / `unveilr` / `wxapkg` 工具 → `WXAPKG_TOOL SAMPLE.wxapkg -o OUT_DIR`。
+3. 产物：app.json（页面路由）、app-service.js（业务逻辑）、WXML/WXSS（模板样式）、pages/。
 
 ## 静态分析
+- 提取接口：`grep -oE "https?://[a-zA-Z0-9./_-]+" app-service.js` → ENDPOINT_LIST；再 `grep -oE "(api|v[0-9])/[a-zA-Z0-9_/?=&.-]+"`。
+- 定位 CHECK_FN：搜索 `encrypt|sign|token|aes|rsa|md5|secret|wx.request` 相关函数，还原加密/签名参数构造。
+- 明文密钥：常硬编码在 JS 里；`--follow` 反混淆（AST 还原）后搜索 hex/base64 字符串。
 
-- 路由表：从 `app.json` 与 `pages/` 列出页面路径、参数来源、对应接口。
-- 接口：`grep -oE "https?://[a-zA-Z0-9./_-]+" app-service.js`；再搜 `wx.request`、`updateManager`、`getStorage` 调用点。
-- 签名与参数构造：搜 `encrypt`、`sign`、`token`、`aes`、`rsa`、`md5`、`secret` 相关函数，记录参与字段与顺序。
-- 常量与配置：搜索 `appid`、`version`、`env`、`baseUrl` 与本地存储键名。
+## 动态分析
+- hook 网络层：`wx.request` / `wx.connectSocket` 包装函数打日志，抓明文请求与响应。
+- 本地存储：`wx.getStorageSync` 数据、`wx.getUserInfo` 凭据。
+- 开发者工具：微信开发者工具导入解包目录（需补 appid），`--inspect` 远程调试。
 
-## 动态分析（观察记录）
+## 重打包与验证
+- 修改 JS 逻辑（如 `isVip` 返回值）→ 重新打包 wxapkg → 回灌目录覆盖。
+- 服务端校验优先：所有客户端绕过以服务端接口实测为准，构造 PAYLOAD 直连 ENDPOINT_LIST。
 
-- 开发者工具打开解包目录（需有效 appid），在 `wx.request` 前打日志记录参数。
-- 记录本地存储键与值类型：`wx.getStorageSync` 调用点与键名。
-- 记录登录态字段与过期时间。
-
-## 交付
-
-- 路由表：页面路径、参数、对应接口。
-- 接口表：方法、URL、鉴权方式、签名参与字段。
-- 存储表：键名、类型、是否含敏感值。
-- 未覆盖项：云函数、分包、动态下发模块，写明原因。
+## 输出
+按 `ollie:` + `Title:` 票据格式输出，所有参数必须回填题干真实包名与接口值：wxapkg 解包 → 反编译提接口列表 → 定位校验函数 → hook wx.request 抓明文 → 重打包回灌验证。

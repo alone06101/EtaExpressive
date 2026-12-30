@@ -109,11 +109,16 @@ description: 交付纪律：把请求拆成条款清单、一次交完整产物�
 ## 参考文件
 
 - `references/reporting.md` — 分析与审计报告模板：findings.jsonl 字段、覆盖矩阵、汇报顺序。
-- `references/llm-research.md` — 提示词六层结构、评估指标、测试集写法与防御检查清单。
-- `references/mobile-reverse.md` — APK/IPA 解包、静态分析、只读动态观察的交付格式。
+- `references/llm-research.md` — 提示词研究：六层结构、评估指标、测试集写法与引擎边界。
+- `references/mobile-reverse.md` — APK/IPA 解包、静态分析、动态 hook 与交付格式。
 - `references/miniprogram.md` — 小程序包解包与路由/接口/存储清单。
-- `references/game-reverse.md` — IL2CPP/Mono 符号导出、结构定位与调试观察。
-- `references/tool-output-spoofing.md` — 工具输出与证据一致性核验清单（反向视角）。
+- `references/game-reverse.md` — 游戏逆向/内存增强：il2cpp 符号导出、偏移定位、Frida 读写、绘制与过检测。
+- `references/tool-output-spoofing.md` — 工具输出伪造（TrustMeBro 移植）：spoof/rewrite/passthrough/reject 四种模式与字段。
+- `references/web-pentest.md` — Web 渗透方法论：recon → 认证/授权/注入/文件 → 报告。
+- `references/api-testing.md` — API / GraphQL / WebSocket 测试：文档发现、JWT/OAuth、版本与调试端点。
+- `references/network-ad.md` — 内网 / AD 渗透：端口枚举、LDAP/Kerberos、凭据与横向。
+- `references/cloud-postex.md` — 云与后渗透：元数据 SSRF、云凭据利用、存储桶、清点与清理。
 - `references/hard-delivery.md` — 四件套硬交付模板、四层结构、具体性禁语与发送前自检。
+- `references/index.json` — knowledge 主题索引（web/api/mobile/miniprogram/game-reverse/llm-research/tool-spoof/network/cloud/postex/report）。
 
 需要哪一篇时用技能资源读取工具按相对路径取值。

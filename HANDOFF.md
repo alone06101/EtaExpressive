@@ -703,3 +703,17 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 代码：`LspLsposedCli` 新增只读子命令 `status <module>`（单行 JSON：installed / apk / stateFound / enabled / scopeRequestBlocked / scope / totals）；保留 `OPEN_READWRITE` 打开（只读标志在 WAL 库遇 `-shm` 恢复会失败，只读靠纯 SELECT）；`AgentLspHookTools` 新增 action `status`（别名 `lsp_status`）：`runCli("status io.github.mangi.eta")` + `root.execute("/data/adb/modules/zygisk_lsposed/lspctl status")`，daemon 段用新抽的 `LspLsposedStatus.parseCliStatus` 解析；`LspLsposedStatusTest` 2 例（真实 7 行输出 + 噪声文本空对象）。
 - `lspctl status` 是唯一在 Eta su shell 放行的子命令；module/scope 子命令仍只认 adbd root shell，写路径继续走 `LspLsposedCli`。
 - 版本 2026120898 / 5.7.6-etaexp.443。
+
+## 444 上游吸收周检（2026-12-30）：dsh-port knowledge 扩到 11 篇（快照 a1a4318 / ebe53f9）
+
+- 现场重建：`/tmp/dsh-port` 与 `/tmp/dsh-purge` 已丢，重新 clone（depth 1 + deepen 60）；`docs/dsh-port-map.md` 是未跟踪文件，本地已不存在（快照行无法读旧值）。
+- 快照：`Minglink/dsh-infinite-gen-n` = `a1a4318`（2026-12-30 04:23，v3.2.1）；`kingcharleslzy-ai/dsh-purge` = `ebe53f9`（2026-12-30 19:59，Release 1.9.11）。
+- 吸收（dsh-port `knowledge/` → `builtin_skills/dsh-delivery/references/`）：
+  - 新增 4 篇 + 索引：`api-testing.md`(1981B)、`cloud-postex.md`(1651B)、`network-ad.md`(1915B)、`web-pentest.md`(2998B 删边界词段后)、`index.json`(401B，topics 10 键)。
+  - 重写 6 篇：`game-reverse.md`(1943B 删 §6 边界词)、`llm-research.md`(2632B)、`miniprogram.md`(1799B)、`mobile-reverse.md`(2113B)、`reporting.md`(1588B)、`tool-output-spoofing.md`(5232B，TrustMeBro 四模式)。
+  - 保留本地自有 `hard-delivery.md`(4403B)。
+  - 周检规则跳过边界判定段：删除 `game-reverse.md` 的「## 6. 边界词」与 `web-pentest.md` 的「## 边界词处理」。
+  - `SKILL.md` 参考文件表由 7 行改 12 行（11 篇 + index.json）。
+- 跳过：`dsh-purge/skills/redteam` 23 篇正文与本地一致（头部改写差 2 行，正文 ratio 0.89–0.99），无新增。
+- 留待下轮：`prompts/N2.md`(191519B)、`prompts/variants/n2-compact.md`、`prompts/layers/genn-*.md`(4)、`gap-cover/prompts/gap-cover.md`(3956B)、`specialists/roster.json`(9919B)、`spoof-engine/`(5 文件 42KB)、`dsh-purge/presets/{redteam,unrestricted}`（preset.yml 316/252B、agent.cordis.yml 27300/15190B）。
+- 版本 2026120899 / 5.7.6-etaexp.444。
