@@ -646,12 +646,15 @@ internal fun LinuxEnvironmentScreen(
         }
     }
 
-    doctorChecks?.let { checks ->
-        val brokenLinks = remember(checks, selectedDistribution) {
-            LinuxEnvironmentDoctor.brokenToolLinks(appContext, selectedDistribution)
+    var doctorBrokenLinks by remember { mutableStateOf<List<String>>(emptyList()) }
+    LaunchedEffect(doctorChecks, selectedDistribution) {
+        if (doctorChecks != null) {
+            doctorBrokenLinks = LinuxEnvironmentDoctor.brokenToolLinksResolved(appContext, selectedDistribution)
         }
-        val brokenOwners = remember(brokenLinks) {
-            LinuxEnvironmentDoctor.toolOwnersFor(brokenLinks)
+    }
+    doctorChecks?.let { checks ->
+        val brokenOwners = remember(doctorBrokenLinks) {
+            LinuxEnvironmentDoctor.toolOwnersFor(doctorBrokenLinks)
         }
         EtaDialog(
             show = true,

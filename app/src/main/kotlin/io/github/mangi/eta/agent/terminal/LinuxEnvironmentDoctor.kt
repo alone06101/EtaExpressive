@@ -86,7 +86,16 @@ internal object LinuxEnvironmentDoctor {
                 detail = shell?.let { "有 /$it" } ?: "缺失（rootfs 可能半损坏）",
             )
             val toolBin = File(rootfsTree, "usr/local/bin")
-            val brokenTools = brokenToolLinks(rootfsTree)
+            // App 进程的 SELinux 上下文（untrusted_app:s0:c74,…）读不到 root 创建的链接目标
+            // （avc denied { read } lnk_file app_data_file:s0），File.exists 会把全部链接判成断链。
+            // 有 root 时走一次 root shell 扫描，拿真实环境里的结果；拿不到再回退 Java 侧检查。
+            val rootLinks = rootToolLinks(rootfsTree)
+            val brokenTools = rootLinks?.broken ?: brokenToolLinks(rootfsTree)
+            AndroidAgentLogger.info(
+                "linux doctor links: source=" + (if (rootLinks != null) "root" else "java") +
+                    " total=" + (rootLinks?.targets?.size ?: 0) +
+                    " broken=" + brokenTools.size,
+            )
             checks += LinuxEnvironmentCheck(
                 label = "工具链接",
                 ok = toolBin.isDirectory && brokenTools.isEmpty(),
@@ -97,7 +106,8 @@ internal object LinuxEnvironmentDoctor {
                         "（在可选工具里重装对应项即可恢复）"
                 },
             )
-            val toolVersionLines = toolVersions(rootfsTree)
+            val toolVersionLines = rootLinks?.let { versionLinesFromTargets(it.targets, rootfsTree) }
+                ?: toolVersions(rootfsTree)
             checks += LinuxEnvironmentCheck(
                 label = "工具版本",
                 ok = true,
@@ -126,6 +136,88 @@ internal object LinuxEnvironmentDoctor {
      */
     internal fun brokenToolLinks(context: Context, distribution: LinuxDistribution): List<String> =
         brokenToolLinks(File(LinuxEnvironmentPaths.environmentDir(context, distribution), "rootfs"))
+
+    /** 有 root 走 root 视角、无 root 回退 Java 视角的断链列表（UI 重装按钮用这份）。 */
+    suspend fun brokenToolLinksResolved(context: Context, distribution: LinuxDistribution): List<String> {
+        val rootfsTree = File(LinuxEnvironmentPaths.environmentDir(context, distribution), "rootfs")
+        return rootToolLinks(rootfsTree)?.broken ?: brokenToolLinks(rootfsTree)
+    }
+
+    /** root shell 扫出来的链接真相：链接名 → 目标串，以及断链名。 */
+    internal data class RootToolLinks(
+        val targets: Map<String, String>,
+        val broken: List<String>,
+    )
+
+    /**
+     * root shell 扫 `<rootfs>/usr/local/bin`：`readlink` 拿目标、`test -e` 判存在。
+     *
+     * root（ksu 域）不受 App 的 MCS 类别限制，能读到 root 创建的链接目标；
+     * 拿不到 root（proot 后端或无授权）时返回 null，调用方回退 Java 侧检查。
+     */
+    private suspend fun rootToolLinks(rootfsTree: File): RootToolLinks? {
+        if (!TerminalRuntime.rootAvailable) return null
+        val binPath = File(rootfsTree, "usr/local/bin").absolutePath
+        val command = """
+            [ "${'$'}(id -u)" = 0 ] || exit 97
+            eta_root='${rootfsTree.absolutePath}'
+            eta_bin='$binPath'
+            [ -d "${'$'}eta_bin" ] || exit 98
+            for eta_f in "${'$'}eta_bin"/*; do
+              [ -L "${'$'}eta_f" ] || continue
+              eta_n="${'$'}{eta_f##*/}"
+              eta_t=${'$'}(readlink "${'$'}eta_f" 2>/dev/null) || continue
+              [ -n "${'$'}eta_t" ] || continue
+              case "${'$'}eta_t" in
+                /*) eta_p="${'$'}eta_root${'$'}eta_t" ;;
+                *) eta_p="${'$'}eta_bin/${'$'}eta_t" ;;
+              esac
+              if [ -e "${'$'}eta_p" ]; then
+                printf 'ETA-LINK|%s|%s|OK\n' "${'$'}eta_n" "${'$'}eta_t"
+              else
+                printf 'ETA-LINK|%s|%s|BROKEN\n' "${'$'}eta_n" "${'$'}eta_t"
+              fi
+            done
+        """.trimIndent()
+        val result = runCatching {
+            InstallerShellRunner.run(command, 20, TerminalEnvironment.ANDROID)
+        }.getOrNull() ?: return null
+        if (result.exitCode != 0) return null
+        return parseRootToolLinks(result.output)
+    }
+
+    /** 解析 root 扫描输出（`ETA-LINK|名字|目标|OK|BROKEN`），噪声行忽略。 */
+    internal fun parseRootToolLinks(output: String): RootToolLinks? {
+        val targets = LinkedHashMap<String, String>()
+        val broken = ArrayList<String>()
+        output.lineSequence().forEach { line ->
+            if (!line.startsWith("ETA-LINK|")) return@forEach
+            val parts = line.split("|")
+            if (parts.size < 4) return@forEach
+            val name = parts[1].trim()
+            if (name.isEmpty()) return@forEach
+            targets[name] = parts[2]
+            if (parts[3].trim() == "BROKEN") broken += name
+        }
+        if (targets.isEmpty()) return null
+        return RootToolLinks(targets, broken.sorted())
+    }
+
+    /** 用 root 读到的链接目标串出版本行（uv 这类非链接脚本仍读文件头）。 */
+    private fun versionLinesFromTargets(targets: Map<String, String>, rootfsTree: File): Map<String, String> {
+        val toolBin = File(rootfsTree, "usr/local/bin")
+        val result = LinkedHashMap<String, String>()
+        TOOL_VERSION_LINKS.forEach { (linkName, label) ->
+            val target = targets[linkName]
+            if (target != null) {
+                result[label] = VERSION_PATTERN.find(target)?.value ?: "已安装"
+            } else {
+                val version = scriptVersion(File(toolBin, linkName))
+                if (version != null) result[label] = version
+            }
+        }
+        return result
+    }
 
     /** 从 `/usr/local/bin` 链接目标路径里读出版本号：python 3.14、node 26.8.1、uv 0.12.7 … */
     internal fun toolVersions(rootfsTree: File): Map<String, String> {
@@ -213,13 +305,15 @@ internal object LinuxEnvironmentDoctor {
             .sortedBy { it.name }
             .filter { entry ->
                 if (!Files.isSymbolicLink(entry.toPath())) return@filter false
+                // 读不到链接目标（SELinux 拒 read on lnk_file）时判为未知，不当断链，避免整屏误报。
                 val link = runCatching { Files.readSymbolicLink(entry.toPath()).toString() }.getOrNull()
-                val resolved = when {
-                    link == null -> null
-                    link.startsWith("/") -> File(rootfsTree, link.removePrefix("/"))
-                    else -> File(entry.parentFile, link)
+                    ?: return@filter false
+                val resolved = if (link.startsWith("/")) {
+                    File(rootfsTree, link.removePrefix("/"))
+                } else {
+                    File(entry.parentFile, link)
                 }
-                resolved == null || !resolved.exists()
+                !resolved.exists()
             }
             .map { it.name }
     }

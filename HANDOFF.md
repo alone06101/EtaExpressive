@@ -647,3 +647,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 新字符串 `linux_doctor_copy` / `linux_doctor_copy_done` / `linux_doctor_reinstall_hint` / `linux_doctor_reinstall`（三语言），`linux_doctor_summary` 同步补「工具链接」。
 - 单测 `LinuxEnvironmentDoctorLinksTest` 新增：`broken links map to the tool that owns them`、`tool versions come from link targets and wrapper scripts`。
 - 版本 2026120892 / 5.7.6-etaexp.437。
+
+## 438 修 437 工具链接整屏误报（SELinux 读 lnk_file 被拒）（2026-12-30）
+
+- 现象：437 装机后体检「工具链接」报 13 个断链（apktool, baksmali, fd, jadx, java, kimi …），但 root shell 里 `test -e` 全存在。
+- 根因：App 进程上下文 `u:r:untrusted_app:s0:c74,c257,c512,c768`，root 创建的 rootfs 文件是 `u:object_r:app_data_file:s0`（无 categories）；`Files.readSymbolicLink` 被 SELinux 拒（`avc: denied { read } … tclass=lnk_file`）→ 旧代码 `link == null -> 断链`，13 条全中；`toolVersions` 也因此只剩 uv（壳脚本非链接）。
+- 修法：`LinuxEnvironmentDoctor.rootToolLinks(rootfsTree)` 在 `TerminalRuntime.rootAvailable` 时用 root shell 扫 `usr/local/bin`（`readlink` + `test -e`，输出 `ETA-LINK|name|target|OK|BROKEN`），`parseRootToolLinks` 解析；体检行与 `brokenToolLinksResolved`（弹窗重装按钮）都走它；无 root 回退 Java 版且「读不到目标判未知不算断链」。
+- 版本行：`versionLinesFromTargets` 用 root 读到的 target 串出版本（python3 3.14 / node 26.8.1 / java 已安装），uv 仍走脚本头解析。
+- 单测：`root link scan output is parsed and noise is ignored`。
+- 版本 2026120893 / 5.7.6-etaexp.438。

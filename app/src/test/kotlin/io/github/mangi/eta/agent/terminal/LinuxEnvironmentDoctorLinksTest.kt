@@ -3,6 +3,8 @@ package io.github.mangi.eta.agent.terminal
 import java.io.File
 import java.nio.file.Files
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -47,6 +49,26 @@ class LinuxEnvironmentDoctorLinksTest {
         } finally {
             root.deleteRecursively()
         }
+    }
+
+    @Test
+    fun `root link scan output is parsed and noise is ignored`() {
+        val output = listOf(
+            "bash: warning: something",
+            "ETA-LINK|node|/opt/eta/node/26.8.1/bin/node|OK",
+            "ETA-LINK|java|../../../opt/eta/apk-analysis/current/bin/java|BROKEN",
+        ).joinToString("\n")
+        val links = LinuxEnvironmentDoctor.parseRootToolLinks(output)
+        assertNotNull(links)
+        assertEquals(
+            mapOf(
+                "node" to "/opt/eta/node/26.8.1/bin/node",
+                "java" to "../../../opt/eta/apk-analysis/current/bin/java",
+            ),
+            links!!.targets,
+        )
+        assertEquals(listOf("java"), links.broken)
+        assertNull(LinuxEnvironmentDoctor.parseRootToolLinks("noise only"))
     }
 
     @Test
