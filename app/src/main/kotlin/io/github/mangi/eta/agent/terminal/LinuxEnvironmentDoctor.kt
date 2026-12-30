@@ -197,14 +197,13 @@ internal object LinuxEnvironmentDoctor {
                       printf "ETA-STATE|%s|BROKEN|chroot\n" "${'$'}eta_n"
                     fi
                   done
-                  eta_smoke=${'$'}(/bin/sh -c 'echo eta-ok' 2>/dev/null)
+                  eta_smoke=${'$'}(/bin/sh -c "echo eta-ok")
                   if [ "${'$'}eta_smoke" = eta-ok ]; then
                     printf "ETA-SMOKE|OK\n"
                   else
                     printf "ETA-SMOKE|BROKEN\n"
                   fi
-                  if ( : > /tmp/.eta-doctor-probe ) 2>/dev/null; then
-                    rm -f /tmp/.eta-doctor-probe
+                  if ( : > /tmp/.eta-doctor-probe ); then
                     printf "ETA-WRITE|OK\n"
                   else
                     printf "ETA-WRITE|BROKEN\n"

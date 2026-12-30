@@ -672,3 +672,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 无 root（proot）时两项不显示，不会误报。
 - 单测更新 `root link scan output is parsed and chroot state wins`（加 smoke/write 断言与 smokeOnly 分支）。
 - 版本 2026120895 / 5.7.6-etaexp.440。
+
+## 441 修 440 冒烟/可写不出现：chroot 内没有 /dev/null 也没有 rm（2026-12-30）
+
+- 现象：440 装机后 18:30:49 的体检仍是 7 项，没有「运行冒烟」「rootfs 可写」；links 行仍是 source=root total=13 broken=0。
+- 根因：chroot 内 `/dev/null` 打不开（`/bin/sh: 1: cannot create /dev/null: Permission denied`）、`rm` 不在精简 rootfs 的 PATH 里；`eta_smoke=$(/bin/sh -c 'echo eta-ok' 2>/dev/null)` 的重定向失败让 chroot 的 dash 以 exit 2 中断，13 条 ETA-STATE 之后的 ETA-SMOKE/ETA-WRITE 全丢。单引号还会被外层单引号提前闭合，实际跑成 `sh -c echo eta-ok`。
+- 修法：内层改双引号 `/bin/sh -c "echo eta-ok"`；去掉 `2>/dev/null`；去掉 `rm`，探针 `/tmp/.eta-doctor-probe` 留 0 字节。
+- 设备实测：`ETA-SMOKE|OK`、`ETA-WRITE|OK`、`exit=0`（13 条 ETA-STATE 之后）。
+- 版本 2026120896 / 5.7.6-etaexp.441。
