@@ -3852,4 +3852,6 @@
   <string name="fallback_chain_cooldown">#%1$d · cooling down, %2$d min left</string>
   <string name="fallback_chain_reset_cooldown">Reset all cooldowns</string>
   <string name="fallback_chain_clear_last_used">Clear last fallback record</string>
+  <string name="fallback_chain_primary">Current primary: %1$s</string>
+  <string name="fallback_chain_primary_cooling">Primary %1$s is cooling down, %2$d min left — the next message skips straight to the fallback chain</string>
 </resources>

@@ -603,3 +603,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 单测：`cooldown store round trips and drops invalid entries`。
 - 版本 2026120886 / 5.7.6-etaexp.431。
 
+## 432 备用链页主模型状态（2026-12-29）
+
+- `FallbackChainSettingsScreen` 加 `primaryText` / `primaryCoolingMinutes` 状态，`LaunchedEffect(refreshTick)` 里 `RuntimeConfigRepository.currentRuntimeConfig()` 取当前主模型（providerName / model），`AgentModelFallback.cooldownRemaining` 判冷却。
+- 链列表上方加一行 `EtaText`：非冷却显示 `fallback_chain_primary`（当前主模型：%1$s），冷却中显示 `fallback_chain_primary_cooling`（主模型 %1$s 冷却中 · 剩余 %2$d 分钟，下一条消息会直接走备用链）。
+- 三语言 strings 各加 2 条。
+- 版本 2026120887 / 5.7.6-etaexp.432。
+

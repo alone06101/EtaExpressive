@@ -11,6 +11,7 @@ import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -22,6 +23,7 @@ import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.AgentModelFallback
 import io.github.mangi.eta.agent.model.FallbackTarget
 import io.github.mangi.eta.data.repository.ProviderRepository
+import io.github.mangi.eta.data.repository.RuntimeConfigRepository
 import io.github.mangi.eta.ui.adaptive.EtaClickableRow
 import io.github.mangi.eta.ui.adaptive.EtaGroupHorizontalPadding
 import io.github.mangi.eta.ui.adaptive.EtaScaffoldPage
@@ -69,6 +71,16 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
         chain = next
         AgentModelFallback.saveChain(next)
     }
+    var primaryText by remember { mutableStateOf("") }
+    var primaryCoolingMinutes by remember { mutableStateOf(0) }
+    LaunchedEffect(refreshTick) {
+        val cfg = runCatching { RuntimeConfigRepository.currentRuntimeConfig() }.getOrNull()
+        if (cfg != null) {
+            primaryText = "${cfg.providerName.ifBlank { cfg.providerId }} / ${cfg.model}"
+            val remaining = AgentModelFallback.cooldownRemaining(FallbackTarget(cfg.providerId, cfg.model))
+            primaryCoolingMinutes = if (remaining <= 0L) 0 else ((remaining + 59_999L) / 60_000L).toInt()
+        }
+    }
     EtaScaffoldPage(title = stringResource(R.string.fallback_chain_title), onBack = onBack) {
         item {
             Column(
@@ -81,6 +93,20 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                     ),
                 verticalArrangement = Arrangement.spacedBy(EtaSegmentedGroupSpacing),
             ) {
+                if (primaryText.isNotBlank()) {
+                    EtaText(
+                        text = if (primaryCoolingMinutes > 0) {
+                            stringResource(
+                                R.string.fallback_chain_primary_cooling,
+                                primaryText,
+                                primaryCoolingMinutes,
+                            )
+                        } else {
+                            stringResource(R.string.fallback_chain_primary, primaryText)
+                        },
+                        style = EtaTextStyle.Secondary,
+                    )
+                }
                 EtaSegmentedColumn {
                     if (chain.isEmpty()) {
                         item(key = "fb_empty") {

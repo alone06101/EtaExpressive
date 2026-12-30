@@ -3817,4 +3817,6 @@
   <string name="fallback_chain_cooldown">第 %1$d 順位 · 冷卻中 %2$d 分鐘</string>
   <string name="fallback_chain_reset_cooldown">重置全部冷卻</string>
   <string name="fallback_chain_clear_last_used">清除最近一次切換記錄</string>
+  <string name="fallback_chain_primary">目前主模型：%1$s</string>
+  <string name="fallback_chain_primary_cooling">主模型 %1$s 冷卻中 · 剩餘 %2$d 分鐘，下一則訊息會直接走備用鏈</string>
 </resources>
