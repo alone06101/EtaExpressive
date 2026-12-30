@@ -223,10 +223,10 @@ class DispatchSchemaDriftMigrationTest {
         EtaDatabase.closeForTests()
         purgeProductionDatabase(context)
         seed(context, dbName, version = 38, stripDispatchParentColumn = true)
-        // 先自证种子状态：若这里就不是 38 + 1 行，那「数据没了」与 Room 无关。
-        val seeded = readSeededState(context, dbName, version = 38)
-        assertEquals("种子库 user_version", 38, seeded.first)
-        assertEquals("种子库 conversations 行数", 1L, seeded.second)
+        // 种子自证已在种子文件（<name>-seed-v38）上完成，见 seed()；这里刻意不再用目标名开连接——
+        // 那会把目标路径的 SQLite 连接缓存建起来，Room 随后在同名路径上打开就会读到旧视图。
+        val seededFile = context.getDatabasePath(dbName)
+        assertTrue("种子主文件未落盘：${seededFile.path}", seededFile.isFile && seededFile.length() > 0L)
 
         var opened: EtaDatabase? = null
         try {
@@ -356,11 +356,14 @@ class DispatchSchemaDriftMigrationTest {
         // nBackfill」，不能跨路径搬运：搬过去后 SQLite 直接信任这份索引、跳过 WAL 重放判定，
         // 帧被当成「已回填」，新路径的库就只剩建表语句、行数是 0 —— 即偶发的
         // 「种子库 conversations 行数 expected:<1> but was:<0>」。目标侧先清掉 -shm / -journal。
-        listOf("-shm", "-journal").forEach { suffix -> File(dst.path + suffix).delete() }
-        src.copyTo(dst, overwrite = true)
+        // 目标路径先整族删掉再拷贝：用 overwrite=true 覆写会沿用旧 inode，先前测试类或本用例
+        // 先前 attempt 留在同名路径上的连接 fd 仍指着这份内容，一次 checkpoint 就把旧版本写回
+        // （同型现象：主文件在、表在、行数为 0）。删净后 copyTo(overwrite=false) 落的是新 inode。
+        listOf("", "-wal", "-shm", "-journal").forEach { suffix -> File(dst.path + suffix).delete() }
+        src.copyTo(dst, overwrite = false)
         val srcWal = File(src.path + "-wal")
         val dstWal = File(dst.path + "-wal")
-        if (srcWal.isFile) srcWal.copyTo(dstWal, overwrite = true) else dstWal.delete()
+        if (srcWal.isFile) srcWal.copyTo(dstWal, overwrite = false) else dstWal.delete()
     }
 
     private fun purgeProductionDatabase(context: Context) {
@@ -508,9 +511,13 @@ class DispatchSchemaDriftMigrationTest {
         repeat(3) {
             purgeDatabaseFamily(context, name)
             try {
-                seedOnce(context, name, version, stripDispatchParentColumn)
-                val state = readSeededState(context, name, version)
-                if (state.first == version && state.second == 1L) return
+                val state = seedOnce(context, name, version, stripDispatchParentColumn)
+                // 只做文件级核对：目标名必须已落盘，且**本方法从不打开目标名的连接**。
+                // 一旦用目标名开过 framework helper，Android/Robolectric 的连接缓存会留着那份
+                // fd，随后 Room 在同名路径上打开时读到的可能仍是旧视图（现象：schema 正确、
+                // 列与表都在，conv-keep 却查不到）。自证改在种子文件（<name>-seed-vNN）上做。
+                val dst = context.getDatabasePath(name)
+                if (state.first == version && state.second == 1L && dst.isFile && dst.length() > 0L) return
                 lastState = state
             } catch (error: Throwable) {
                 lastError = error
@@ -534,7 +541,7 @@ class DispatchSchemaDriftMigrationTest {
         name: String,
         version: Int,
         stripDispatchParentColumn: Boolean,
-    ) {
+    ): Pair<Int, Long> {
         // 种子库与目标库分离，理由同 v5 用例：同名路径的旧 SQLite 连接会把版本写回。
         val seedName = "$name-seed-v$version"
         context.deleteDatabase(seedName)
@@ -572,20 +579,27 @@ class DispatchSchemaDriftMigrationTest {
                 },
             )
             .build()
-        FrameworkSQLiteOpenHelperFactory()
-            .create(configuration)
-            .also { helper ->
-                val db = helper.writableDatabase
-                // 关库前先把 WAL 回填进主文件：直接 close 时行可能还在 -wal 里，复制阶段就会
-                // 带着「主文件空壳 + 行在 WAL」的状态走，错位一次就是 0 行。
-                runCatching {
-                    db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor -> cursor.moveToFirst() }
-                }
-                helper.close()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(configuration)
+        var seeded: Pair<Int, Long>? = null
+        try {
+            val db = helper.writableDatabase
+            // 关库前先把 WAL 回填进主文件：直接 close 时行可能还在 -wal 里，复制阶段就会
+            // 带着「主文件空壳 + 行在 WAL」的状态走，错位一次就是 0 行。
+            runCatching {
+                db.query("PRAGMA wal_checkpoint(TRUNCATE)").use { cursor -> cursor.moveToFirst() }
             }
+            // 自证就在种子文件上做：此时它还是独立路径 <name>-seed-vNN，目标名一次都没被打开过。
+            seeded = db.version to db.query("SELECT COUNT(*) FROM conversations").use { cursor ->
+                check(cursor.moveToFirst()) { "种子库里没有 conversations 表" }
+                cursor.getLong(0)
+            }
+        } finally {
+            helper.close()
+        }
         // 关掉种子连接后复制到目标名：目标路径此前没有连接打开过，Room 读到的就是干净种子库。
         copySeededDatabase(context, seedName, name)
         purgeDatabaseFamily(context, seedName)
+        return seeded ?: throw AssertionError("种子库未产出状态：$seedName")
     }
 
     private companion object {

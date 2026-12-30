@@ -751,3 +751,17 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 新增 action：`logs`（别名 `hook_log`），INVALID_ARGUMENT 白名单补 logs；返回 `{ok, log, lines, parsed{hits,installs,scripts}, note}`。
 - 单测：`LspHookLogTest` 2 例——真实 4 行（hyperisland 装 t4.e、installed=2、命中 hv3.i→remap_arg 100 次；czero 命中 ct0.c→return_true 1 次）断言 hits=2/installs=1/scripts=1；噪声文本空数组。
 - 版本 2026120901 / 5.7.6-etaexp.446。
+
+## 447 修 446 CI 单测红：DispatchSchemaDriftMigrationTest 目标库被提前开连接（2026-12-30）
+
+- 失败现场（run `52778828449` / head `bb5c8d3`，job `163362487876`，zip 全日志 717796B）：`6203 tests completed, 1 failed, 2 skipped`。
+  - `LspHookLogTest` 两例均 PASSED（`unrelated log lines yield empty arrays`、`parses install script and hit events from real log lines`），446 的解析层与 `hook_log` 没挂。
+  - 唯一红：`DispatchSchemaDriftMigrationTest > productionBuilderMigratesVersion38WithoutWipingAnything FAILED` —— `java.lang.IllegalStateException: 查询无结果：SELECT title FROM conversations WHERE id = 'conv-keep'`（`singleCellValue` 408 行 / 用例 258 行）。红之前 `ETA_SCHEMA_VERSION`、identity hash、`dispatch_parent_id`/`dispatch_managed_at` 列、`dispatch_claims` 表四条断言全过 → 走的是正常迁移链，只是行没了。
+- 诊断：`seed()` 自证用了 `readSeededState(context, name, version)`，即以**目标库名**开了 framework 连接，目标路径的 SQLite 连接缓存从此存在；`copySeededDatabase` 又用 `copyTo(overwrite = true)` 覆写旧 inode，残留 fd 一次 checkpoint 就把空壳写回同名路径；本用例此前再补一次 `readSeededState(context, dbName, 38)`，把该路径的连接缓存坐实。
+- 修复（只动测试，生产 `EtaDatabase` 迁移与 identity 兜底一字未改）：
+  - `seedOnce` 返回 `Pair<Int, Long>`；自证搬进种子文件连接内（关连接前读 `db.version` 与 `SELECT COUNT(*) FROM conversations`），`PRAGMA wal_checkpoint(TRUNCATE)` 保留在同一连接。
+  - `seed()` 用 `seedOnce` 返回值判定重试，对目标名只核对 `getDatabasePath(name).isFile && length() > 0`，**不再为目标名开连接**。
+  - `copySeededDatabase` 先删目标路径 `""`、`-wal`、`-shm`、`-journal` 四件，再 `copyTo(overwrite = false)`；`-wal` 同样 `overwrite = false`。
+  - 本用例删掉目标名 `readSeededState` 自证，改为文件级断言。
+- CI 日志拉法（本次确认）：`GET /repos/alone06101/EtaExpressive/actions/jobs/<job_id>/logs` 重定向后的文本会被截断（本次只拿到 44KB 且内容不对），改走 `GET .../actions/runs/<run_id>/logs` 拿 zip（本次 717796B），解压后 grep `FAILED|AssertionError`。
+- 版本 2026120902 / 5.7.6-etaexp.447。待办：看 447 的 run 是否 6203 通过并发 Release，真机装 447 后验 `lsp_hook` 的 `logs`/`hook_log` 返回。
