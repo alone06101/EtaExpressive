@@ -629,3 +629,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `FallbackChainSettingsScreen.testTarget`：成功 → `AgentModelFallback.markSucceeded(target)` + `refreshTick++`；失败且 `switchReason(error)` 非空 → `AgentModelFallback.markFailed(target, reason = reason)` + `refreshTick++`；其它失败不动冷却。
 - 版本 2026120890 / 5.7.6-etaexp.435。
 
+## 436 环境体检加工具链接检查（2026-12-30）
+
+- 起因：06:25 rootfs 重置后 /opt/eta 清空，UI「基础工具已就绪」仍显示正常，但 python3/node/java/jadx 全断链——体检只查空间/rootfs/就绪标记/dash/镜像，查不出这类断链。
+- `LinuxEnvironmentDoctor.brokenToolLinks(rootfsTree)`：扫 `<rootfs>/usr/local/bin` 符号链接；绝对目标按 rootfs 前缀重映射（否则宿主看的是手机根的 /opt/eta），相对目标以链接所在目录拼接；返回断链名字列表（排序）。
+- `run()` 新增体检项「工具链接」：`usr/local/bin` 缺目录或断链非空为 ✕，detail 列最多 6 个名字 + 提示在可选工具里重装。
+- 单测 `LinuxEnvironmentDoctorLinksTest`：`reports broken symlinks and ignores resolvable ones`、`missing usr local bin yields no entries`。
+- 版本 2026120891 / 5.7.6-etaexp.436。
+

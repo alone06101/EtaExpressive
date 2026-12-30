@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.terminal
 import android.content.Context
 import io.github.mangi.eta.core.AndroidAgentLogger
 import java.io.File
+import java.nio.file.Files
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -72,6 +73,18 @@ internal object LinuxEnvironmentDoctor {
                 ok = shell != null,
                 detail = shell?.let { "有 /$it" } ?: "缺失（rootfs 可能半损坏）",
             )
+            val toolBin = File(rootfsTree, "usr/local/bin")
+            val brokenTools = brokenToolLinks(rootfsTree)
+            checks += LinuxEnvironmentCheck(
+                label = "工具链接",
+                ok = toolBin.isDirectory && brokenTools.isEmpty(),
+                detail = when {
+                    !toolBin.isDirectory -> "usr/local/bin 缺失（未安装或 rootfs 半损坏）"
+                    brokenTools.isEmpty() -> "全部可解析"
+                    else -> "断链 ${brokenTools.size} 个：" + brokenTools.take(6).joinToString(", ") +
+                        "（在可选工具里重装对应项即可恢复）"
+                },
+            )
             val mirror = mirrorUrlFor(distribution)
             checks += checkMirror(mirror)
             AndroidAgentLogger.info(
@@ -85,6 +98,31 @@ internal object LinuxEnvironmentDoctor {
             }
             checks
         }
+
+    /**
+     * 扫 `<rootfs>/usr/local/bin` 里的符号链接，把目标解析回 rootfs 内再判存在。
+     *
+     * 绝对链接（如 python3 -> /opt/eta/python/...）在宿主进程会被当成手机根目录的 /opt/eta，
+     * 必须按 rootfs 前缀重映射；相对链接（jadx -> ../../../opt/eta/...）直接以链接所在目录拼接。
+     */
+    internal fun brokenToolLinks(rootfsTree: File): List<String> {
+        val toolBin = File(rootfsTree, "usr/local/bin")
+        if (!toolBin.isDirectory) return emptyList()
+        return toolBin.listFiles()
+            .orEmpty()
+            .sortedBy { it.name }
+            .filter { entry ->
+                if (!Files.isSymbolicLink(entry.toPath())) return@filter false
+                val link = runCatching { Files.readSymbolicLink(entry.toPath()).toString() }.getOrNull()
+                val resolved = when {
+                    link == null -> null
+                    link.startsWith("/") -> File(rootfsTree, link.removePrefix("/"))
+                    else -> File(entry.parentFile, link)
+                }
+                resolved == null || !resolved.exists()
+            }
+            .map { it.name }
+    }
 
     private fun mirrorUrlFor(distribution: LinuxDistribution): String = when (distribution) {
         LinuxDistribution.ALPINE -> AlpineEnvironmentInstaller.APK_MIRROR_BASE_URLS.first()
