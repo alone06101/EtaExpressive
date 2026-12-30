@@ -157,25 +157,40 @@ internal object LinuxEnvironmentDoctor {
      */
     private suspend fun rootToolLinks(rootfsTree: File): RootToolLinks? {
         if (!TerminalRuntime.rootAvailable) return null
-        val binPath = File(rootfsTree, "usr/local/bin").absolutePath
         val command = """
             [ "${'$'}(id -u)" = 0 ] || exit 97
+            ${AndroidBusyBox.discoveryScript()}
             eta_root='${rootfsTree.absolutePath}'
-            eta_bin='$binPath'
+            eta_bin="${'$'}eta_root/usr/local/bin"
             [ -d "${'$'}eta_bin" ] || exit 98
+            if [ -n "${'$'}eta_busybox" ]; then
+              "${'$'}eta_busybox" unshare -m --propagation private \
+                "${'$'}eta_busybox" chroot "${'$'}eta_root" /bin/sh -c '
+                  for eta_f in /usr/local/bin/*; do
+                    [ -L "${'$'}eta_f" ] || continue
+                    eta_n="${'$'}{eta_f##*/}"
+                    if [ -e "${'$'}eta_f" ]; then
+                      printf "ETA-STATE|%s|OK|chroot\n" "${'$'}eta_n"
+                    else
+                      printf "ETA-STATE|%s|BROKEN|chroot\n" "${'$'}eta_n"
+                    fi
+                  done
+                ' 2>/dev/null
+            fi
             for eta_f in "${'$'}eta_bin"/*; do
               [ -L "${'$'}eta_f" ] || continue
               eta_n="${'$'}{eta_f##*/}"
               eta_t=${'$'}(readlink "${'$'}eta_f" 2>/dev/null) || continue
               [ -n "${'$'}eta_t" ] || continue
+              printf 'ETA-LINK|%s|%s\n' "${'$'}eta_n" "${'$'}eta_t"
               case "${'$'}eta_t" in
                 /*) eta_p="${'$'}eta_root${'$'}eta_t" ;;
                 *) eta_p="${'$'}eta_bin/${'$'}eta_t" ;;
               esac
               if [ -e "${'$'}eta_p" ]; then
-                printf 'ETA-LINK|%s|%s|OK\n' "${'$'}eta_n" "${'$'}eta_t"
+                printf 'ETA-STATE|%s|OK|host\n' "${'$'}eta_n"
               else
-                printf 'ETA-LINK|%s|%s|BROKEN\n' "${'$'}eta_n" "${'$'}eta_t"
+                printf 'ETA-STATE|%s|BROKEN|host\n' "${'$'}eta_n"
               fi
             done
         """.trimIndent()
@@ -186,21 +201,43 @@ internal object LinuxEnvironmentDoctor {
         return parseRootToolLinks(result.output)
     }
 
-    /** 解析 root 扫描输出（`ETA-LINK|名字|目标|OK|BROKEN`），噪声行忽略。 */
+    /**
+     * 解析 root 扫描输出：`ETA-LINK|名字|目标` 与 `ETA-STATE|名字|OK|BROKEN|chroot|host`，噪声行忽略。
+     *
+     * chroot 视角优先：python 的版本目录是绝对路径链接（cpython-3.14-… -> /opt/eta/python/…），
+     * 宿主侧 test 会误判，进了 chroot 才解析得对。chroot 缺失时退回 host 视角。
+     */
     internal fun parseRootToolLinks(output: String): RootToolLinks? {
         val targets = LinkedHashMap<String, String>()
-        val broken = ArrayList<String>()
+        val chrootState = LinkedHashMap<String, Boolean>()
+        val hostState = LinkedHashMap<String, Boolean>()
         output.lineSequence().forEach { line ->
-            if (!line.startsWith("ETA-LINK|")) return@forEach
-            val parts = line.split("|")
-            if (parts.size < 4) return@forEach
-            val name = parts[1].trim()
-            if (name.isEmpty()) return@forEach
-            targets[name] = parts[2]
-            if (parts[3].trim() == "BROKEN") broken += name
+            when {
+                line.startsWith("ETA-LINK|") -> {
+                    val parts = line.split("|")
+                    if (parts.size >= 3) {
+                        val name = parts[1].trim()
+                        if (name.isNotEmpty()) targets[name] = parts[2]
+                    }
+                }
+                line.startsWith("ETA-STATE|") -> {
+                    val parts = line.split("|")
+                    if (parts.size >= 4) {
+                        val name = parts[1].trim()
+                        if (name.isNotEmpty()) {
+                            val ok = parts[2].trim() == "OK"
+                            when (parts[3].trim()) {
+                                "chroot" -> chrootState[name] = ok
+                                "host" -> hostState[name] = ok
+                            }
+                        }
+                    }
+                }
+            }
         }
-        if (targets.isEmpty()) return null
-        return RootToolLinks(targets, broken.sorted())
+        val state = if (chrootState.isNotEmpty()) chrootState else hostState
+        if (state.isEmpty()) return null
+        return RootToolLinks(targets, state.filterValues { ok -> !ok }.keys.sorted().toList())
     }
 
     /** 用 root 读到的链接目标串出版本行（uv 这类非链接脚本仍读文件头）。 */

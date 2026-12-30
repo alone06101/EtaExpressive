@@ -656,3 +656,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 版本行：`versionLinesFromTargets` 用 root 读到的 target 串出版本（python3 3.14 / node 26.8.1 / java 已安装），uv 仍走脚本头解析。
 - 单测：`root link scan output is parsed and noise is ignored`。
 - 版本 2026120893 / 5.7.6-etaexp.438。
+
+## 439 修 python 三条假断链：宿主侧绝对符号链接要进 chroot 判（2026-12-30）
+
+- 现象：438 装机后体检仍报 3 条断链 python, python3, python3.14，但版本行能读出 python3 3.14。
+- 根因：`opt/eta/python/cpython-3.14-linux-aarch64-gnu` 是指向绝对 `/opt/eta/python/cpython-3.14.7-linux-aarch64-gnu` 的符号链接；宿主侧 test -e 按手机根 /opt 解析失败，chroot 内才成立。
+- 修法：`rootToolLinks` 两段输出——先 `busybox unshare -m … chroot <rootfs> /bin/sh -c` 扫 `/usr/local/bin` 打 `ETA-STATE|名字|OK|BROKEN|chroot`；再宿主 `readlink` 打 `ETA-LINK|名字|目标` 与 `ETA-STATE|…|host`。`parseRootToolLinks` 有 chroot 状态就用 chroot，没有再退回 host。
+- 单测：`root link scan output is parsed and chroot state wins`（host 说 BROKEN、chroot 说 OK → 取 OK）。
+- 版本 2026120894 / 5.7.6-etaexp.439。

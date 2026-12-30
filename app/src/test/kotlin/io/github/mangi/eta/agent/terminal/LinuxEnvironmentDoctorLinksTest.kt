@@ -52,22 +52,23 @@ class LinuxEnvironmentDoctorLinksTest {
     }
 
     @Test
-    fun `root link scan output is parsed and noise is ignored`() {
+    fun `root link scan output is parsed and chroot state wins`() {
         val output = listOf(
             "bash: warning: something",
-            "ETA-LINK|node|/opt/eta/node/26.8.1/bin/node|OK",
-            "ETA-LINK|java|../../../opt/eta/apk-analysis/current/bin/java|BROKEN",
+            "ETA-STATE|python3|BROKEN|host",
+            "ETA-STATE|python3|OK|chroot",
+            "ETA-STATE|java|OK|chroot",
+            "ETA-STATE|jadx|BROKEN|chroot",
+            "ETA-LINK|python3|/opt/eta/python/cpython-3.14-linux-aarch64-gnu/bin/python3.14",
+            "ETA-LINK|jadx|../../../opt/eta/apk-analysis/current/jadx/bin/jadx",
         ).joinToString("\n")
         val links = LinuxEnvironmentDoctor.parseRootToolLinks(output)
         assertNotNull(links)
+        assertEquals(listOf("jadx"), links!!.broken)
         assertEquals(
-            mapOf(
-                "node" to "/opt/eta/node/26.8.1/bin/node",
-                "java" to "../../../opt/eta/apk-analysis/current/bin/java",
-            ),
-            links!!.targets,
+            "/opt/eta/python/cpython-3.14-linux-aarch64-gnu/bin/python3.14",
+            links.targets["python3"],
         )
-        assertEquals(listOf("java"), links.broken)
         assertNull(LinuxEnvironmentDoctor.parseRootToolLinks("noise only"))
     }
 
