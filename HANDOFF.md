@@ -616,3 +616,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `fallback_chain_desc` 三语言同步：补 60 秒同服务商节流、主模型冷却期直接走备用链、冷却表重启保留。
 - 版本 2026120888 / 5.7.6-etaexp.433。
 
+## 434 备用链条目连通性测试（2026-12-29）
+
+- `FallbackChainSettingsScreen`：`rememberCoroutineScope` + `testingKey` + `testResults` 状态；`testTarget(target)` 在 `Dispatchers.IO` 里 `RuntimeConfigRepository.configForProviderAndModel(...)` → `ProviderClientFactory.getClient(cfg)` → `ProviderRequest(config, messages=JSONArray([{"role":"user","content":"ping"}]), tools=JSONArray())` → `complete(request, AgentRunController())`。
+- 结果 fold：成功 "✓"，失败 "✗ " + `switchReason(error)?.name` 或 message 前 24 字；写进行摘要（`fallback_chain_test`/`fallback_chain_testing` 三语言各 2 条）。
+- 行 endActions 首位加 PlayArrow IconButton（`testingKey == null` 才可点）。
+- 版本 2026120889 / 5.7.6-etaexp.434。
+

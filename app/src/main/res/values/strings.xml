@@ -3854,4 +3854,6 @@
   <string name="fallback_chain_clear_last_used">Clear last fallback record</string>
   <string name="fallback_chain_primary">Current primary: %1$s</string>
   <string name="fallback_chain_primary_cooling">Primary %1$s is cooling down, %2$d min left — the next message skips straight to the fallback chain</string>
+  <string name="fallback_chain_test">Test</string>
+  <string name="fallback_chain_testing">Testing…</string>
 </resources>

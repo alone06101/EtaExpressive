@@ -3819,4 +3819,6 @@
   <string name="fallback_chain_clear_last_used">清除最近一次切换记录</string>
   <string name="fallback_chain_primary">当前主模型：%1$s</string>
   <string name="fallback_chain_primary_cooling">主模型 %1$s 冷却中 · 剩余 %2$d 分钟，下一条消息会直接走备用链</string>
+  <string name="fallback_chain_test">测试</string>
+  <string name="fallback_chain_testing">测试中…</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.Composable
@@ -16,11 +17,15 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.AgentModelFallback
+import io.github.mangi.eta.agent.model.ProviderClientFactory
+import io.github.mangi.eta.agent.model.ProviderRequest
+import io.github.mangi.eta.agent.runtime.AgentRunController
 import io.github.mangi.eta.agent.model.FallbackTarget
 import io.github.mangi.eta.data.repository.ProviderRepository
 import io.github.mangi.eta.data.repository.RuntimeConfigRepository
@@ -32,6 +37,11 @@ import io.github.mangi.eta.ui.adaptive.EtaSegmentedGroupSpacing
 import io.github.mangi.eta.ui.adaptive.EtaText
 import io.github.mangi.eta.ui.adaptive.EtaTextStyle
 import io.github.mangi.eta.ui.model.AgentModelPickerProjector
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONArray
+import org.json.JSONObject
 
 /**
  * 对话模型备用链设置页。
@@ -70,6 +80,38 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
     fun persist(next: List<FallbackTarget>) {
         chain = next
         AgentModelFallback.saveChain(next)
+    }
+    val scope = rememberCoroutineScope()
+    var testingKey by remember { mutableStateOf<String?>(null) }
+    var testResults by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
+    fun testTarget(target: FallbackTarget) {
+        val targetKey = AgentModelFallback.key(target)
+        if (testingKey != null) return
+        testingKey = targetKey
+        scope.launch {
+            val outcome = runCatching {
+                withContext(Dispatchers.IO) {
+                    val cfg = RuntimeConfigRepository.configForProviderAndModel(target.providerId, target.modelId)
+                        ?: error("provider or model disabled")
+                    val provider = ProviderClientFactory.getClient(cfg)
+                    val messages = JSONArray().put(JSONObject().put("role", "user").put("content", "ping"))
+                    provider.complete(
+                        ProviderRequest(config = cfg, messages = messages, tools = JSONArray()),
+                        AgentRunController(),
+                    )
+                }
+            }
+            val label = outcome.fold(
+                onSuccess = { "✓" },
+                onFailure = { error ->
+                    val reason = AgentModelFallback.switchReason(error)
+                    val text = reason?.name ?: error.message?.take(24) ?: error.javaClass.simpleName
+                    "✗ $text"
+                },
+            )
+            testResults = testResults + (targetKey to label)
+            testingKey = null
+        }
     }
     var primaryText by remember { mutableStateOf("") }
     var primaryCoolingMinutes by remember { mutableStateOf(0) }
@@ -120,7 +162,7 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                         item(key = "fb_${target.providerId}_${target.modelId}") {
                             EtaClickableRow(
                                 title = labels.getOrElse(index) { target.modelId },
-                                summary = if (cooldownMinutes.getOrElse(index) { 0 } > 0) {
+                                summary = (if (cooldownMinutes.getOrElse(index) { 0 } > 0) {
                                     stringResource(
                                         R.string.fallback_chain_cooldown,
                                         index + 1,
@@ -128,9 +170,24 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                                     )
                                 } else {
                                     stringResource(R.string.fallback_chain_order, index + 1)
+                                }) + when {
+                                    testingKey == AgentModelFallback.key(target) ->
+                                        " · " + stringResource(R.string.fallback_chain_testing)
+                                    testResults[AgentModelFallback.key(target)] != null ->
+                                        " · " + testResults.getValue(AgentModelFallback.key(target))
+                                    else -> ""
                                 },
                                 showChevron = false,
                                 endActions = {
+                                    IconButton(
+                                        enabled = testingKey == null,
+                                        onClick = { testTarget(target) },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.PlayArrow,
+                                            stringResource(R.string.fallback_chain_test),
+                                        )
+                                    }
                                     IconButton(
                                         enabled = index > 0,
                                         onClick = {
