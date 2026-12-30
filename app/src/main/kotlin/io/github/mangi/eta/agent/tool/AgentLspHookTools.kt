@@ -3,6 +3,7 @@ package io.github.mangi.eta.agent.tool
 import android.content.Context
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
+import io.github.mangi.eta.agent.lsp.LspHookLog
 import io.github.mangi.eta.agent.lsp.LspLsposedStatus
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
@@ -42,6 +43,7 @@ internal class AgentLspHookTools(
         }
         return when (action) {
             "status", "lsp_status" -> lspStatus()
+            "logs", "hook_log" -> hookLog(args)
             "scope_list" -> scopeList()
             "scope_add" -> scopeChange(args, add = true)
             "scope_request" -> scopeRequest(args)
@@ -59,7 +61,7 @@ internal class AgentLspHookTools(
             "restart_app" -> restartApp(args)
             else -> error(
                 "INVALID_ARGUMENT",
-                "action 仅支持 status / scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / scripts_get / scripts_set / scripts_remove / upgrade_check / restart_app",
+                "action 仅支持 status / logs / scope_list / scope_add / scope_remove / scope_request / rules_get / rules_set / rules_add / rules_remove / rules_validate / rules_restore / scripts_get / scripts_set / scripts_remove / upgrade_check / restart_app",
             )
         }
     }
@@ -97,6 +99,32 @@ internal class AgentLspHookTools(
         }
         payload.put("note", "只读探测：LSPosed 配置库三表 + lspctl status，不改任何状态")
         return ok(payload)
+    }
+
+    /**
+     * M4 只读回证：读最新一份 LSPosed 模块日志里本模块的安装/命中事件，给「hook 是否生效」一个直接答案。
+     */
+    private fun hookLog(args: JSONObject): String {
+        val limit = args.optInt("lines", 400).coerceIn(20, 2000)
+        val listing = root.execute(LOG_NEWEST_COMMAND, timeoutMillis = COMMAND_TIMEOUT_MS)
+        if (!listing.ok) return rootFailure("LOG_LIST_FAILED", listing)
+        val path = listing.stdout.trim()
+        if (!LSP_LOG_PATH.matches(path)) {
+            return error("LOG_NOT_FOUND", "没有找到 LSPosed 模块日志（输出：${path.ifEmpty { "空" }}）")
+        }
+        val grep = root.execute(
+            "grep -h \"\\[$MODULE_PACKAGE\" \"$path\" | tail -n $limit",
+            timeoutMillis = COMMAND_TIMEOUT_MS,
+            maxOutputBytes = 64 * 1024,
+        )
+        if (!grep.ok) return rootFailure("LOG_READ_FAILED", grep)
+        return ok(
+            JSONObject()
+                .put("log", path)
+                .put("lines", grep.stdout.lineSequence().count { it.isNotBlank() })
+                .put("parsed", LspHookLog.parse(grep.stdout))
+                .put("note", "只读：最新 LSPosed 模块日志的安装与命中事件汇总"),
+        )
     }
 
     private fun scopeList(): String {
@@ -591,6 +619,8 @@ internal class AgentLspHookTools(
         const val MODULE_PACKAGE = "io.github.mangi.eta"
         const val CLI_CLASS = "io.github.mangi.eta.agent.lsp.LspLsposedCli"
         const val LSPCTL = "/data/adb/modules/zygisk_lsposed/lspctl"
+        const val LOG_NEWEST_COMMAND = "ls -t /data/adb/lspd/log/modules_*.log 2>/dev/null | head -1"
+        val LSP_LOG_PATH = Regex("""/data/adb/lspd/log/modules_[A-Za-z0-9_.:\-]+\.log""")
         const val COMMAND_TIMEOUT_MS = 30_000L
         const val HISTORY_LIMIT = 5
         val PACKAGE_PATTERN = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")

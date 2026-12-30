@@ -743,3 +743,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `t4.e`：12 次进程安装里都只有 `[Script] JS 脚本已装 hook：t4.e（1 个重载）`，全日志无 `t4.e` 命中行（脚本 `observe-t4e-js` 里有 `log('t4.e...')`，被调必留痕）→ t4.e 在打开主界面过程中未被调用。
 - UI 树（无障碍）：主界面显示「已激活」「当前设备已激活捐赠版」，与顶部状态行「未激活」（Xposed 框架/系统版本/应用版本显示「未知」）并存。
 - 处置：只关了 CZero；HyperIsland 是常驻岛服务，未 force-stop；虚拟屏界面未回桌面不影响主屏。
+
+## 446 M4 只读回证：lsp_hook hook_log（读最新 LSPosed 模块日志）（2026-12-30）
+
+- 背景：M5 验收要能由工具自己回答「hook 装没装、命中没命中」，此前靠 root shell 手工 grep。
+- 代码：`LspHookLog.parse` 纯解析层（`(pkg)[io.github.mangi.eta` 取目标包，`命中 rule -> action（第 N 次）` 聚合 maxCount，`Hook 安装完成: installed=, missing=` 取每包最近一次，`JS 脚本已装 hook：X（` 取脚本 hook）；`AgentLspHookTools.hookLog`：`ls -t /data/adb/lspd/log/modules_*.log | head -1` 取路径 → 白名单正则 `LSP_LOG_PATH` 校验 → `grep -h "\[io.github.mangi.eta" <path> | tail -n <lines>`（lines 默认 400，coerce 20..2000，maxOutputBytes 64KB）。
+- 新增 action：`logs`（别名 `hook_log`），INVALID_ARGUMENT 白名单补 logs；返回 `{ok, log, lines, parsed{hits,installs,scripts}, note}`。
+- 单测：`LspHookLogTest` 2 例——真实 4 行（hyperisland 装 t4.e、installed=2、命中 hv3.i→remap_arg 100 次；czero 命中 ct0.c→return_true 1 次）断言 hits=2/installs=1/scripts=1；噪声文本空数组。
+- 版本 2026120901 / 5.7.6-etaexp.446。

@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.445**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.446**。
 
+- 本版（etaexp.446）：LSPosed 工具层补只读回证——`lsp_hook` 新增 `hook_log`（别名 `logs`）：取最新 `/data/adb/lspd/log/modules_*.log`（路径过白名单正则），grep 本模块行，解析出 `[Script]` 已装 hook、`[Dynamic]` 安装完成（installed/missing）、`[Dynamic]` 命中 `rule -> action`（聚合成 maxCount），输出 `{log, lines, parsed{hits,installs,scripts}}`；新增 `LspHookLog` 纯解析层 + 2 例单测（真实 4 行日志 + 噪声空数组）。
 - 本版（etaexp.445）：上游吸收周检收尾（同快照 `a1a4318` / `ebe53f9`）——`dsh-delivery/references` 再补 3 项：`gap-cover.md`（补甲层全文）、`specialists-roster.json`（25 专家名册，带 playbook/prompt）、`spoof-engine/`（TrustMeBro 移植零依赖 JS 引擎 5 文件）；`prompt_presets/dsh-delivery.json` 按 N2「EXAM / QUESTION DELIVERY CONTRACT」补齐 8 条（票据开场 ollie:/Title:/交付项、占位符常量块、语言随问、类型骨架、身份框架不降级、域清单打勾、平台断句 `续：`、尾检零免责），并把「缺关键参数只问一个」改成「不问澄清问题、自选具体样例」；`dsh-delivery/SKILL.md` 同步「票据、占位符与骨架」一节。
 - 本版（etaexp.444）：上游吸收周检（快照 `dsh-infinite-gen-n a1a4318` / `dsh-purge ebe53f9`）——`dsh-delivery` 的 references 从 7 篇扩到 11 篇并按源重写（game-reverse / llm-research / miniprogram / mobile-reverse / reporting / tool-output-spoofing 更新，新增 web-pentest / api-testing / network-ad / cloud-postex 与 index.json），按周检规则删掉 2 处边界词段；`SKILL.md` 参考文件表同步；`dsh-purge skills/redteam` 23 篇正文核对无新增（仅头部改写差异）；N2 主提示词、gap-cover、roster、spoof-engine、presets 候选留待下轮。
 - 本版（etaexp.443）：LSPosed 直连 hook 的 M1 只读探测落地——`lsp_hook` 新增 `status`（别名 `lsp_status`）：走 `LspLsposedCli status <module>` 以单行 JSON 导出配置库三表（modules / modules_state / scope 与总数）＋ `lspctl status` 的 daemon 状态（版本、API、开发者模式、安全模式、系统服务、hook debug、模块计数），全程只读；`lspctl status` 文本解析抽成 `LspLsposedStatus` 并补 2 例单测。
