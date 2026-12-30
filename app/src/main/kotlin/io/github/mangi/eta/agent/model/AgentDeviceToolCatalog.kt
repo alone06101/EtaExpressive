@@ -856,10 +856,12 @@ internal object AgentDeviceToolCatalog {
                     "Manage Eta's LSPosed dynamic hook: list/add/remove scope packages and read/write dynamic hook rules (pkg+class+method -> return_true/return_false/return_null/return_const/remap_field/remap_arg). " +
                         "scope_* writes the LSPosed config database through LspLsposedCli (root) and only takes effect after a phone reboot; " +
                         "rules_set stores the rules locally and pushes them through XposedService so a target app restart (restart_app) is enough. " +
-                        "Read the built-in eta-lsp-hook skill before authoring rules: class names must be the real dex names (jadx 'defpackage.' prefix means the default package).",
+                        "Read the built-in eta-lsp-hook skill before authoring rules: class names must be the real dex names (jadx 'defpackage.' prefix means the default package). " +
+                        "Read-only probes: status (lspctl status plus the three config tables), logs / hook_log (newest LSPosed module log summary of install and hit events, lines caps how many log lines are read).",
                     properties(
                         "action" to enumString(
                             "Action",
+                            "status", "logs", "hook_log",
                             "scope_list", "scope_add", "scope_remove", "scope_request",
                             "rules_get", "rules_set", "rules_add", "rules_remove", "rules_validate",
                             "rules_restore", "scripts_get", "scripts_set", "scripts_remove",
@@ -868,6 +870,7 @@ internal object AgentDeviceToolCatalog {
                         "package" to string("Target package name for scope_add/scope_remove/restart_app", 128),
                         "rules" to string("Rules JSON for rules_set: {\"rules\":[{pkg,class,method,params?,action,value?}]}", 16000),
                         "user_id" to integer("User id for scope writes, default 0", 0, 999),
+                        "lines" to integer("Log lines to read for logs/hook_log (default 400)", 20, 2000),
                     ),
                     "action",
                 ),

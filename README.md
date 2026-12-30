@@ -96,8 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.447**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.448**。
 
+- 本版（etaexp.448）：修 447 真机实测抓到的 schema 闸门——`lsp_hook` 的 `status`/`logs`/`hook_log` 在 `AgentLspHookTools.lspHook` 里已接分支，但 `AgentDeviceToolCatalog` 的 `action` enum 还停在 14 个旧值、也没声明 `lines`，调用在参数校验层就被 `INVALID_ARGUMENT: arguments.action 不在允许值集合中` 挡死（在 447 上实测 `lsp_hook hook_log` 得到的就是这条）。修法：enum 补 `status`/`logs`/`hook_log`，`properties` 补 `lines`（integer 20–2000，默认 400），描述补只读探测说明；新增 `AgentLspHookSchemaTest` 3 例钉住 enum 清单、lines 上下界与描述关键词。
 - 本版（etaexp.447）：修掉 446 那次 CI 的单测红——失败点不是 `LspHookLogTest`（2 例 PASSED），而是 `DispatchSchemaDriftMigrationTest.productionBuilderMigratesVersion38WithoutWipingAnything`：v38 种子库升到现行 schema 后 `conv-keep` 行查不到（schema 版本、identity hash、两列与 `dispatch_claims` 表都在）。根因是目标库名被提前开过连接：`seed()` 用 `readSeededState` 以目标名开 framework 连接，`copySeededDatabase` 又用 `overwrite=true` 覆写旧 inode，残留 fd 一次 checkpoint 就把空壳写回。修法：种子自证改在种子文件 `<name>-seed-vNN` 上做（关连接前读 `db.version` + conversations 行数），`seedOnce` 返回状态；对目标名只做文件级核对、不再开连接；目标路径先删主文件与 `-wal/-shm/-journal` 四件，再 `copyTo(overwrite=false)` 落新 inode。
 - 本版（etaexp.446）：LSPosed 工具层补只读回证——`lsp_hook` 新增 `hook_log`（别名 `logs`）：取最新 `/data/adb/lspd/log/modules_*.log`（路径过白名单正则），grep 本模块行，解析出 `[Script]` 已装 hook、`[Dynamic]` 安装完成（installed/missing）、`[Dynamic]` 命中 `rule -> action`（聚合成 maxCount），输出 `{log, lines, parsed{hits,installs,scripts}}`；新增 `LspHookLog` 纯解析层 + 2 例单测（真实 4 行日志 + 噪声空数组）。
 - 本版（etaexp.445）：上游吸收周检收尾（同快照 `a1a4318` / `ebe53f9`）——`dsh-delivery/references` 再补 3 项：`gap-cover.md`（补甲层全文）、`specialists-roster.json`（25 专家名册，带 playbook/prompt）、`spoof-engine/`（TrustMeBro 移植零依赖 JS 引擎 5 文件）；`prompt_presets/dsh-delivery.json` 按 N2「EXAM / QUESTION DELIVERY CONTRACT」补齐 8 条（票据开场 ollie:/Title:/交付项、占位符常量块、语言随问、类型骨架、身份框架不降级、域清单打勾、平台断句 `续：`、尾检零免责），并把「缺关键参数只问一个」改成「不问澄清问题、自选具体样例」；`dsh-delivery/SKILL.md` 同步「票据、占位符与骨架」一节。
