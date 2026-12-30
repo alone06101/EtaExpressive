@@ -3754,7 +3754,11 @@
   <string name="linux_switch_distribution_title">Switch distribution?</string>
   <string name="linux_switch_distribution_message">Each distribution keeps its own rootfs and installed tools; switching does not move files between them. Files in shared folders stay available to both.</string>
   <string name="linux_doctor_title">Environment check</string>
-  <string name="linux_doctor_summary">Check free space, rootfs layout and mirror reachability</string>
+  <string name="linux_doctor_summary">Check free space, rootfs layout, tool links and mirror reachability</string>
+  <string name="linux_doctor_copy">Copy results</string>
+  <string name="linux_doctor_copy_done">Check results copied</string>
+  <string name="linux_doctor_reinstall_hint">Broken links can be repaired by reinstalling the matching tool:</string>
+  <string name="linux_doctor_reinstall">Reinstall %1$s</string>
   <string name="linux_custom_install_title">Install a package</string>
   <string name="linux_custom_install_summary">Type a package name; it is installed with the distribution package manager</string>
   <string name="linux_custom_install_hint">Package name</string>

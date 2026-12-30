@@ -48,4 +48,45 @@ class LinuxEnvironmentDoctorLinksTest {
             root.deleteRecursively()
         }
     }
+
+    @Test
+    fun `broken links map to the tool that owns them`() {
+        val owners = LinuxEnvironmentDoctor.toolOwnersFor(
+            listOf("java", "jadx", "node", "npm", "python3", "uv", "adb", "ssh-keygen", "unknown-tool"),
+        )
+        assertEquals(listOf("APK_ANALYSIS", "NODE", "PYTHON", "ADB", "SSH"), owners)
+        assertTrue(LinuxEnvironmentDoctor.toolOwnersFor(emptyList()).isEmpty())
+    }
+
+    @Test
+    fun `tool versions come from link targets and wrapper scripts`() {
+        val root = Files.createTempDirectory("eta-doctor-versions-").toFile()
+        try {
+            val binDir = File(root, "usr/local/bin").apply { mkdirs() }
+            File(root, "opt/eta/node/26.8.1/bin/node").apply {
+                parentFile.mkdirs()
+                writeText("x")
+            }
+            File(root, "opt/eta/python/cpython-3.14-linux-aarch64-gnu/bin/python3.14").apply {
+                parentFile.mkdirs()
+                writeText("x")
+            }
+            Files.createSymbolicLink(
+                File(binDir, "node").toPath(),
+                File("../../../opt/eta/node/26.8.1/bin/node").toPath(),
+            )
+            Files.createSymbolicLink(
+                File(binDir, "python3").toPath(),
+                File("/opt/eta/python/cpython-3.14-linux-aarch64-gnu/bin/python3.14").toPath(),
+            )
+            File(binDir, "uv").writeText("#!/bin/sh\nexec /opt/eta/uv/0.12.7/uv \"$@\"\n")
+            // 断链不进版本行：链接存在但目标不存在。
+            Files.createSymbolicLink(File(binDir, "java").toPath(), File("/opt/eta/apk-analysis/current/bin/java").toPath())
+
+            val versions = LinuxEnvironmentDoctor.toolVersions(root)
+            assertEquals(mapOf("node" to "26.8.1", "python3" to "3.14", "uv" to "0.12.7"), versions)
+        } finally {
+            root.deleteRecursively()
+        }
+    }
 }

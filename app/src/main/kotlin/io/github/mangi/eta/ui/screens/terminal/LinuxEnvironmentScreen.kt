@@ -108,6 +108,19 @@ private enum class InstallTarget {
     ADB,
 }
 
+/** 体检里的工具标识（与 LinuxEnvironmentDoctor.toolOwnersFor 对齐）→ 安装目标。 */
+private fun doctorToolTarget(tool: String): InstallTarget? = when (tool) {
+    "PYTHON" -> InstallTarget.PYTHON
+    "NODE" -> InstallTarget.NODE
+    "GO" -> InstallTarget.GO
+    "RUST" -> InstallTarget.RUST
+    "ADB" -> InstallTarget.ADB
+    "SSH" -> InstallTarget.SSH
+    "KIMI" -> InstallTarget.KIMI
+    "APK_ANALYSIS" -> InstallTarget.APK_ANALYSIS
+    else -> null
+}
+
 private data class PackageProfileUi(
     val target: InstallTarget,
     val profile: LinuxPackageProfile,
@@ -459,33 +472,6 @@ internal fun LinuxEnvironmentScreen(
             }
         }
     }
-    doctorChecks?.let { checks ->
-        EtaDialog(
-            show = true,
-            title = stringResource(R.string.linux_doctor_title),
-            onDismissRequest = { doctorChecks = null },
-            actions = {
-                EtaTextButton(
-                    text = stringResource(R.string.action_confirm),
-                    onClick = { doctorChecks = null },
-                )
-            },
-        ) {
-            Column {
-                checks.forEach { check ->
-                    EtaText(
-                        text = (if (check.ok) "✓ " else "✕ ") + check.label + " · " + check.detail,
-                        style = EtaTextStyle.Body,
-                        color = if (check.ok) {
-                            MaterialTheme.colorScheme.onSurface
-                        } else {
-                            MaterialTheme.colorScheme.error
-                        },
-                    )
-                }
-            }
-        }
-    }
     LaunchedEffect(selectedDistribution, backend, kimiWebLaunching) {
         if (!kimiWebLaunching) {
             kimiWebRunning = kimiWebLauncher.status(selectedDistribution.terminalEnvironment).running
@@ -518,6 +504,11 @@ internal fun LinuxEnvironmentScreen(
                 apkAnalysisProgress = null
                 busyTarget = null
                 installRunning.set(false)
+                if (doctorChecks != null) {
+                    // 装完/删完后立刻重跑体检，弹窗里的结果不会停在旧快照上。
+                    runCatching { LinuxEnvironmentDoctor.run(appContext, selectedDistribution) }
+                        .onSuccess { doctorChecks = it }
+                }
             }
         }
         if (backend == LinuxExecutionBackend.PROOT) {
@@ -592,6 +583,46 @@ internal fun LinuxEnvironmentScreen(
         }
     }
 
+    /** 装/重装某个可选工具（force=true 时忽略「已就绪」，用于体检里一键修断链）。 */
+    fun startProfileInstall(profileUi: PackageProfileUi, force: Boolean = false) {
+        if (busyTarget != null || requiresRoot) return
+        if (!force && profileReady[profileUi.target] == true) return
+        busyTarget = profileUi.target
+        resultMessage = null
+        val profileTitle = context.getString(profileUi.titleRes)
+        launchInstallation {
+            val profileInstaller = profileInstallers.getValue(profileUi.target)
+            val result = profileInstaller.install { update ->
+                withContext(Dispatchers.Main.immediate) {
+                    profileProgressSummary = update.summary(context, profileTitle)
+                    profileProgressFraction = update.fraction()
+                }
+            }
+            val ready = withContext(Dispatchers.IO) { profileInstaller.isReady() }
+            profileReady = profileReady + (profileUi.target to ready)
+            profileProgressSummary = null
+            profileProgressFraction = null
+            busyTarget = null
+            resultMessage = result.toMessage(context, profileTitle)
+        }
+    }
+
+    fun startApkAnalysisInstall(force: Boolean = false) {
+        if (busyTarget != null || requiresRoot) return
+        if (!force && apkAnalysisReady) return
+        busyTarget = InstallTarget.APK_ANALYSIS
+        resultMessage = null
+        launchInstallation {
+            val result = apkAnalysisInstaller.install { update ->
+                withContext(Dispatchers.Main.immediate) { apkAnalysisProgress = update }
+            }
+            apkAnalysisReady = withContext(Dispatchers.IO) { apkAnalysisInstaller.isReady() }
+            apkAnalysisProgress = null
+            busyTarget = null
+            resultMessage = result.toMessage(context)
+        }
+    }
+
     /** Kimi 就绪后按钮变为启动 Web UI：守护任务常驻 kimi web，解析地址后拉起浏览器。 */
     fun launchKimiWeb() {
         if (kimiWebLaunching || requiresRoot) return
@@ -615,6 +646,82 @@ internal fun LinuxEnvironmentScreen(
         }
     }
 
+    doctorChecks?.let { checks ->
+        val brokenLinks = remember(checks, selectedDistribution) {
+            LinuxEnvironmentDoctor.brokenToolLinks(appContext, selectedDistribution)
+        }
+        val brokenOwners = remember(brokenLinks) {
+            LinuxEnvironmentDoctor.toolOwnersFor(brokenLinks)
+        }
+        EtaDialog(
+            show = true,
+            title = stringResource(R.string.linux_doctor_title),
+            onDismissRequest = { doctorChecks = null },
+            actions = {
+                EtaTextButton(
+                    text = stringResource(R.string.linux_doctor_copy),
+                    onClick = {
+                        val clipboard = appContext.getSystemService(android.content.ClipboardManager::class.java)
+                        val text = checks.joinToString("\n") { check ->
+                            (if (check.ok) "✓ " else "✕ ") + check.label + " · " + check.detail
+                        }
+                        clipboard?.setPrimaryClip(android.content.ClipData.newPlainText("eta-linux-doctor", text))
+                        resultMessage = context.getString(R.string.linux_doctor_copy_done)
+                    },
+                )
+                EtaTextButton(
+                    text = stringResource(R.string.action_confirm),
+                    onClick = { doctorChecks = null },
+                )
+            },
+        ) {
+            Column {
+                checks.forEach { check ->
+                    EtaText(
+                        text = (if (check.ok) "✓ " else "✕ ") + check.label + " · " + check.detail,
+                        style = EtaTextStyle.Body,
+                        color = if (check.ok) {
+                            MaterialTheme.colorScheme.onSurface
+                        } else {
+                            MaterialTheme.colorScheme.error
+                        },
+                    )
+                }
+                if (brokenOwners.isNotEmpty()) {
+                    EtaText(
+                        text = stringResource(R.string.linux_doctor_reinstall_hint),
+                        style = EtaTextStyle.Body,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = EtaDimens.SpaceSm),
+                    )
+                    brokenOwners.forEach { owner ->
+                        val target = doctorToolTarget(owner)
+                        val label = if (target == InstallTarget.APK_ANALYSIS) {
+                            context.getString(R.string.ui_apk_analysis_95ad17)
+                        } else {
+                            packageProfileUis.firstOrNull { it.target == target }?.let {
+                                context.getString(it.titleRes)
+                            }.orEmpty()
+                        }
+                        EtaTextButton(
+                            text = stringResource(R.string.linux_doctor_reinstall, label),
+                            enabled = busyTarget == null && !requiresRoot,
+                            onClick = {
+                                doctorChecks = null
+                                if (target == InstallTarget.APK_ANALYSIS) {
+                                    startApkAnalysisInstall(force = true)
+                                } else {
+                                    packageProfileUis.firstOrNull { it.target == target }?.let {
+                                        startProfileInstall(it, force = true)
+                                    }
+                                }
+                            },
+                        )
+                    }
+                }
+            }
+        }
+    }
     EtaScaffoldPage(
         title = stringResource(R.string.ui_linux_tool_environment_314d22),
         onBack = onBack,
@@ -823,27 +930,7 @@ internal fun LinuxEnvironmentScreen(
                                                     return@EtaTextButton
                                                 }
                                                 if (busyTarget != null || ready) return@EtaTextButton
-                                                busyTarget = profileUi.target
-                                                resultMessage = null
-                                                val profileTitle = context.getString(profileUi.titleRes)
-                                                launchInstallation {
-                                                    val profileInstaller = profileInstallers.getValue(profileUi.target)
-                                                    val result = profileInstaller.install { update ->
-                                                        withContext(Dispatchers.Main.immediate) {
-                                                            profileProgressSummary = update.summary(
-                                                                context,
-                                                                profileTitle,
-                                                            )
-                                                            profileProgressFraction = update.fraction()
-                                                        }
-                                                    }
-                                                    val ready = withContext(Dispatchers.IO) { profileInstaller.isReady() }
-                                                    profileReady = profileReady + (profileUi.target to ready)
-                                                    profileProgressSummary = null
-                                                    profileProgressFraction = null
-                                                    busyTarget = null
-                                                    resultMessage = result.toMessage(context, profileTitle)
-                                                }
+                                                startProfileInstall(profileUi)
                                             },
                                         )
                                     }
@@ -882,19 +969,7 @@ internal fun LinuxEnvironmentScreen(
                                         enabled = busyTarget == null && !requiresRoot && !apkAnalysisReady,
                                         onClick = {
                                             if (busyTarget != null || apkAnalysisReady) return@EtaTextButton
-                                            busyTarget = InstallTarget.APK_ANALYSIS
-                                            resultMessage = null
-                                            launchInstallation {
-                                                val result = apkAnalysisInstaller.install { update ->
-                                                    withContext(Dispatchers.Main.immediate) {
-                                                        apkAnalysisProgress = update
-                                                    }
-                                                }
-                                                apkAnalysisReady = withContext(Dispatchers.IO) { apkAnalysisInstaller.isReady() }
-                                                apkAnalysisProgress = null
-                                                busyTarget = null
-                                                resultMessage = result.toMessage(context)
-                                            }
+                                            startApkAnalysisInstall()
                                         },
                                     )
                                 }

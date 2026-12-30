@@ -637,3 +637,13 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 单测 `LinuxEnvironmentDoctorLinksTest`：`reports broken symlinks and ignores resolvable ones`、`missing usr local bin yields no entries`。
 - 版本 2026120891 / 5.7.6-etaexp.436。
 
+## 437 体检拓展：断链归工具 + 工具版本 + 复制结果（2026-12-30）
+
+- `LinuxEnvironmentDoctor.toolOwnersFor(brokenLinks)`：断链名归到所属可选工具（PYTHON / NODE / APK_ANALYSIS / GO / RUST / ADB / SSH / KIMI），去重保序。
+- `LinuxEnvironmentDoctor.toolVersions(rootfsTree)`：从 `/usr/local/bin` 链接目标路径抽版本号（cpython-3.14 → 3.14、node/26.8.1 → 26.8.1），uv 这类壳脚本读前 4KB 抽 exec 行版本；断链不进版本行。体检新增「工具版本」行（恒 ✓ 的信息行）。
+- `LinuxEnvironmentDoctor.brokenToolLinks(context, distribution)`：UI 打开弹窗时直接取断链名。
+- 体检弹窗：新增「复制结果」按钮（ClipboardManager 写纯文本）与「重装 X」按钮（关弹窗 + `startProfileInstall(force=true)` / `startApkAnalysisInstall(force=true)`）。
+- `LinuxEnvironmentScreen` 抽出 `startProfileInstall(profileUi, force)`、`startApkAnalysisInstall(force)`，可选工具行与 APK 行复用；`launchInstallation` 的 finally 在体检弹窗已打开时自动重跑 `LinuxEnvironmentDoctor.run`。
+- 新字符串 `linux_doctor_copy` / `linux_doctor_copy_done` / `linux_doctor_reinstall_hint` / `linux_doctor_reinstall`（三语言），`linux_doctor_summary` 同步补「工具链接」。
+- 单测 `LinuxEnvironmentDoctorLinksTest` 新增：`broken links map to the tool that owns them`、`tool versions come from link targets and wrapper scripts`。
+- 版本 2026120892 / 5.7.6-etaexp.437。

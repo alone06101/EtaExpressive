@@ -24,6 +24,18 @@ internal data class LinuxEnvironmentCheck(
  */
 internal object LinuxEnvironmentDoctor {
     private const val MIN_FREE_BYTES = 320L * 1024 * 1024
+
+    /** 体检工具版本行关注的命令（链接名 → 展示名）。 */
+    private val TOOL_VERSION_LINKS = listOf(
+        "python3" to "python3",
+        "node" to "node",
+        "uv" to "uv",
+        "java" to "java",
+        "git" to "git",
+    )
+
+    /** 路径里出现的版本号片段（cpython-3.14、node/26.8.1、uv/0.12.7）。 */
+    private val VERSION_PATTERN = Regex("""\d+\.\d+(\.\d+)?""")
     private val httpClient: OkHttpClient by lazy {
         OkHttpClient.Builder()
             .connectTimeout(8, TimeUnit.SECONDS)
@@ -85,6 +97,16 @@ internal object LinuxEnvironmentDoctor {
                         "（在可选工具里重装对应项即可恢复）"
                 },
             )
+            val toolVersionLines = toolVersions(rootfsTree)
+            checks += LinuxEnvironmentCheck(
+                label = "工具版本",
+                ok = true,
+                detail = if (toolVersionLines.isEmpty()) {
+                    "未检测到可选工具（未安装或工具链接全断）"
+                } else {
+                    toolVersionLines.entries.joinToString(" · ") { entry -> entry.key + " " + entry.value }
+                },
+            )
             val mirror = mirrorUrlFor(distribution)
             checks += checkMirror(mirror)
             AndroidAgentLogger.info(
@@ -98,6 +120,84 @@ internal object LinuxEnvironmentDoctor {
             }
             checks
         }
+
+    /**
+     * 宿主侧便捷入口：断链名列表直接按 context + 发行版取，UI 打开体检弹窗时复用。
+     */
+    internal fun brokenToolLinks(context: Context, distribution: LinuxDistribution): List<String> =
+        brokenToolLinks(File(LinuxEnvironmentPaths.environmentDir(context, distribution), "rootfs"))
+
+    /** 从 `/usr/local/bin` 链接目标路径里读出版本号：python 3.14、node 26.8.1、uv 0.12.7 … */
+    internal fun toolVersions(rootfsTree: File): Map<String, String> {
+        val toolBin = File(rootfsTree, "usr/local/bin")
+        if (!toolBin.isDirectory) return emptyMap()
+        val rootPath = rootfsTree.toPath()
+        val result = LinkedHashMap<String, String>()
+        TOOL_VERSION_LINKS.forEach { (linkName, label) ->
+            val entry = File(toolBin, linkName)
+            if (!entry.exists() && !Files.isSymbolicLink(entry.toPath())) return@forEach
+            val hostPath = resolveToolHostPath(rootfsTree, entry) ?: return@forEach
+            if (!hostPath.toFile().exists()) return@forEach
+            val relative = runCatching { rootPath.relativize(hostPath).toString() }.getOrNull().orEmpty()
+            val version = VERSION_PATTERN.find(relative)?.value
+                ?: scriptVersion(entry)
+                ?: "已安装"
+            result[label] = version
+        }
+        return result
+    }
+
+    /**
+     * 断链名 → 负责重装它的可选工具标识（与 UI 的 InstallTarget 名字对齐）。
+     *
+     * 同一条断链只归到一个工具：java/jadx/apktool 由 APK 分析装，python3/uv 由 Python 工具装。
+     */
+    internal fun toolOwnersFor(brokenLinks: List<String>): List<String> {
+        val owners = LinkedHashSet<String>()
+        brokenLinks.forEach { name ->
+            when (name) {
+                "python3", "python", "pip", "pip3", "uv", "uvx" -> owners += "PYTHON"
+                "node", "npm", "npx" -> owners += "NODE"
+                "java", "javac", "jar", "jadx", "apktool", "baksmali", "smali" -> owners += "APK_ANALYSIS"
+                "go", "gofmt" -> owners += "GO"
+                "cargo", "rustc", "rustup", "cargo-clippy" -> owners += "RUST"
+                "adb" -> owners += "ADB"
+                "ssh", "sshd", "ssh-keygen", "scp", "sftp" -> owners += "SSH"
+                "kimi" -> owners += "KIMI"
+            }
+        }
+        return owners.toList()
+    }
+
+    /** 解析链接到宿主侧路径（绝对链接按 rootfs 前缀重映射，相对链接按链接所在目录拼接）。 */
+    private fun resolveToolHostPath(rootfsTree: File, entry: File): java.nio.file.Path? {
+        if (!Files.isSymbolicLink(entry.toPath())) return entry.toPath().normalize()
+        val link = runCatching { Files.readSymbolicLink(entry.toPath()).toString() }.getOrNull() ?: return null
+        val resolved = if (link.startsWith("/")) {
+            File(rootfsTree, link.removePrefix("/"))
+        } else {
+            File(entry.parentFile, link)
+        }
+        return resolved.toPath().normalize()
+    }
+
+    /** uv/uvx 这类壳脚本没有符号链接，版本号写在 exec 行里；只扫前 4KB 防大文件。 */
+    private fun scriptVersion(entry: File): String? {
+        if (Files.isSymbolicLink(entry.toPath())) return null
+        val text = runCatching {
+            val bytes = java.io.ByteArrayOutputStream()
+            entry.inputStream().use { input ->
+                val buffer = ByteArray(1024)
+                var read = input.read(buffer)
+                while (read > 0 && bytes.size() < 4096) {
+                    bytes.write(buffer, 0, read)
+                    read = input.read(buffer)
+                }
+            }
+            bytes.toString("UTF-8")
+        }.getOrNull() ?: return null
+        return VERSION_PATTERN.find(text)?.value
+    }
 
     /**
      * 扫 `<rootfs>/usr/local/bin` 里的符号链接，把目标解析回 rootfs 内再判存在。
