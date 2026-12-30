@@ -623,3 +623,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 行 endActions 首位加 PlayArrow IconButton（`testingKey == null` 才可点）。
 - 版本 2026120889 / 5.7.6-etaexp.434。
 
+## 435 测试结果回写冷却（2026-12-30）
+
+- 环境插曲：06:25 的 rootfs 重置把 /opt/eta 清空，python3/node/java/jadx/uv 全是断链（UI「环境体检」只查空间/rootfs/就绪标记/dash/镜像可达，查不出这类断链）；补装 python3 3.13.5 后恢复，仓库用 `git fetch --depth 1 --filter=blob:none` + `git sparse-checkout set --no-cone` 只检出用到的文件（另加 `/app/src/main/assets/builtin_skill_archives/*`，否则 preflight 报内置 skill 归档缺失）。
+- `FallbackChainSettingsScreen.testTarget`：成功 → `AgentModelFallback.markSucceeded(target)` + `refreshTick++`；失败且 `switchReason(error)` 非空 → `AgentModelFallback.markFailed(target, reason = reason)` + `refreshTick++`；其它失败不动冷却。
+- 版本 2026120890 / 5.7.6-etaexp.435。
+

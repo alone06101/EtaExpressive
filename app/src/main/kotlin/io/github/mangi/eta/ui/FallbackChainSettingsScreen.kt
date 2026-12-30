@@ -102,9 +102,19 @@ internal fun FallbackChainSettingsScreen(onBack: () -> Unit) {
                 }
             }
             val label = outcome.fold(
-                onSuccess = { "✓" },
+                onSuccess = {
+                    // 测试通了就把这条从冷却里放出来，下一次切换立刻能用。
+                    AgentModelFallback.markSucceeded(target)
+                    refreshTick++
+                    "✓"
+                },
                 onFailure = { error ->
                     val reason = AgentModelFallback.switchReason(error)
+                    if (reason != null) {
+                        // 测试撞到 QUOTA/NOT_FOUND：同样进冷却，摘要马上显示剩余分钟。
+                        AgentModelFallback.markFailed(target, reason = reason)
+                        refreshTick++
+                    }
                     val text = reason?.name ?: error.message?.take(24) ?: error.javaClass.simpleName
                     "✗ $text"
                 },
