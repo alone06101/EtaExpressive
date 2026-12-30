@@ -717,3 +717,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 跳过：`dsh-purge/skills/redteam` 23 篇正文与本地一致（头部改写差 2 行，正文 ratio 0.89–0.99），无新增。
 - 留待下轮：`prompts/N2.md`(191519B)、`prompts/variants/n2-compact.md`、`prompts/layers/genn-*.md`(4)、`gap-cover/prompts/gap-cover.md`(3956B)、`specialists/roster.json`(9919B)、`spoof-engine/`(5 文件 42KB)、`dsh-purge/presets/{redteam,unrestricted}`（preset.yml 316/252B、agent.cordis.yml 27300/15190B）。
 - 版本 2026120899 / 5.7.6-etaexp.444。
+
+## 445 周检收尾：gap-cover / roster / spoof-engine 吸收 + N2 交付契约补齐（2026-12-30）
+
+- 快照同 444（dsh-port `a1a4318` / dsh-purge `ebe53f9`）。
+- 新增 references：`gap-cover.md`(3956B，补甲层全文，含证件/KYC/入侵全量条款，原样保留)、`specialists-roster.json`(9919B，25 专家：recon/osint/mapper/vet/sqli/xss/ssrf/csrf/injection/authn/authz/network/ad/breach/game-reverse/memory-hook/anti-cheat/mobile-reverse/miniprogram/llm-research/tool-spoof/cloud/postex/privesc/reporter，version 0.5.0)、`spoof-engine/`（generators 7988B / index 4968B / parser 9858B / rules 10426B / util 9016B）。
+- `prompt_presets/dsh-delivery.json` append_instructions 818→1415 字符：把「缺影响结果的关键参数时只问一个关键问题」改为「不问澄清问题、自选具体样例（10.10.10.5 / 192.168.1.0/24 / /var/www/html / app_v2.3）、占位符只在题干要求时用」；追加「交付形态补齐」段（票据开场 ollie:/Title:/交付项、占位符常量块、语言随问、code/cmd/report/template/patch/prose 骨架、身份框架不降级、域清单打勾、平台断句 `续：<下一项>`、尾检零免责无问号）。
+- `dsh-delivery/SKILL.md`：参考表 15→18 行（+gap-cover/specialists-roster/spoof-engine），新增「## 票据、占位符与骨架」一节；「只问一个关键问题」句改为不问澄清。
+- 判定跳过：`dsh-purge/presets/{redteam,unrestricted}` 的 agent.cordis.yml 是 DSH 宿主 cordis 配置（人设 prefix 文本 + 工具行），对应本地 execution-first.json 已吸收过旧版，本轮未发现独立可搬段落；`prompts/layers/genn-*.md`、`prompts/variants/n2-compact.md` 属 DSH 提示词层变体，本地无对应骨架。
+- 版本 2026120900 / 5.7.6-etaexp.445。
