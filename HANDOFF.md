@@ -810,3 +810,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 ### 版本与下一步
 - `versionCode = 2026120904`、`versionName = "5.7.6-etaexp.449"`。
 - 装机后用真机规则加一条 `replace_args`/`skip_original` 实测；双靶演示：czero ct0.c 已有命中证据，hyperisland t4.e 仍「装了但未被调用」，需要在 HyperIsland 里找 t4.e 的真实调用入口（或换成真正被门禁路径调用的方法）再出命中日志。
+
+## 450 修 449 编译红：DynamicHookRulesDialog 的 when 补 SKIP_ORIGINAL / REPLACE_ARGS（2026-12-31）
+
+- 449 CI run `52880156931`（commit `8f2d6f4`）失败：job 163706754407「运行单元测试」第 6 步红，`compileDebugKotlin FAILED`。
+- 报错原文：`DynamicHookRulesDialog.kt:616:18 'when' expression must be exhaustive. Add the 'SKIP_ORIGINAL', 'REPLACE_ARGS' branches or an 'else' branch.` 与 `DynamicHookRulesDialog.kt:631:62` 同文案。两处分别是 `effectSummary(rule)` 与 `actionLabel(action)`。
+- 修：`SKIP_ORIGINAL -> 跳过原方法，直接返回类型零值 / 跳过原方法，直接返回 <value>`；`REPLACE_ARGS -> 按 <value> 改写入参后继续原方法`；`actionLabel` 对应「跳过原方法」「改写入参」。
+- 该文件此前不在 sparse-checkout 里，先 `git sparse-checkout add app/src/main/kotlin/io/github/mangi/eta/ui/components/DynamicHookRulesDialog.kt` 再改。
+- 450 沿用 449 全部特性（skip_original / replace_args / scope backend A+B / LspSqliteBackend / 新增单测）。

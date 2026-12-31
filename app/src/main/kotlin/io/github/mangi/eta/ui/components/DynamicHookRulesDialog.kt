@@ -624,6 +624,9 @@ private fun effectSummary(rule: DynamicHookRule): String {
         DynamicHookAction.RETURN_FIELD -> "返回字段 ${rule.value}"
         DynamicHookAction.REPLACE_STRING -> "把返回值里的「${rule.value?.substringBefore("=>")}」替换成「${rule.value?.substringAfter("=>")}」"
         DynamicHookAction.OBSERVE -> "只观察不拦截（记实参/返回样本）"
+        DynamicHookAction.SKIP_ORIGINAL ->
+            if (rule.value.isNullOrBlank()) "跳过原方法，直接返回类型零值" else "跳过原方法，直接返回 ${rule.value}"
+        DynamicHookAction.REPLACE_ARGS -> "按 ${rule.value} 改写入参后继续原方法"
     }
     return actionLabel(rule.action) + "：" + effect + condition + process + disabled
 }
@@ -639,6 +642,8 @@ private fun actionLabel(action: DynamicHookAction): String = when (action) {
     DynamicHookAction.RETURN_FIELD -> "返回字段"
     DynamicHookAction.REPLACE_STRING -> "字符串替换"
     DynamicHookAction.OBSERVE -> "仅观察"
+    DynamicHookAction.SKIP_ORIGINAL -> "跳过原方法"
+    DynamicHookAction.REPLACE_ARGS -> "改写入参"
 }
 
 private fun historyOf(raw: String?): JSONArray =
