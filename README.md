@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.450**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.451**。
+
+- 本版（etaexp.451）：上下文弹窗扩展——`ContextBudgetPromptDialog` 三选变五选：保留「仅本次压缩」（主色）、「先停在这里」、「结束任务」，新增「换更大窗口模型」（secondaryContainer，`pushRoute(AppRoute.ModelProviders)`）与「压缩设置」（surfaceContainerHigh，`pushRoute(AppRoute.ContextCompression)`）；`ContextBudgetChoices` 接两个新回调并在 `AgentAppRoot` 调用点接上导航；中\/英\/繁三套 strings 各加 `context_budget_model`、`context_budget_model_summary`、`context_budget_settings`、`context_budget_settings_summary` 四条。
 
 - 本版（etaexp.450）：修 449 的编译红——`DynamicHookRulesDialog.kt` 两处 `when (rule.action)`（`effectSummary` 616 行、`actionLabel` 631 行）没盖住新枚举值，`compileDebugKotlin` 报 `'when' expression must be exhaustive. Add the 'SKIP_ORIGINAL', 'REPLACE_ARGS' branches`；补上两个分支（效果摘要：跳过原方法\/按数组改参；动作标签：跳过原方法\/改写入参）。功能同 449：`skip_original` + `replace_args` 动作、`scope_add\/scope_remove` 的 `backend`（auto\/app_process\/sqlite3）与随包 sqlite3 B 路线、`LspSqliteBackend` 及 5 例单测、schema backend enum 与规则解析 3 例。
 

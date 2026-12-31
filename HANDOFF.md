@@ -818,3 +818,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 修：`SKIP_ORIGINAL -> 跳过原方法，直接返回类型零值 / 跳过原方法，直接返回 <value>`；`REPLACE_ARGS -> 按 <value> 改写入参后继续原方法`；`actionLabel` 对应「跳过原方法」「改写入参」。
 - 该文件此前不在 sparse-checkout 里，先 `git sparse-checkout add app/src/main/kotlin/io/github/mangi/eta/ui/components/DynamicHookRulesDialog.kt` 再改。
 - 450 沿用 449 全部特性（skip_original / replace_args / scope backend A+B / LspSqliteBackend / 新增单测）。
+
+## 451 上下文弹窗扩展：三选变五选（2026-12-31）
+
+- `ui\/app\/ContextBudgetPromptDialog.kt`：`ContextBudgetPromptDialog` 签名加 `onOpenModelSettings`、`onOpenCompressionSettings`；`ContextBudgetChoices` 加两个回调；在主选「仅本次压缩」之后插入两项——「换更大窗口模型」（`secondaryContainer`\/`onSecondaryContainer`，回调 `pushRoute(AppRoute.ModelProviders)`）、「压缩设置」（`surfaceContainerHigh`\/`onSurface`，回调 `pushRoute(AppRoute.ContextCompression)`）；「先停在这里」「结束任务」保持原样与原文案。
+- `ui\/app\/AgentAppRoot.kt` 行 2298 调用点接上 `onOpenModelSettings = { pushRoute(AppRoute.ModelProviders) }`、`onOpenCompressionSettings = { pushRoute(AppRoute.ContextCompression) }`（pushRoute 是 725 行声明的局部函数，2295 之后引用合法）。
+- strings 三套：`values\/strings.xml`、`values-b+zh+Hans\/strings.xml`、`values-b+zh+Hant\/strings.xml` 各加 4 条 `context_budget_model`\/`context_budget_model_summary`\/`context_budget_settings`\/`context_budget_settings_summary`。
+- 版本：`versionCode = 2026120906`、`versionName = "5.7.6-etaexp.451"`；`tools\/preflight.py` 静态预检通过。

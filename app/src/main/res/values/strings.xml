@@ -2291,6 +2291,10 @@
   <string name="context_budget_hint">Compacting this run only does not change global settings. If the original archive fails, nothing is compressed</string>
   <string name="context_budget_compact">Compact this run</string>
   <string name="context_budget_compact_summary">Compress earlier steps, then continue</string>
+  <string name="context_budget_model">Switch to a larger-window model</string>
+  <string name="context_budget_model_summary">Pick a model with a bigger context window; this run stays paused</string>
+  <string name="context_budget_settings">Compression settings</string>
+  <string name="context_budget_settings_summary">Auto-compress switch, custom summary model, endpoint mode</string>
   <string name="context_budget_pause">Keep paused</string>
   <string name="context_budget_pause_summary">Leave protected history as-is for now</string>
   <string name="context_budget_stop">End task</string>

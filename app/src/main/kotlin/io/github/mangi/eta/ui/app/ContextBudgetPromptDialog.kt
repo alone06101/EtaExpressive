@@ -26,6 +26,8 @@ internal fun ContextBudgetPromptDialog(
     reason: String,
     onDismiss: () -> Unit,
     onCompactThisRun: () -> Unit,
+    onOpenModelSettings: () -> Unit,
+    onOpenCompressionSettings: () -> Unit,
     onStop: () -> Unit,
 ) {
     val view = LocalView.current
@@ -40,6 +42,14 @@ internal fun ContextBudgetPromptDialog(
                 onCompact = {
                     TouchHaptics.click(view)
                     onCompactThisRun()
+                },
+                onOpenModelSettings = {
+                    TouchHaptics.click(view)
+                    onOpenModelSettings()
+                },
+                onOpenCompressionSettings = {
+                    TouchHaptics.click(view)
+                    onOpenCompressionSettings()
                 },
                 onPause = {
                     TouchHaptics.click(view)
@@ -71,6 +81,8 @@ internal fun ContextBudgetPromptDialog(
 @Composable
 private fun ContextBudgetChoices(
     onCompact: () -> Unit,
+    onOpenModelSettings: () -> Unit,
+    onOpenCompressionSettings: () -> Unit,
     onPause: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -81,6 +93,20 @@ private fun ContextBudgetChoices(
             container = MaterialTheme.colorScheme.primary,
             content = MaterialTheme.colorScheme.onPrimary,
             onClick = onCompact,
+        )
+        ContextBudgetChoice(
+            title = stringResource(R.string.context_budget_model),
+            summary = stringResource(R.string.context_budget_model_summary),
+            container = MaterialTheme.colorScheme.secondaryContainer,
+            content = MaterialTheme.colorScheme.onSecondaryContainer,
+            onClick = onOpenModelSettings,
+        )
+        ContextBudgetChoice(
+            title = stringResource(R.string.context_budget_settings),
+            summary = stringResource(R.string.context_budget_settings_summary),
+            container = MaterialTheme.colorScheme.surfaceContainerHigh,
+            content = MaterialTheme.colorScheme.onSurface,
+            onClick = onOpenCompressionSettings,
         )
         ContextBudgetChoice(
             title = stringResource(R.string.context_budget_pause),

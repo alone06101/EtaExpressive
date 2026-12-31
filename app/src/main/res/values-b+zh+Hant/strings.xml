@@ -71,6 +71,10 @@
   <string name="context_budget_hint">僅本次壓縮只作用於目前任務，不改全域設定。原文存檔失敗時不會壓縮</string>
   <string name="context_budget_compact">僅本次壓縮</string>
   <string name="context_budget_compact_summary">壓縮較早步驟，然後繼續目前任務</string>
+  <string name="context_budget_model">換更大視窗模型</string>
+  <string name="context_budget_model_summary">去模型清單挑一個視窗更大的模型；本輪保持暫停</string>
+  <string name="context_budget_settings">壓縮設定</string>
+  <string name="context_budget_settings_summary">自動壓縮開關、自訂壓縮模型、Endpoint 模式</string>
   <string name="context_budget_pause">先停在這裡</string>
   <string name="context_budget_pause_summary">保持保護，稍後再決定</string>
   <string name="context_budget_stop">結束任務</string>

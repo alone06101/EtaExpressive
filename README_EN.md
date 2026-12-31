@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.450**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.451**.
+
+- etaexp.451: the context-budget prompt grows from three choices to five — keeps "Compact this run" (primary), "Keep paused" and "End task", adds "Switch to a larger-window model" (secondaryContainer, pushRoute(AppRoute.ModelProviders)) and "Compression settings" (surfaceContainerHigh, pushRoute(AppRoute.ContextCompression)); ContextBudgetChoices takes the two new callbacks wired at the AgentAppRoot call site; en\/zh-Hans\/zh-Hant strings each gain four keys (context_budget_model, context_budget_model_summary, context_budget_settings, context_budget_settings_summary).
 
 - etaexp.450: fixes the 449 compile break — two `when (rule.action)` blocks in DynamicHookRulesDialog.kt (effectSummary line 616, actionLabel line 631) missed the new enum values, so compileDebugKotlin failed with "'when' expression must be exhaustive. Add the 'SKIP_ORIGINAL', 'REPLACE_ARGS' branches"; both branches added (effect summary and action labels for skip_original / replace_args). Same features as 449: skip_original + replace_args actions, scope_add/scope_remove backend (auto/app_process/sqlite3) with the bundled sqlite3 route B, LspSqliteBackend plus its 5 unit cases, backend enum schema test and 3 rule-parser cases.
 

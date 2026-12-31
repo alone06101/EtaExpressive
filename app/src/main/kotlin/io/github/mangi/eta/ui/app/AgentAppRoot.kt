@@ -2299,6 +2299,8 @@ fun AgentAppRoot(
             reason = prompt.reason,
             onDismiss = agentState::dismissContextBudgetPrompt,
             onCompactThisRun = { agentState.allowCurrentRunCompaction(prompt.runId) },
+            onOpenModelSettings = { pushRoute(AppRoute.ModelProviders) },
+            onOpenCompressionSettings = { pushRoute(AppRoute.ContextCompression) },
             onStop = { stopMainReply() },
         )
     }

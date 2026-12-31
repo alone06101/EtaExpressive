@@ -69,6 +69,10 @@
   <string name="context_budget_hint">仅本次压缩只作用于当前任务，不改全局设置。原文存档失败时不会压缩</string>
   <string name="context_budget_compact">仅本次压缩</string>
   <string name="context_budget_compact_summary">压缩较早步骤，然后继续当前任务</string>
+  <string name="context_budget_model">换更大窗口模型</string>
+  <string name="context_budget_model_summary">去模型列表挑一个窗口更大的模型；本轮保持暂停</string>
+  <string name="context_budget_settings">压缩设置</string>
+  <string name="context_budget_settings_summary">自动压缩开关、自定义压缩模型、Endpoint 模式</string>
   <string name="context_budget_pause">先停在这里</string>
   <string name="context_budget_pause_summary">保持保护，稍后再决定</string>
   <string name="context_budget_stop">结束任务</string>
