@@ -46,6 +46,18 @@ class AgentLspHookSchemaTest {
         assertTrue(description.contains("status"))
     }
 
+    @Test fun lspHookSchemaAdvertisesTheScopeWriteBackends() {
+        val backend = parameters(function(deviceTools(), "lsp_hook")).optJSONObject("backend")
+        assertTrue("backend 参数缺失", backend != null)
+        assertEquals("string", backend!!.getString("type"))
+        val arr = backend.getJSONArray("enum")
+        assertEquals(
+            setOf("auto", "app_process", "sqlite3"),
+            (0 until arr.length()).map { arr.getString(it) }.toSet(),
+        )
+        assertTrue(backend.getString("description").contains("sqlite3"))
+    }
+
     private fun deviceTools(): JSONArray = AgentToolCatalog.build(
         terminalTools = false,
         browserTools = false,

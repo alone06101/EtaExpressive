@@ -26,7 +26,13 @@ internal enum class DynamicHookAction(val wire: String) {
     REPLACE_STRING("replace_string"),
 
     /** 只观察不拦截：记一次命中后原样 proceed。 */
-    OBSERVE("observe");
+    OBSERVE("observe"),
+
+    /** 跳过原方法：不调用原实现，直接返回 value（缺省按返回类型给默认值 0/false/null）。 */
+    SKIP_ORIGINAL("skip_original"),
+
+    /** 改写入参后继续原方法：value 是 JSON 数组，null=不改、@类#字段=静态字段值、其余按字面量。 */
+    REPLACE_ARGS("replace_args");
 
     companion object {
         fun fromWire(value: String): DynamicHookAction? =
@@ -112,6 +118,7 @@ internal object DynamicHookRuleParser {
         if (action == DynamicHookAction.RETURN_ARG && value?.toIntOrNull() == null) return null
         if (action == DynamicHookAction.RETURN_FIELD && value == null) return null
         if (action == DynamicHookAction.REPLACE_STRING && value?.contains("=>") != true) return null
+        if (action == DynamicHookAction.REPLACE_ARGS && DynamicHookArgsPatch.parse(value) == null) return null
         val condition = obj.optJSONObject("when")?.let { whenObj ->
             val arg = whenObj.optInt("arg", -1)
             val equals = whenObj.optString("equals").takeIf { it.isNotEmpty() }
@@ -154,6 +161,45 @@ internal object DynamicHookValueCoercer {
             "char", "java.lang.Character" -> value.firstOrNull()
             null -> value
             else -> value
+        }
+    }
+}
+
+/**
+ * `replace_args` 的值：JSON 数组，按入参下标逐位覆盖。
+ * 元素 `null` 表示该位不改；`"@类#字段"` 表示用该类的静态字段值；其余字符串按字面量（按形参类型 coerce）。
+ */
+internal data class DynamicHookArgsPatch(val entries: List<Entry>) {
+    sealed interface Entry {
+        object Keep : Entry
+        data class Literal(val text: String) : Entry
+        data class StaticField(val className: String, val fieldName: String) : Entry
+    }
+
+    companion object {
+        fun parse(raw: String?): DynamicHookArgsPatch? {
+            if (raw.isNullOrBlank()) return null
+            val array = runCatching { JSONArray(raw) }.getOrNull() ?: return null
+            if (array.length() == 0) return null
+            val entries = (0 until array.length()).map { index ->
+                when (val item = array.opt(index)) {
+                    null, JSONObject.NULL -> Entry.Keep
+                    is String -> parseString(item.trim())
+                    else -> Entry.Literal(item.toString())
+                }
+            }
+            if (entries.all { it is Entry.Keep }) return null
+            return DynamicHookArgsPatch(entries)
+        }
+
+        private fun parseString(text: String): Entry {
+            if (text.startsWith("@")) {
+                val sharp = text.lastIndexOf('#')
+                if (sharp > 1 && sharp < text.length - 1) {
+                    return Entry.StaticField(text.substring(1, sharp).trim(), text.substring(sharp + 1).trim())
+                }
+            }
+            return Entry.Literal(text)
         }
     }
 }

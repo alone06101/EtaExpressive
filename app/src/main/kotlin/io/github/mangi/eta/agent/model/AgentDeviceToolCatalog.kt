@@ -853,8 +853,8 @@ internal object AgentDeviceToolCatalog {
             .put(
                 function(
                     "lsp_hook",
-                    "Manage Eta's LSPosed dynamic hook: list/add/remove scope packages and read/write dynamic hook rules (pkg+class+method -> return_true/return_false/return_null/return_const/remap_field/remap_arg). " +
-                        "scope_* writes the LSPosed config database through LspLsposedCli (root) and only takes effect after a phone reboot; " +
+                    "Manage Eta's LSPosed dynamic hook: list/add/remove scope packages and read/write dynamic hook rules (pkg+class+method -> return_true/return_false/return_null/return_const/remap_field/remap_arg/skip_original/replace_args). " +
+                        "scope_* writes the LSPosed config database through LspLsposedCli (root) or the bundled sqlite3 (backend=auto tries app_process first then sqlite3) and only takes effect after a phone reboot; " +
                         "rules_set stores the rules locally and pushes them through XposedService so a target app restart (restart_app) is enough. " +
                         "Read the built-in eta-lsp-hook skill before authoring rules: class names must be the real dex names (jadx 'defpackage.' prefix means the default package). " +
                         "Read-only probes: status (lspctl status plus the three config tables), logs / hook_log (newest LSPosed module log summary of install and hit events, lines caps how many log lines are read).",
@@ -871,6 +871,10 @@ internal object AgentDeviceToolCatalog {
                         "rules" to string("Rules JSON for rules_set: {\"rules\":[{pkg,class,method,params?,action,value?}]}", 16000),
                         "user_id" to integer("User id for scope writes, default 0", 0, 999),
                         "lines" to integer("Log lines to read for logs/hook_log (default 400)", 20, 2000),
+                        "backend" to enumString(
+                            "Scope write backend: auto (app_process first, fall back to bundled sqlite3), app_process (LspLsposedCli), sqlite3 (bundled static sqlite3 direct SQL)",
+                            "auto", "app_process", "sqlite3",
+                        ),
                     ),
                     "action",
                 ),

@@ -775,3 +775,38 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - hook_log 命令链在 root shell 已复刻通过（证明命令本身没问题，卡点只在 schema）：最新日志 `/data/adb/lspd/log/modules_2026-12-30T21:16:41.252204.log`，`grep -h "\[io.github.mangi.eta" | tail -n 400` 得 289 行（< 400）；包分布 hyperisland 244 / voiceassist 24 / system 6 / systemui 4 / czero 2 / chengyin 1；命中 203 = `hv3.i->remap_arg` 202 + `ct0.c->return_true` 1；installs 6 组；scripts `t4.e` ×14。转义坑：grep 里漏 `\[` 会报 `bad regex '[io.github.mangi.eta': brackets ([ ]) not balanced`，`AgentLspHookTools.kt:116` 的 `"grep -h \"\\[$MODULE_PACKAGE\" \"$path\" | tail -n $limit"` 写法是对的。
 - 修法（448）：`AgentDeviceToolCatalog.kt` 的 `lsp_hook` enum 加 `"status", "logs", "hook_log"`，`properties` 加 `"lines" to integer("Log lines to read for logs/hook_log (default 400)", 20, 2000)`，描述补一句只读探测说明；新增 `app/src/test/kotlin/io/github/mangi/eta/agent/model/AgentLspHookSchemaTest.kt` 3 例（enum 清单 17 值、lines 20/2000 与描述含 hook_log、描述含 status）。
 - 版本 2026120903 / 5.7.6-etaexp.448。下一步：CI 出包后装 448，再调 `lsp_hook {"action":"hook_log"}` 看 `parsed.hits/installs/scripts` 与上面 289 行基线对齐。
+
+## 449 M2 三问全落地：skip_original + replace_args + scope 写库 B 路线（2026-12-31，448 装机验收后）
+
+### 448 真机验收（已确认）
+- 装机：`versionCode=2026120903`、`versionName=5.7.6-etaexp.448`、`lastUpdateTime=2026-12-31 07:19:08`、`codePath=/data/app/~~zx1TJFU7S-a_72dEQT465w==/io.github.mangi.eta-LDH48y_OLEePfr7e6QjP_g==`、base.apk 49709000B。
+- `lsp_hook {"action":"hook_log","lines":400}` 回 `ok=true`：log=`/data/adb/lspd/log/modules_2026-12-30T21:16:41.252204.log`、lines=323、parsed.lines=323；hits 2 条（hyperisland `hv3.i->remap_arg` maxCount=10000、czero `ct0.c->return_true` maxCount=1）；installs 6 组（system 18/1、systemui 0/1、chengyin 3/0、voiceassist 1/5、hyperisland 2/0、czero 1/0）；scripts `t4.e`。shell 复核 323 行、命中 207 行（hv3.i 205 / ct0.c 2）、安装 6 组、脚本 17 次，逐项对齐。
+- `lsp_hook {"action":"status"}` 回 `ok=true`：installed/enabled= true、scopeRequestBlocked=false、scope 8 包、totals {modules:43,states:34,enabledStates:31,scopes:141}；daemon `LSPosed 2.2.3 (7997)`、API 102、systemServer=connected、hookDebug=true、31 modules。
+- 448 装机后 hook 仍活：07:32:45.809 (io.github.hyperisland) `[Dynamic] Hook 安装完成: installed=2, missing=0…`，07:32:45.871 `命中 hv3.i -> remap_arg（第 1 次）`。
+
+### 主人拍板「全都要」→ 三问全选
+1. 演示靶两个都做：io.github.hyperisland（t4.e / hv3.i）与 com.web.czero（ct0.c）。
+2. M2 写库 A + B 两条路线都实现。
+3. 规则引擎改参 + 跳原方法都支持。
+
+### 规则引擎（DynamicHookRule.kt / DynamicRuleHooks.kt）
+- 新增 `DynamicHookAction.SKIP_ORIGINAL("skip_original")`：不调 `chain.proceed()`，直接返回；value 给了就按 `method.returnType` 走 `DynamicHookValueCoercer.coerce`，缺省给类型零值（boolean=false、byte/short/int/long=0、float/double=0、char=`\u0000`、引用=null）。
+- 新增 `DynamicHookAction.REPLACE_ARGS("replace_args")`：value 是 JSON 数组字符串，按入参下标覆盖后 `chain.proceed(patched)`；元素 `null`=该位不改、`"@类#字段"`=静态字段值（`staticFieldValue`，找不到记 missing）、其余按形参类型 coerce；全 null 或空数组判非法。
+- 新增 `DynamicHookArgsPatch`（sealed Entry：Keep / Literal / StaticField）纯解析类。
+- `AgentLspHookTools.rulesValidate`：SKIP_ORIGINAL 允许缺 value；REPLACE_ARGS 必须是合法 JSON 数组，否则 issues 记录。
+
+### M2 写库 B 路线（随包静态 sqlite3）
+- 来源：Termux `sqlite_3.55.0_aarch64.deb`（packages.termux.dev）取 `bin/sqlite3`（NDK r30 编译、interpreter /system/bin/linker64）；README 依赖补齐 `libreadline.so.8`（readline_8.3.6）、`libncurses.so.6`/`libncursesw.so.6`（ncurses_6.6.20260307+really6.5.20250830-1）、`libz.so.1`（zlib_1.4）、`libandroid-support.so`（libandroid-support_29-1）。
+- 真机跑通：`LD_LIBRARY_PATH=/data/local/tmp/etasql ./sqlite3 --version` → `3.55.0 2026-12-07`；`select 1+1, sqlite_version();` → `2|3.55.0`；只读查询 `modules_config.db` 的 scope 表 141 行（io.github.mangi.eta 8 行）成功。
+- 资产落到 `app/src/main/assets/lsp/sqlite/`（6 个文件，逐个钉 SHA-256）：sqlite3 3bc60f4e…、libandroid-support 739cf829…、libncurses/libncursesw b3926cd5…、libreadline 7437d5e3…、libz df5e95e3…。
+- 新增 `agent/lsp/LspSqliteBackend.kt`：`ensureInstalled(context)` 解到 `filesDir/lsp/sqlite/` 并逐个校验 SHA-256 后 `setExecutable`；`scopeUpsertSql/scopeDeleteSql/scopeListSql`；`commandFor` 拼 `LD_LIBRARY_PATH=<dir> <sqlite> /data/adb/lspd/config/modules_config.db "<sql>"`。
+- `AgentLspHookTools.scopeChange`：新参数 `backend`（auto/app_process/sqlite3，schema 已声明 enum）。app_process 成功回 backend=app_process；auto 下 app_process 失败退 sqlite3 并在结果里带 `appProcessFailure`；sqlite3 路径写完用 `scopeListSql` 读回 `scopes` 做校验。
+
+### 单测与 schema
+- `LspSqliteBackendTest` 5 例：sha256("abc") 已知向量、6 个资产名与哈希形态、三条 SQL 文案、commandFor 拼串、matches 大小写与篡改。
+- `AgentLspHookSchemaTest` 补 `lspHookSchemaAdvertisesTheScopeWriteBackends`（backend type=string、enum {auto,app_process,sqlite3}、描述含 sqlite3）。
+- `DynamicHookRuleParserTest` 补 3 例：skip_original 带/不带 value、replace_args 解析成 StaticField/Keep/Literal、replace_args 拒非法/全 null/空数组。
+
+### 版本与下一步
+- `versionCode = 2026120904`、`versionName = "5.7.6-etaexp.449"`。
+- 装机后用真机规则加一条 `replace_args`/`skip_original` 实测；双靶演示：czero ct0.c 已有命中证据，hyperisland t4.e 仍「装了但未被调用」，需要在 HyperIsland 里找 t4.e 的真实调用入口（或换成真正被门禁路径调用的方法）再出命中日志。

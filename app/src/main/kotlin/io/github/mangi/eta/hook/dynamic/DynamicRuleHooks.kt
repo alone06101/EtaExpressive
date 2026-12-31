@@ -17,6 +17,32 @@ internal object DynamicRuleHooks {
 
     private const val HIT_COUNT_LIMIT = 10_000
 
+    /** `replace_args` 的占位符：该位不改 / 静态字段没找到。用引用比较区分，不会和真实入参冲突。 */
+    private val KEEP_ARG = Any()
+    private val MISSING_FIELD = Any()
+
+    /**
+     * `skip_original` 的返回值：给了 value 就按返回类型 coerce（失败退回默认值）；
+     * 缺省按返回类型给零值（boolean=false、数值=0、引用类型=null）。
+     */
+    private fun skipOriginalReturn(value: String?, returnTypeName: String): Any? {
+        if (!value.isNullOrBlank()) {
+            val coerced = DynamicHookValueCoercer.coerce(value, returnTypeName)
+            if (coerced != null) return coerced
+        }
+        return when (returnTypeName) {
+            "boolean" -> false
+            "byte" -> 0.toByte()
+            "short" -> 0.toShort()
+            "int" -> 0
+            "long" -> 0L
+            "float" -> 0f
+            "double" -> 0.0
+            "char" -> '\u0000'
+            else -> null
+        }
+    }
+
     /** `observe` 规则的实参样本（每条最多记 3 种不同组合），用于看清方法实际收到什么。 */
     private val observedArgs = ConcurrentHashMap<String, MutableSet<String>>()
 
@@ -119,6 +145,64 @@ internal object DynamicRuleHooks {
                     hooks.missing(id, description, "未找到方法 ${rule.method}($signature)")
                     return@forEachIndexed
                 }
+                if (rule.action == DynamicHookAction.SKIP_ORIGINAL) {
+                    targets.forEachIndexed { methodIndex, method ->
+                        hooks.intercept(
+                            id = "$id.m$methodIndex",
+                            executable = method,
+                            description = "$description (${method.parameterCount} args)",
+                        ) { chain ->
+                            if (!conditionPasses(rule, chain.args)) return@intercept chain.proceed()
+                            noteHit(hooks.logger, "$description#m$methodIndex", description)
+                            skipOriginalReturn(rule.value, method.returnType.name)
+                        }
+                    }
+                    return@forEachIndexed
+                }
+                if (rule.action == DynamicHookAction.REPLACE_ARGS) {
+                    val patch = DynamicHookArgsPatch.parse(rule.value)
+                    if (patch == null) {
+                        hooks.missing(id, description, "replace_args 需要 JSON 数组，如 [\"@类#字段\", null, \"字面量\"]")
+                        return@forEachIndexed
+                    }
+                    val resolved = patch.entries.map { entry ->
+                        when (entry) {
+                            DynamicHookArgsPatch.Entry.Keep -> KEEP_ARG
+                            is DynamicHookArgsPatch.Entry.Literal -> entry.text
+                            is DynamicHookArgsPatch.Entry.StaticField ->
+                                staticFieldValue(classLoader, entry.className, entry.fieldName) ?: MISSING_FIELD
+                        }
+                    }
+                    if (resolved.any { it === MISSING_FIELD }) {
+                        hooks.missing(id, description, "未找到静态字段 ${rule.value}")
+                        return@forEachIndexed
+                    }
+                    targets.forEachIndexed { methodIndex, method ->
+                        hooks.intercept(
+                            id = "$id.m$methodIndex",
+                            executable = method,
+                            description = "$description (${method.parameterCount} args)",
+                        ) { chain ->
+                            val args = chain.args
+                            if (!conditionPasses(rule, args)) return@intercept chain.proceed()
+                            noteHit(hooks.logger, "$description#m$methodIndex", description)
+                            val patched = args.toMutableList()
+                            var changed = false
+                            resolved.forEachIndexed { argIndex, value ->
+                                if (value === KEEP_ARG || argIndex >= patched.size) return@forEachIndexed
+                                val typed = if (value is String) {
+                                    DynamicHookValueCoercer.coerce(value, method.parameterTypes.getOrNull(argIndex)?.name)
+                                } else {
+                                    value
+                                }
+                                patched[argIndex] = typed
+                                changed = true
+                            }
+                            if (changed) chain.proceed(patched.toTypedArray()) else chain.proceed()
+                        }
+                    }
+                    return@forEachIndexed
+                }
                 if (rule.action == DynamicHookAction.REMAP_ARG) {
                     val remap = DynamicHookArgRemap.parse(rule.value.orEmpty())
                     val fromValue = remap?.let { staticFieldValue(classLoader, it.fromClass, it.fromField) }
@@ -201,6 +285,8 @@ internal object DynamicRuleHooks {
                             }
                             DynamicHookAction.REMAP_FIELD -> null
                             DynamicHookAction.REMAP_ARG -> null
+                            DynamicHookAction.SKIP_ORIGINAL -> null
+                            DynamicHookAction.REPLACE_ARGS -> null
                         }
                     }
                 }

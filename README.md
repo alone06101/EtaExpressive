@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.448**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.449**。
+
+- 本版（etaexp.449）：M2 三问全都要——①动态规则引擎补两个动作：`skip_original`（跳过原方法，不调原实现；value 缺省按返回类型给 0\/false\/null，给了就按返回类型 coerce）与 `replace_args`（按入参下标改参后继续原方法；value 是 JSON 数组，`null`=该位不改、`"@类#字段"`=静态字段值、其余按形参类型 coerce）；`rules_validate` 同步校验 replace_args 的数组形态。②`scope_add`\/`scope_remove` 新增 `backend` 参数（`auto`\/`app_process`\/`sqlite3`）：路线 A = `LspLsposedCli` 的 app_process 直写（首选）；路线 B = 随包携带 Termux 3.55.0 的 aarch64 `sqlite3` + 5 个依赖库（assets\/lsp\/sqlite\/，6 个文件钉死 SHA-256，首次使用解到 filesDir 后校验再执行，直接对 `modules_config.db` 跑 SQL，写后读回 scope 列表），auto 先 A 失败退 B。③新增 `LspSqliteBackend` 与 `LspSqliteBackendTest` 5 例，`AgentLspHookSchemaTest` 补 backend enum 1 例，`DynamicHookRuleParserTest` 补 skip_original \/ replace_args 3 例。
 
 - 本版（etaexp.448）：修 447 真机实测抓到的 schema 闸门——`lsp_hook` 的 `status`/`logs`/`hook_log` 在 `AgentLspHookTools.lspHook` 里已接分支，但 `AgentDeviceToolCatalog` 的 `action` enum 还停在 14 个旧值、也没声明 `lines`，调用在参数校验层就被 `INVALID_ARGUMENT: arguments.action 不在允许值集合中` 挡死（在 447 上实测 `lsp_hook hook_log` 得到的就是这条）。修法：enum 补 `status`/`logs`/`hook_log`，`properties` 补 `lines`（integer 20–2000，默认 400），描述补只读探测说明；新增 `AgentLspHookSchemaTest` 3 例钉住 enum 清单、lines 上下界与描述关键词。
 - 本版（etaexp.447）：修掉 446 那次 CI 的单测红——失败点不是 `LspHookLogTest`（2 例 PASSED），而是 `DispatchSchemaDriftMigrationTest.productionBuilderMigratesVersion38WithoutWipingAnything`：v38 种子库升到现行 schema 后 `conv-keep` 行查不到（schema 版本、identity hash、两列与 `dispatch_claims` 表都在）。根因是目标库名被提前开过连接：`seed()` 用 `readSeededState` 以目标名开 framework 连接，`copySeededDatabase` 又用 `overwrite=true` 覆写旧 inode，残留 fd 一次 checkpoint 就把空壳写回。修法：种子自证改在种子文件 `<name>-seed-vNN` 上做（关连接前读 `db.version` + conversations 行数），`seedOnce` 返回状态；对目标名只做文件级核对、不再开连接；目标路径先删主文件与 `-wal/-shm/-journal` 四件，再 `copyTo(overwrite=false)` 落新 inode。

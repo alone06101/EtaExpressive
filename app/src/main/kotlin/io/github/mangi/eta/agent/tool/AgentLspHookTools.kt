@@ -4,6 +4,8 @@ import android.content.Context
 import io.github.mangi.eta.EtaApp
 import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
 import io.github.mangi.eta.agent.lsp.LspHookLog
+import io.github.mangi.eta.agent.lsp.LspSqliteBackend
+import io.github.mangi.eta.hook.dynamic.DynamicHookArgsPatch
 import io.github.mangi.eta.agent.lsp.LspLsposedStatus
 import io.github.mangi.eta.agent.model.AgentModelClient
 import io.github.mangi.eta.config.Prefs
@@ -180,15 +182,67 @@ internal class AgentLspHookTools(
         if (pkg == MODULE_PACKAGE) {
             return error("INVALID_ARGUMENT", "不能把模块自身写进自己的作用域")
         }
+        val backend = args.optString("backend").trim().lowercase().ifEmpty { BACKEND_AUTO }
+        if (backend !in BACKENDS) {
+            return error("INVALID_ARGUMENT", "backend 仅支持 auto / app_process / sqlite3")
+        }
+        val userId = userOf(args)
         val subcommand = if (add) "scope-add" else "scope-remove"
-        val result = runCli("$subcommand $MODULE_PACKAGE $pkg ${userOf(args)}")
-        if (!result.ok) return rootFailure("SCOPE_WRITE_FAILED", result)
-        return ok(
-            JSONObject()
-                .put("action", subcommand)
-                .put("package", pkg)
-                .put("note", "scope 改的是 LSPosed 配置库，需要重启手机后 lspd 才会重载；规则本身可用 rules_set 免重启下发"),
+        val note = "scope 改的是 LSPosed 配置库，需要重启手机后 lspd 才会重载；规则本身可用 rules_set 免重启下发"
+        var appProcessFailure: String? = null
+        if (backend != BACKEND_SQLITE3) {
+            val result = runCli("$subcommand $MODULE_PACKAGE $pkg $userId")
+            if (result.ok) {
+                return ok(
+                    JSONObject()
+                        .put("action", subcommand)
+                        .put("package", pkg)
+                        .put("backend", BACKEND_APP_PROCESS)
+                        .put("note", note),
+                )
+            }
+            if (backend == BACKEND_APP_PROCESS) return rootFailure("SCOPE_WRITE_FAILED", result)
+            appProcessFailure = listOf(result.stdout.trim(), result.stderr.trim())
+                .filter { it.isNotEmpty() }
+                .joinToString(" | ")
+                .take(200)
+                .ifEmpty { if (result.timedOut) "命令超时" else "exit=${result.exitCode}" }
+        }
+        val sqlite = LspSqliteBackend.ensureInstalled(context)
+            ?: return error("SQLITE_ASSET_FAILED", "随包 sqlite3 资产缺失或 SHA-256 校验失败")
+        val sql = if (add) {
+            LspSqliteBackend.scopeUpsertSql(MODULE_PACKAGE, pkg, userId)
+        } else {
+            LspSqliteBackend.scopeDeleteSql(MODULE_PACKAGE, pkg, userId)
+        }
+        val result = root.execute(
+            LspSqliteBackend.commandFor(sqlite, sql),
+            timeoutMillis = COMMAND_TIMEOUT_MS,
+            maxOutputBytes = 16 * 1024,
         )
+        if (!result.ok) return rootFailure("SCOPE_WRITE_FAILED", result)
+        val payload = JSONObject()
+            .put("action", subcommand)
+            .put("package", pkg)
+            .put("backend", BACKEND_SQLITE3)
+            .put("scopes", scopeReadBack(sqlite))
+            .put("note", note)
+        if (appProcessFailure != null) payload.put("appProcessFailure", appProcessFailure)
+        return ok(payload)
+    }
+
+    /** 用随包 sqlite3 读回当前模块作用域（写后校验）。 */
+    private fun scopeReadBack(sqlitePath: String): JSONArray {
+        val scopes = JSONArray()
+        val result = root.execute(
+            LspSqliteBackend.commandFor(sqlitePath, LspSqliteBackend.scopeListSql(MODULE_PACKAGE)),
+            timeoutMillis = COMMAND_TIMEOUT_MS,
+            maxOutputBytes = 16 * 1024,
+        )
+        if (!result.ok) return scopes
+        result.stdout.lineSequence().map { it.trim() }.filter { it.isNotEmpty() && !it.contains(' ') }
+            .forEach { scopes.put(it) }
+        return scopes
     }
 
     // ---------------------------------------------------------------- rules
@@ -338,9 +392,15 @@ internal class AgentLspHookTools(
             if (action == null) issues.put("rules[$i] 未知 action：${obj.optString("action")}")
             val clazz = obj.optString("class")
             if (clazz.startsWith("defpackage.")) issues.put("rules[$i] 类名带 defpackage. 前缀（jadx 合成包名，应写默认包真实类名）")
+            if (action == DynamicHookAction.REPLACE_ARGS &&
+                DynamicHookArgsPatch.parse(obj.optString("value")) == null
+            ) {
+                issues.put("rules[$i] replace_args 的 value 需为 JSON 数组：null=不改，\"@类#字段\"=静态字段，其余按字面量")
+            }
             if (action != null && action != DynamicHookAction.RETURN_TRUE &&
                 action != DynamicHookAction.RETURN_FALSE && action != DynamicHookAction.RETURN_NULL &&
-                action != DynamicHookAction.OBSERVE && obj.optString("value").isBlank()
+                action != DynamicHookAction.OBSERVE && action != DynamicHookAction.SKIP_ORIGINAL &&
+                obj.optString("value").isBlank()
             ) {
                 issues.put("rules[$i] action=${action.wire} 缺 value")
             }
@@ -623,6 +683,10 @@ internal class AgentLspHookTools(
         val LSP_LOG_PATH = Regex("""/data/adb/lspd/log/modules_[A-Za-z0-9_.:\-]+\.log""")
         const val COMMAND_TIMEOUT_MS = 30_000L
         const val HISTORY_LIMIT = 5
+        const val BACKEND_AUTO = "auto"
+        const val BACKEND_APP_PROCESS = "app_process"
+        const val BACKEND_SQLITE3 = "sqlite3"
+        val BACKENDS = setOf(BACKEND_AUTO, BACKEND_APP_PROCESS, BACKEND_SQLITE3)
         val PACKAGE_PATTERN = Regex("[A-Za-z0-9_]+(?:\\.[A-Za-z0-9_]+)+")
     }
 }

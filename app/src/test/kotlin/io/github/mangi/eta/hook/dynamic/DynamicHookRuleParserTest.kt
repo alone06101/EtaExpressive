@@ -209,4 +209,59 @@ class DynamicHookRuleParserTest {
         assertEquals(listOf("m2"), DynamicRuleHooks.rulesForProcess(rules, "a.b", "a.b").map { it.method })
         assertEquals(listOf("m2", "m3"), DynamicRuleHooks.rulesForProcess(rules, "a.b", "a.b:worker").map { it.method })
     }
+
+    @Test
+    fun `skip_original parses with and without a return value`() {
+        val raw = """
+            {"rules":[
+              {"pkg":"a.b","class":"c","method":"m1","action":"skip_original"},
+              {"pkg":"a.b","class":"c","method":"m2","params":["int"],"action":"skip_original","value":"1"}
+            ]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(2, rules.size)
+        assertEquals(DynamicHookAction.SKIP_ORIGINAL, rules[0].action)
+        assertEquals(null, rules[0].value)
+        assertEquals(DynamicHookAction.SKIP_ORIGINAL, rules[1].action)
+        assertEquals("1", rules[1].value)
+    }
+
+    @Test
+    fun `replace_args parses the JSON array into per-argument entries`() {
+        val raw = """
+            {"rules":[
+              {"pkg":"a.b","class":"c","method":"m","params":["int","java.lang.String"],
+               "action":"replace_args","value":"[\"@a.b#FIELD\", null, \"literal\"]"}
+            ]}
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(1, rules.size)
+        assertEquals(DynamicHookAction.REPLACE_ARGS, rules.single().action)
+        val patch = DynamicHookArgsPatch.parse(rules.single().value)
+        assertTrue("replace_args 没解析出来", patch != null)
+        assertEquals(3, patch!!.entries.size)
+        assertEquals(DynamicHookArgsPatch.Entry.StaticField("a.b", "FIELD"), patch.entries[0])
+        assertEquals(DynamicHookArgsPatch.Entry.Keep, patch.entries[1])
+        assertEquals(DynamicHookArgsPatch.Entry.Literal("literal"), patch.entries[2])
+    }
+
+    @Test
+    fun `replace_args rejects non-array or all-keep values`() {
+        val raw = """
+            {"rules":[
+              {"pkg":"a.b","class":"c","method":"m1","action":"replace_args","value":"not-json"},
+              {"pkg":"a.b","class":"c","method":"m2","action":"replace_args","value":"[null,null]"},
+              {"pkg":"a.b","class":"c","method":"m3","action":"replace_args","value":"[]"}
+            ]}
+        """.trimIndent()
+
+        assertTrue(DynamicHookRuleParser.parse(raw).isEmpty())
+        assertTrue(DynamicHookArgsPatch.parse("not-json") == null)
+        assertTrue(DynamicHookArgsPatch.parse("[null]") == null)
+        assertTrue(DynamicHookArgsPatch.parse("[]") == null)
+    }
 }
