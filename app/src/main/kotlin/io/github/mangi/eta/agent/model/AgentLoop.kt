@@ -1240,9 +1240,14 @@ internal class AgentLoop(
         AgentCompressionBoundary.replayedOpaqueItemCount(message, config)
 
     private fun tryBudgetCompaction(round: Int): Boolean {
-        if (!compactPolicy.enabled && !manualBudgetAttempt) return false
-        // Storage pressure alone is not a server context measurement.
-        if (!manualBudgetAttempt && !overflowPending && !overHardInputLimit()) return false
+        if (!shouldRunBudgetCompaction(
+                autoEnabled = compactPolicy.enabled,
+                manualAttempt = manualBudgetAttempt,
+                overflowPending = overflowPending,
+                overHardInput = overHardInputLimit(),
+                storageOver = storedHistoryChars() > persistenceCharLimit(),
+            )
+        ) return false
         val history = historyForCompaction()
         val plan = compactionPlan(history)
         if (plan.stopReason != null) {
@@ -1966,4 +1971,21 @@ internal class AgentLoop(
         private const val PREFIX_DIGEST_HEAD = 8
         private const val PREFIX_DIGEST_TAIL = 2
     }
+}
+
+/**
+ * 预算压缩的触发门槛。
+ * 本机存储压力不是服务端上下文测量：自动压缩关闭时它不进自动路径（落弹窗等人工授权），
+ * 自动压缩开启时它随自动压缩一起被静默处理。
+ */
+internal fun shouldRunBudgetCompaction(
+    autoEnabled: Boolean,
+    manualAttempt: Boolean,
+    overflowPending: Boolean,
+    overHardInput: Boolean,
+    storageOver: Boolean,
+): Boolean {
+    if (!autoEnabled && !manualAttempt) return false
+    if (manualAttempt || overflowPending || overHardInput) return true
+    return autoEnabled && storageOver
 }

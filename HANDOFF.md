@@ -833,3 +833,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `ui\/app\/ContextBudgetPromptDialog.kt`：新回调 `onHandoffToNewSession`，在「仅本次压缩」之后插「交接任务到新会话」（`tertiaryContainer`\/`onTertiaryContainer`）；`AgentAppRoot.kt` 调用点接 `agentState.handoffConversationToNewSession()`。
 - strings 三套各加 4 条：`context_budget_handoff`、`context_budget_handoff_summary`、`conversation_handoff_title`、`conversation_handoff_prompt`。
 - 版本：`versionCode = 2026120907`、`versionName = "5.7.6-etaexp.452"`。
+
+## 453 弹窗与自动压缩开关联动（2026-12-31）
+
+- `agent/model/AgentLoop.kt` `tryBudgetCompaction()`：新增 `val autoCoversStorage = compactPolicy.enabled && storedHistoryChars() > persistenceCharLimit()`，并把早退条件改为 `if (!manualBudgetAttempt && !overflowPending && !overHardInputLimit() && !autoCoversStorage) return false`。
+- 效果：自动压缩开（`AgentCompressionPolicy.create` 里 `enabled = autoCompressEnabled(pref, contextWindow)`）时，存储超线自动压缩、不弹窗；自动压缩关闭时存储超线仍落 `ContextCompacted(blocked = true)` → `ContextBudgetPrompt` 弹窗（原行为）。压不动（`cut <= 0`、压缩模型缺失）仍弹窗并带 `compactionFailure`。
+- 版本：`versionCode = 2026120908`、`versionName = "5.7.6-etaexp.453"`。

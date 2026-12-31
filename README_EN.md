@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.452**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.453**.
+
+- etaexp.453: the context-budget prompt now follows the auto-compression switch — `AgentLoop.tryBudgetCompaction()` adds `autoCoversStorage` so that when auto compression is on (preference enabled and a valid model window) local storage pressure (`storedHistoryChars() > persistenceCharLimit()`) is also compacted silently without a prompt; with auto compression off that pressure still falls to `ContextCompacted(blocked = true)` and the prompt; if auto compression is on but a pass cannot reduce (no complete unit, missing compress model) the prompt still appears with the reason; the gate is extracted as shouldRunBudgetCompaction() with 6 new cases in BudgetCompactionGateTest.
 
 - etaexp.452: the context-budget prompt adds another exit — "Hand off to a new chat" (tertiaryContainer): `AgentAppState.handoffConversationToNewSession()` stops the running run via captureStopRequest()+stopMainReply, calls createConversation(), titles the new chat "%1$s (handoff)" (new key conversation_handoff_title) and prefills the input with conversation_handoff_prompt (up to 6 trailing user/assistant messages, each clipped to 700 chars, total <= 3600 chars); the source chat stays paused and the new chat inherits no old history. New callback onHandoffToNewSession is wired in AgentAppRoot; all three string sets gain context_budget_handoff, context_budget_handoff_summary, conversation_handoff_title, conversation_handoff_prompt.
 
