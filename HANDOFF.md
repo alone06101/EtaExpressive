@@ -839,3 +839,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `agent/model/AgentLoop.kt` `tryBudgetCompaction()`：新增 `val autoCoversStorage = compactPolicy.enabled && storedHistoryChars() > persistenceCharLimit()`，并把早退条件改为 `if (!manualBudgetAttempt && !overflowPending && !overHardInputLimit() && !autoCoversStorage) return false`。
 - 效果：自动压缩开（`AgentCompressionPolicy.create` 里 `enabled = autoCompressEnabled(pref, contextWindow)`）时，存储超线自动压缩、不弹窗；自动压缩关闭时存储超线仍落 `ContextCompacted(blocked = true)` → `ContextBudgetPrompt` 弹窗（原行为）。压不动（`cut <= 0`、压缩模型缺失）仍弹窗并带 `compactionFailure`。
 - 版本：`versionCode = 2026120908`、`versionName = "5.7.6-etaexp.453"`。
+
+## 454 修 453 的 CI 单测（2026-12-31）
+
+- 453 的 CI run 52909944708 job 163804811076 在「运行单元测试」红了：`AgentAutomaticCompactionTest.localPersistenceOverLimitPausesWithoutAutomaticSummary`（AgentAutomaticCompactionTest.kt:535）和 `unknownPermissionDoesNotBypassStorageCap`（:1046）两条旧用例仍断言「自动压缩开着时存储压力不自动压」。
+- 修法：这两条各加 `enabled = false`（关自动压缩才落弹窗）；新增 `localPersistenceOverLimitCompactsSilentlyWhenAutoCompressionIsOn`（enabled=true、escapedHistory 40k、provider 一条 assistant → summaries=1、请求 1 次、storedChars 回落到 HARD_STORAGE_CAP 以下、无 blocked 事件）。
+- 版本：`versionCode = 2026120909`、`versionName = "5.7.6-etaexp.454"`（453 未发 tag，按 449→450 先例递增）。

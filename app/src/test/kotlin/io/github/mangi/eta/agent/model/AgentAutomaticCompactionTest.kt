@@ -533,7 +533,7 @@ class AgentAutomaticCompactionTest {
         val provider = ScriptedProvider(emptyList())
         var summaries = 0
         assertThrows(AgentRunCancelledException::class.java) {
-            runLoop(messages, provider, events,
+            runLoop(messages, provider, events, enabled = false,
                 compactHistory = { source, policy -> summaries++; summarize(source, policy) })
         }
 
@@ -544,6 +544,22 @@ class AgentAutomaticCompactionTest {
         val blocked = events.filterIsInstance<AgentEvent.ContextCompacted>().single()
         assertTrue(blocked.blocked)
         assertTrue(blocked.reason.contains("持久化容量上限"))
+    }
+
+    @Test fun localPersistenceOverLimitCompactsSilentlyWhenAutoCompressionIsOn() {
+        val messages = escapedHistory(charsPerMessage = 40_000)
+        assertTrue(storedChars(messages) > HARD_STORAGE_CAP)
+        val events = mutableListOf<AgentEvent>()
+        val provider = ScriptedProvider(listOf({ _, _ -> assistant() }))
+        var summaries = 0
+        assertEquals("done", runLoop(messages, provider, events,
+            compactHistory = { source, policy -> summaries++; summarize(source, policy) }).content)
+
+        assertEquals(1, summaries)
+        assertEquals(1, provider.requests.size)
+        assertTrue(storedChars(messages) < HARD_STORAGE_CAP)
+        assertTrue(events.filterIsInstance<AgentEvent.ContextCompactionStarted>().isNotEmpty())
+        assertTrue(events.filterIsInstance<AgentEvent.ContextCompacted>().none { it.blocked })
     }
 
     // --- Explicit provider overflow recovery ----------------------------------------------------
@@ -1038,7 +1054,7 @@ class AgentAutomaticCompactionTest {
         val events = mutableListOf<AgentEvent>()
         val provider = ScriptedProvider(emptyList())
         assertThrows(AgentRunCancelledException::class.java) {
-            runLoop(messages, provider, events, allowUnmeasuredContextSend = true,
+            runLoop(messages, provider, events, enabled = false, allowUnmeasuredContextSend = true,
                 compactHistory = { _, _ -> error("storage pressure must not summarize") })
         }
         assertTrue(provider.requests.isEmpty())
