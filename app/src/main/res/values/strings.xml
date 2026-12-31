@@ -899,6 +899,8 @@
   <string name="copy_answer">Copy answer</string>
   <string name="ui_branch_conversation">Branch</string>
   <string name="conversation_branch_title">%1$s (branch)</string>
+  <string name="conversation_handoff_title">%1$s (handoff)</string>
+  <string name="conversation_handoff_prompt">[Handed off from “%1$s”] The previous chat hit its limit; the task continues here. Key steps excerpted from the end of that chat:\n%2$s\n\nConfirm the progress above, then continue from the breakpoint instead of redoing finished steps.</string>
   <string name="copy_code">Copy code</string>
   <string name="copy_command">Copy command</string>
   <string name="shell_command">Shell command</string>
@@ -2291,6 +2293,8 @@
   <string name="context_budget_hint">Compacting this run only does not change global settings. If the original archive fails, nothing is compressed</string>
   <string name="context_budget_compact">Compact this run</string>
   <string name="context_budget_compact_summary">Compress earlier steps, then continue</string>
+  <string name="context_budget_handoff">Hand off to a new chat</string>
+  <string name="context_budget_handoff_summary">Stop this run, open a new chat named after this one, and prefill a handoff summary; this chat stays paused</string>
   <string name="context_budget_model">Switch to a larger-window model</string>
   <string name="context_budget_model_summary">Pick a model with a bigger context window; this run stays paused</string>
   <string name="context_budget_settings">Compression settings</string>

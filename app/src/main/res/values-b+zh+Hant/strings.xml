@@ -71,6 +71,8 @@
   <string name="context_budget_hint">僅本次壓縮只作用於目前任務，不改全域設定。原文存檔失敗時不會壓縮</string>
   <string name="context_budget_compact">僅本次壓縮</string>
   <string name="context_budget_compact_summary">壓縮較早步驟，然後繼續目前任務</string>
+  <string name="context_budget_handoff">交接任務到新會話</string>
+  <string name="context_budget_handoff_summary">停掉本輪，新建會話並預填交接摘要；原會話保持暫停</string>
   <string name="context_budget_model">換更大視窗模型</string>
   <string name="context_budget_model_summary">去模型清單挑一個視窗更大的模型；本輪保持暫停</string>
   <string name="context_budget_settings">壓縮設定</string>
@@ -956,6 +958,8 @@
   <string name="copy_answer">複製回答</string>
   <string name="ui_branch_conversation">分支</string>
   <string name="conversation_branch_title">%1$s（分支）</string>
+  <string name="conversation_handoff_title">%1$s（交接）</string>
+  <string name="conversation_handoff_prompt">[交接自「%1$s」] 上一個會話已滿，任務在這裡繼續。下面是從原會話末尾摘出的關鍵步驟：\n%2$s\n\n請先確認上面進度，再從斷點接著做，不要重複已經完成的步驟。</string>
   <string name="copy_code">複製程式碼</string>
   <string name="copy_command">複製指令</string>
   <string name="shell_command">Shell 指令</string>

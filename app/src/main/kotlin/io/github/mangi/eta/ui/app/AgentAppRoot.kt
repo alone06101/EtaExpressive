@@ -2301,6 +2301,7 @@ fun AgentAppRoot(
             onCompactThisRun = { agentState.allowCurrentRunCompaction(prompt.runId) },
             onOpenModelSettings = { pushRoute(AppRoute.ModelProviders) },
             onOpenCompressionSettings = { pushRoute(AppRoute.ContextCompression) },
+            onHandoffToNewSession = { agentState.handoffConversationToNewSession() },
             onStop = { stopMainReply() },
         )
     }

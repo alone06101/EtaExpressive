@@ -28,6 +28,7 @@ internal fun ContextBudgetPromptDialog(
     onCompactThisRun: () -> Unit,
     onOpenModelSettings: () -> Unit,
     onOpenCompressionSettings: () -> Unit,
+    onHandoffToNewSession: () -> Unit,
     onStop: () -> Unit,
 ) {
     val view = LocalView.current
@@ -50,6 +51,10 @@ internal fun ContextBudgetPromptDialog(
                 onOpenCompressionSettings = {
                     TouchHaptics.click(view)
                     onOpenCompressionSettings()
+                },
+                onHandoffToNewSession = {
+                    TouchHaptics.click(view)
+                    onHandoffToNewSession()
                 },
                 onPause = {
                     TouchHaptics.click(view)
@@ -83,6 +88,7 @@ private fun ContextBudgetChoices(
     onCompact: () -> Unit,
     onOpenModelSettings: () -> Unit,
     onOpenCompressionSettings: () -> Unit,
+    onHandoffToNewSession: () -> Unit,
     onPause: () -> Unit,
     onStop: () -> Unit,
 ) {
@@ -93,6 +99,13 @@ private fun ContextBudgetChoices(
             container = MaterialTheme.colorScheme.primary,
             content = MaterialTheme.colorScheme.onPrimary,
             onClick = onCompact,
+        )
+        ContextBudgetChoice(
+            title = stringResource(R.string.context_budget_handoff),
+            summary = stringResource(R.string.context_budget_handoff_summary),
+            container = MaterialTheme.colorScheme.tertiaryContainer,
+            content = MaterialTheme.colorScheme.onTertiaryContainer,
+            onClick = onHandoffToNewSession,
         )
         ContextBudgetChoice(
             title = stringResource(R.string.context_budget_model),

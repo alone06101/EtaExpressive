@@ -69,6 +69,8 @@
   <string name="context_budget_hint">仅本次压缩只作用于当前任务，不改全局设置。原文存档失败时不会压缩</string>
   <string name="context_budget_compact">仅本次压缩</string>
   <string name="context_budget_compact_summary">压缩较早步骤，然后继续当前任务</string>
+  <string name="context_budget_handoff">交接任务到新会话</string>
+  <string name="context_budget_handoff_summary">停掉本轮，新建会话并预填交接摘要；原会话保持暂停</string>
   <string name="context_budget_model">换更大窗口模型</string>
   <string name="context_budget_model_summary">去模型列表挑一个窗口更大的模型；本轮保持暂停</string>
   <string name="context_budget_settings">压缩设置</string>
@@ -847,6 +849,8 @@
   <string name="copy_answer">复制回答</string>
   <string name="ui_branch_conversation">分支</string>
   <string name="conversation_branch_title">%1$s（分支）</string>
+  <string name="conversation_handoff_title">%1$s（交接）</string>
+  <string name="conversation_handoff_prompt">[交接自「%1$s」] 上一个会话已满，任务在这里继续。下面是从原会话末尾摘出的关键步骤：\n%2$s\n\n请先确认上面进度，再从断点接着做，不要重复已经完成的步骤。</string>
   <string name="copy_code">复制代码</string>
   <string name="copy_command">复制命令</string>
   <string name="shell_command">Shell 命令</string>

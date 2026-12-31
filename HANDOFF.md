@@ -825,3 +825,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `ui\/app\/AgentAppRoot.kt` 行 2298 调用点接上 `onOpenModelSettings = { pushRoute(AppRoute.ModelProviders) }`、`onOpenCompressionSettings = { pushRoute(AppRoute.ContextCompression) }`（pushRoute 是 725 行声明的局部函数，2295 之后引用合法）。
 - strings 三套：`values\/strings.xml`、`values-b+zh+Hans\/strings.xml`、`values-b+zh+Hant\/strings.xml` 各加 4 条 `context_budget_model`\/`context_budget_model_summary`\/`context_budget_settings`\/`context_budget_settings_summary`。
 - 版本：`versionCode = 2026120906`、`versionName = "5.7.6-etaexp.451"`；`tools\/preflight.py` 静态预检通过。
+
+## 452 上下文弹窗再加出口：交接任务到新会话（2026-12-31）
+
+- `ui\/app\/AgentAppState.kt` 新增 `handoffConversationToNewSession()`：`captureStopRequest()?.let { stopMainReply(it) }` 停掉在跑 run → `createConversation()` → 标题 `conversation_handoff_title`「%1$s（交接）」→ 输入框预填 `buildHandoffPrompt` 产出的交接说明 → `updateConversation` + `refreshConversationSummaries` + `persistConversations`。
+- `buildHandoffPrompt`：从原会话 messages 末尾倒着取，只收 `UserMessageUi`\/`AgentMessageUi`，单条截 700 字、最多 6 条、总长 ≤3600 字，正序拼成摘录；模板 `conversation_handoff_prompt`（`%1$s` 原标题、`%2$s` 摘录）。
+- `ui\/app\/ContextBudgetPromptDialog.kt`：新回调 `onHandoffToNewSession`，在「仅本次压缩」之后插「交接任务到新会话」（`tertiaryContainer`\/`onTertiaryContainer`）；`AgentAppRoot.kt` 调用点接 `agentState.handoffConversationToNewSession()`。
+- strings 三套各加 4 条：`context_budget_handoff`、`context_budget_handoff_summary`、`conversation_handoff_title`、`conversation_handoff_prompt`。
+- 版本：`versionCode = 2026120907`、`versionName = "5.7.6-etaexp.452"`。

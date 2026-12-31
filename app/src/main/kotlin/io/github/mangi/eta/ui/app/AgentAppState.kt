@@ -5156,6 +5156,51 @@ internal class AgentAppState(
         return activeRuns.any { run -> id == "assistant-$run" || id.startsWith("assistant-$run-") }
     }
 
+    /**
+     * 把当前会话的任务交接给一个新会话：先停掉正在跑的 run，再新建会话，
+     * 标题写成「交接：<原标题>」，输入框预填从原会话最近消息裁出的交接说明。
+     * 原会话保持暂停；新会话不继承旧历史，避免一进新会话就再撞容量上限。
+     */
+    fun handoffConversationToNewSession() {
+        val sourceId = selectedConversationId ?: return
+        val source = conversationState(sourceId) ?: homeState
+        val sourceTitle = conversationTitles[sourceId].orEmpty()
+            .ifBlank { appContext.getString(R.string.conversation_unnamed) }
+        val handoff = buildHandoffPrompt(sourceTitle, source.messages)
+        captureStopRequest()?.let { stopMainReply(it) }
+        createConversation()
+        val newId = selectedConversationId ?: return
+        conversationTitles = conversationTitles + (
+            newId to appContext.getString(R.string.conversation_handoff_title, sourceTitle)
+        )
+        homeState = homeState.copy(input = handoff)
+        updateConversation(newId, homeState)
+        conversationUpdatedAt = conversationUpdatedAt + (newId to System.currentTimeMillis())
+        refreshConversationSummaries()
+        persistConversations()
+    }
+
+    /** 从原会话末尾裁出一段可读摘录，总长有上限，保证新会话第一轮远在容量线下。 */
+    private fun buildHandoffPrompt(sourceTitle: String, messages: List<AgentChatMessageUi>): String {
+        val lines = ArrayList<String>()
+        var total = 0
+        for (message in messages.asReversed()) {
+            val line = when (message) {
+                is UserMessageUi -> "用户：" + message.content
+                is AgentMessageUi -> "助手：" + message.content
+                else -> null
+            } ?: continue
+            val clipped = line.take(700).trim()
+            if (clipped.isBlank()) continue
+            if (total + clipped.length > 3600) break
+            lines.add(clipped)
+            total += clipped.length + 1
+            if (lines.size >= 6) break
+        }
+        val excerpt = lines.asReversed().joinToString("\n\n")
+        return appContext.getString(R.string.conversation_handoff_prompt, sourceTitle, excerpt)
+    }
+
     fun branchConversation(messageId: String) {
         if (isUnfinishedAssistantBranchTarget(messageId)) return
         launchConversationRevision(messageId, allowActiveSource = true) { sourceId, snapshot, prepared, stillCurrent ->

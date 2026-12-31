@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.451**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.452**。
+
+- 本版（etaexp.452）：上下文弹窗再加一个出口「交接任务到新会话」（tertiaryContainer）——`AgentAppState.handoffConversationToNewSession()` 先 `captureStopRequest()`+`stopMainReply` 停掉在跑的 run，再 `createConversation()`，标题写「原标题（交接）」（新 key `conversation_handoff_title`），输入框预填 `conversation_handoff_prompt`（原会话末尾最多 6 条 user/assistant 消息、单条截 700 字、总计 ≤3600 字的摘录），原会话保持暂停，新会话不继承旧历史；弹窗回调 `onHandoffToNewSession` 在 `AgentAppRoot` 接入；三套 strings 各加 `context_budget_handoff`\/`context_budget_handoff_summary`\/`conversation_handoff_title`\/`conversation_handoff_prompt` 四条。
 
 - 本版（etaexp.451）：上下文弹窗扩展——`ContextBudgetPromptDialog` 三选变五选：保留「仅本次压缩」（主色）、「先停在这里」、「结束任务」，新增「换更大窗口模型」（secondaryContainer，`pushRoute(AppRoute.ModelProviders)`）与「压缩设置」（surfaceContainerHigh，`pushRoute(AppRoute.ContextCompression)`）；`ContextBudgetChoices` 接两个新回调并在 `AgentAppRoot` 调用点接上导航；中\/英\/繁三套 strings 各加 `context_budget_model`、`context_budget_model_summary`、`context_budget_settings`、`context_budget_settings_summary` 四条。
 
