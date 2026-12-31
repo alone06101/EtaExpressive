@@ -30,8 +30,13 @@ class BudgetCompactionGateTest {
             overflowPending = false, overHardInput = true, storageOver = false))
     }
 
-    @Test fun overflowRunsWithAutoOff() {
-        assertTrue(shouldRunBudgetCompaction(autoEnabled = false, manualAttempt = false,
+    @Test fun overflowRunsWithAutoOn() {
+        assertTrue(shouldRunBudgetCompaction(autoEnabled = true, manualAttempt = false,
             overflowPending = true, overHardInput = false, storageOver = false))
+    }
+
+    @Test fun autoOffNeverRunsWithoutManualAttempt() {
+        assertFalse(shouldRunBudgetCompaction(autoEnabled = false, manualAttempt = false,
+            overflowPending = true, overHardInput = true, storageOver = true))
     }
 }

@@ -845,3 +845,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 453 的 CI run 52909944708 job 163804811076 在「运行单元测试」红了：`AgentAutomaticCompactionTest.localPersistenceOverLimitPausesWithoutAutomaticSummary`（AgentAutomaticCompactionTest.kt:535）和 `unknownPermissionDoesNotBypassStorageCap`（:1046）两条旧用例仍断言「自动压缩开着时存储压力不自动压」。
 - 修法：这两条各加 `enabled = false`（关自动压缩才落弹窗）；新增 `localPersistenceOverLimitCompactsSilentlyWhenAutoCompressionIsOn`（enabled=true、escapedHistory 40k、provider 一条 assistant → summaries=1、请求 1 次、storedChars 回落到 HARD_STORAGE_CAP 以下、无 blocked 事件）。
 - 版本：`versionCode = 2026120909`、`versionName = "5.7.6-etaexp.454"`（453 未发 tag，按 449→450 先例递增）。
+
+## 455 修 454 的 CI 单测（2026-12-31）
+
+- 454 的 CI run 52911541578 job 163810072848：「运行单元测试」只红在 `BudgetCompactionGateTest.overflowRunsWithAutoOff`（BudgetCompactionGateTest.kt:34）——`shouldRunBudgetCompaction` 首行 `if (!autoEnabled && !manualAttempt) return false`，关闭自动压缩时不会自动压。
+- 两条旧用例与新静默压缩用例在 454 已全 PASSED（4704/4728/4740 行）。
+- 改测试：`overflowRunsWithAutoOff` → `overflowRunsWithAutoOn`（autoOn + overflow → true），另加 `autoOffNeverRunsWithoutManualAttempt`（autoOff + overflow + hardInput + storageOver 全开 → false）。
+- 版本：`versionCode = 2026120910`、`versionName = "5.7.6-etaexp.455"`（454 未发 tag，按先例递增）。
