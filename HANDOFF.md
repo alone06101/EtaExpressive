@@ -852,3 +852,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 两条旧用例与新静默压缩用例在 454 已全 PASSED（4704/4728/4740 行）。
 - 改测试：`overflowRunsWithAutoOff` → `overflowRunsWithAutoOn`（autoOn + overflow → true），另加 `autoOffNeverRunsWithoutManualAttempt`（autoOff + overflow + hardInput + storageOver 全开 → false）。
 - 版本：`versionCode = 2026120910`、`versionName = "5.7.6-etaexp.455"`（454 未发 tag，按先例递增）。
+
+## 456 自动压缩开关不再被「模型未填窗口」卡死（2027-01-01）
+
+- 现场：`agent_auto_compress_enabled=true`，但 `deepseek-ai/DeepSeek-V4.1-Flash`（provider 2203e51f 硅基流动）在 `provider_models` 的 `context_window`/`context_window_override` 都是 NULL；eta-app.log 里 122 条 `auto_compact round=N reason=disabled window=128000`，自动压缩全程未生效；12:55 的 run-e22be787（conv-5e4b020d）跑 24 轮无压缩无 blocked。
+- 修：`agent/model/AgentContextCompactor.kt` `autoCompressEnabled(preferenceEnabled)` 只看开关；`agent/runtime/AgentCompressionPolicy.kt` `create()` 用 `configuredWindow ?: CompactPolicy.Disabled.contextWindow`（128000）作为 `effectiveWindow` 与 summary 窗口。
+- 单测：`AgentContextCompactorTest.autoCompressRequiresConfiguredContextWindow` → `autoCompressFollowsSwitchNotWindow`（true→true、false→false）。
+- 版本：`versionCode = 2026120911`、`versionName = "5.7.6-etaexp.456"`。

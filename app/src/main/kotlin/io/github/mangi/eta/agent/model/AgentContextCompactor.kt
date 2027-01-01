@@ -88,8 +88,8 @@ internal object AgentContextCompactor {
 
     fun configuredContextWindow(value: Int?): Int? = value?.takeIf { it > 0 }
 
-    fun autoCompressEnabled(preferenceEnabled: Boolean, configuredWindow: Int?): Boolean =
-        preferenceEnabled && configuredContextWindow(configuredWindow) != null
+    /** 开关本身决定是否自动压缩；模型未配置上下文窗口时由 CompactPolicy 的 128K 兜底窗口承担阈值。 */
+    fun autoCompressEnabled(preferenceEnabled: Boolean): Boolean = preferenceEnabled
 
     const val AUTO_PRESSURE_PERCENT = 80
 

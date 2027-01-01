@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.455**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.456**。
+
+- 本版（etaexp.456）：自动压缩开关不再被「模型没填上下文窗口」卡死——`AgentContextCompactor.autoCompressEnabled(preferenceEnabled)` 改为只看开关，`AgentCompressionPolicy.create()` 在 `config.contextWindow` 为空时用 `CompactPolicy.Disabled.contextWindow`（128000）兜底作为 `effectiveWindow` 和 summary 窗口；原来窗口为空时 `compactPolicy.enabled=false` 导致日志 122 条 `auto_compact reason=disabled`、开关形同虚设。单测 `autoCompressRequiresConfiguredContextWindow` 改为 `autoCompressFollowsSwitchNotWindow`。
 
 - 本版（etaexp.455）：上下文弹窗与自动压缩开关联动——`AgentLoop.tryBudgetCompaction()` 新增 `autoCoversStorage`：自动压缩开启（设置里开了且模型窗口有效）时，本机存储字符超线（`storedHistoryChars() > persistenceCharLimit()`）也直接走自动压缩，压完不弹窗；自动压缩关闭时该压力仍在硬线守卫外，照旧落 `ContextCompacted(blocked = true)` 弹窗等人工选；自动压缩开启但一次压不动（无完整可压单元／压缩模型缺失）时仍弹窗并带原因；门槛抽成顶层 `shouldRunBudgetCompaction()`，新增 `BudgetCompactionGateTest` 7 例（含 `autoOffNeverRunsWithoutManualAttempt`：关自动压缩时连 overflow／硬线都不自动压）；`AgentAutomaticCompactionTest` 里两条存储压力用例改为 `enabled = false`（自动压缩关闭才弹窗），并新增 `localPersistenceOverLimitCompactsSilentlyWhenAutoCompressionIsOn`（开启时静默压缩、无 blocked 事件）。
 

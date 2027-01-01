@@ -21,12 +21,14 @@ internal object AgentCompressionPolicy {
     internal fun create(config: AgentModelClient.ModelConfig, summary: AgentModelClient.ModelConfig,
                         preference: Boolean?, child: Boolean): AgentLoop.CompactPolicy {
         val configuredWindow = AgentContextCompactor.configuredContextWindow(config.contextWindow)
-        val summaryWindow = summary.contextWindow?.takeIf { it > 0 } ?: configuredWindow
-        val effectiveSummary = if (summaryWindow == null || summaryWindow == summary.contextWindow) summary
+        // 模型没填上下文窗口时用 128K 兜底，别再让「窗口未知」把开关变成无效。
+        val effectiveWindow = configuredWindow ?: AgentLoop.CompactPolicy.Disabled.contextWindow
+        val summaryWindow = summary.contextWindow?.takeIf { it > 0 } ?: effectiveWindow
+        val effectiveSummary = if (summary.contextWindow == summaryWindow) summary
             else summary.copy(contextWindow = summaryWindow)
         return AgentLoop.CompactPolicy(
-            enabled = AgentContextCompactor.autoCompressEnabled(preference ?: child, config.contextWindow),
-            contextWindow = configuredWindow ?: AgentLoop.CompactPolicy.Disabled.contextWindow,
+            enabled = AgentContextCompactor.autoCompressEnabled(preference ?: child),
+            contextWindow = effectiveWindow,
             keepRecentMessages = 0,
             compressModelConfig = effectiveSummary.copy(errorReconnectPolicy = config.errorReconnectPolicy),
         )

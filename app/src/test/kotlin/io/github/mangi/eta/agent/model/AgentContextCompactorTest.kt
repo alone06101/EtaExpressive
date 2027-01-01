@@ -233,11 +233,9 @@ class AgentContextCompactorTest {
     }
 
     @Test
-    fun autoCompressRequiresConfiguredContextWindow() {
-        assertFalse(AgentContextCompactor.autoCompressEnabled(true, null))
-        assertFalse(AgentContextCompactor.autoCompressEnabled(true, 0))
-        assertFalse(AgentContextCompactor.autoCompressEnabled(false, 128_000))
-        assertTrue(AgentContextCompactor.autoCompressEnabled(true, 128_000))
+    fun autoCompressFollowsSwitchNotWindow() {
+        assertTrue(AgentContextCompactor.autoCompressEnabled(true))
+        assertFalse(AgentContextCompactor.autoCompressEnabled(false))
         assertNull(AgentContextCompactor.configuredContextWindow(null))
         assertNull(AgentContextCompactor.configuredContextWindow(0))
         assertEquals(32_000, AgentContextCompactor.configuredContextWindow(32_000))
