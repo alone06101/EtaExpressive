@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.459**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.460**.
+
+- etaexp.460: fixes the wrapper-object leak in `lsp_hook rules_add` — passing `{"rules":[...]}` used to append the whole wrapper as one rule (leaving an unparseable entry in rules_get); now `on.has("rules")` returns `INVALID_ARGUMENT` (use `rules_set` for batches), a new `DynamicHookRuleParser.parseSingle(raw)` validates a single rule (rejects wrappers, method-less non-lookup rules, bad actions), malformed existing entries are filtered out before merge, and the merge checks `parsed.size == array.length()`; new test `parseSingle rejects wrapper object and malformed rules`.
 
 - etaexp.459: a new `lookup` action for dynamic rules — enumerate a class's methods/fields in the target process without jadx: `DynamicHookAction.LOOKUP` works on the class only (`method` may be empty or `*`, `value` is an optional name regex); `DynamicRuleHooks.lookupClass()` writes declaredMethods (up to 80, with params and return type) and declaredFields (up to 40) into the module log and records the rule as skipped without hooking; the parser allows empty method for lookup, the dialog effectSummary/actionLabel and the lsp_hook rules_validate value whitelist are updated, with a new DynamicHookRuleParserTest case.
 

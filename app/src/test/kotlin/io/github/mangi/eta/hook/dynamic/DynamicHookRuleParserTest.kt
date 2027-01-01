@@ -2,6 +2,7 @@ package io.github.mangi.eta.hook.dynamic
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -60,6 +61,17 @@ class DynamicHookRuleParserTest {
         assertEquals("^e$", rules[0].value)
         assertEquals("*", rules[1].method)
         assertEquals(null, rules[1].value)
+    }
+
+    @Test
+    fun `parseSingle rejects wrapper object and malformed rules`() {
+        assertNull(DynamicHookRuleParser.parseSingle("""{"rules":[{"pkg":"a","class":"b","method":"c","action":"return_true"}]}"""))
+        assertNull(DynamicHookRuleParser.parseSingle("""{"pkg":"a","class":"b","method":"c","action":"bogus"}"""))
+        assertNull(DynamicHookRuleParser.parseSingle("""{"pkg":"a","class":"b","action":"return_true"}"""))
+        assertNull(DynamicHookRuleParser.parseSingle(""))
+        val ok = DynamicHookRuleParser.parseSingle("""{"pkg":"a","class":"b","method":"c","action":"return_true"}""")
+        assertTrue(ok != null)
+        assertEquals(DynamicHookAction.RETURN_TRUE, ok!!.action)
     }
 
     @Test

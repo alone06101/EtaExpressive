@@ -101,6 +101,17 @@ internal object DynamicHookRuleParser {
         return rules
     }
 
+    /** 只解析一条规则（对象或数组首个对象）；`{"rules":[...]}` 包裹或非法条目返回 null。 */
+    fun parseSingle(raw: String): DynamicHookRule? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) return null
+        val obj = runCatching { JSONObject(trimmed) }.getOrNull()
+            ?: runCatching { JSONArray(trimmed).optJSONObject(0) }.getOrNull()
+            ?: return null
+        if (obj.has("rules")) return null
+        return parseOne(obj)
+    }
+
     private fun parseOne(obj: JSONObject?): DynamicHookRule? {
         if (obj == null) return null
         val pkg = obj.optString("pkg").trim()

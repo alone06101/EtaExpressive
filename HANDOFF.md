@@ -878,3 +878,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 
 - 458 的 CI run 53164730948 job 164633141618 在「运行单元测试」挂：`DynamicHookRulesDialog.kt:630` 的 LOOKUP 描述里写成 `方法\/字段`（Kotlin 非法转义 `\/`），整包编译不过。改为 `方法/字段`。
 - 功能同 458（lookup 动作）。版本：`versionCode = 2026120914`、`versionName = "5.7.6-etaexp.459"`。
+
+## 460 rules_add 拦截 {"rules":[...]} 包裹 + parseSingle 校验（2027-01-02）
+
+- 现场（459 验收时顺手踩到）：`lsp_hook rules_add rules='{"rules":[...]}'` 把整个包裹对象当成一条规则写进本地并推给目标进程，`rules_get` 里多出一条无法解析的 `{"rules":[...]}` 垃圾项。
+- `hook/dynamic/DynamicHookRule.kt` 新增 `DynamicHookRuleParser.parseSingle(raw): DynamicHookRule?`：只接受单条对象（或数组首个对象），`obj.has("rules")` 返回 null。
+- `agent/tool/AgentLspHookTools.kt rulesAdd`：单条含 `rules` 键 → `INVALID_ARGUMENT`（提示改用 rules_set）；`parseSingle` 为 null → `INVALID_RULE`；合并前过滤现有坏条目；合并后 `parsed.size != array.length()` 拒绝写入。
+- 单测：`DynamicHookRuleParserTest.parseSingle rejects wrapper object and malformed rules`。
+- 版本：`versionCode = 2026120915`、`versionName = "5.7.6-etaexp.460"`。

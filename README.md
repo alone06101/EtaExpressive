@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.459**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.460**。
+
+- 本版（etaexp.460）：修 `lsp_hook rules_add` 的包裹对象漏洞——传 `{"rules":[...]}` 时原先把整个包裹当一条规则写进本地并推给目标进程（`rules_get` 里留下无法解析的垃圾项）；现在 `on.has("rules")` 直接返回 `INVALID_ARGUMENT`（提示批量用 `rules_set`），新增 `DynamicHookRuleParser.parseSingle(raw)` 校验单条规则（拒包裹、拒缺 method 的非 lookup、拒非法 action），合并前把现有规则里的坏条目过滤掉，合并后校验 `parsed.size == array.length()`；单测 `parseSingle rejects wrapper object and malformed rules`。
 
 - 本版（etaexp.459）：动态规则新增 `lookup` 动作——不用 jadx 也能在目标进程里枚举某个类的方法/字段清单：`DynamicHookAction.LOOKUP` 只读类（`method` 可留空或 `*`，`value` 可选名字正则过滤），`DynamicRuleHooks.lookupClass()` 把 `declaredMethods`（≤80 条，带参数与返回类型）与 `declaredFields`（≤40 条）写进模块日志，规则状态记 `skipped` 不挂 hook；`DynamicHookRuleParser` 放行 lookup 的空 method，`DynamicHookRulesDialog` 的 `effectSummary`/`actionLabel` 与 `lsp_hook rules_validate` 的必填 value 白名单同步；单测 `DynamicHookRuleParserTest.lookup accepts wildcard or empty method and optional regex value`。
 

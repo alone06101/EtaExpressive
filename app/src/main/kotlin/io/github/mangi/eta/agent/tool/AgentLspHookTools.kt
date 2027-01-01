@@ -327,13 +327,24 @@ internal class AgentLspHookTools(
         val one = runCatching { JSONObject(raw) }.getOrNull()
             ?: runCatching { JSONArray(raw).optJSONObject(0) }.getOrNull()
             ?: return error("INVALID_RULE", "rules 需要是单条规则对象（{pkg,class,method,action,value?}）")
+        if (one.has("rules")) {
+            return error("INVALID_ARGUMENT", "rules_add 只接受单条规则对象；批量请用 rules_set")
+        }
+        if (DynamicHookRuleParser.parseSingle(one.toString()) == null) {
+            return error("INVALID_RULE", "新规则解析失败（检查 pkg/class/method/action/value 是否合法）")
+        }
         val prefs = Prefs.localAgentPreferences()
             ?: return error("PREFS_UNAVAILABLE", "本地 Agent 配置尚未初始化")
-        val array = currentRuleArray(prefs)
+        val array = JSONArray()
+        val existing = currentRuleArray(prefs)
+        for (i in 0 until existing.length()) {
+            val entry = existing.optJSONObject(i) ?: continue
+            if (DynamicHookRuleParser.parseSingle(entry.toString()) != null) array.put(entry)
+        }
         array.put(one)
         val merged = JSONObject().put("rules", array).toString()
         val parsed = runCatching { DynamicHookRuleParser.parse(merged) }.getOrNull() ?: emptyList()
-        if (parsed.isEmpty()) return error("INVALID_RULE", "新规则解析失败（检查 action/value 是否合法）")
+        if (parsed.size != array.length()) return error("INVALID_RULE", "合并后规则数不一致，未写入")
         val (written, remote) = commitRules(prefs, merged)
         if (!written) return error("WRITE_FAILED", "本地规则写入失败")
         return ok(
