@@ -893,3 +893,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 触发：`installDynamicHooks` 拿到 `HookInstallation` 后，若 `report.missingCount > 0`，反射取 `android.app.Application#attachBaseContext(Context)`，用 `hook(attach).setPriority(PRIORITY_DEFAULT).setExceptionMode(PROTECTIVE).setId("eta.dynamic.startup.retry").intercept { chain -> chain.proceed(); unhook 自己; reloadDynamicHooks(install=false); result }` 挂一条一次性 hook。
 - 日志：`[Dynamic] 启动补装：N 条规则待 Application 启动时重试`；找不到方法打 `启动补装：找不到 Application.attachBaseContext`；补装失败打 `启动阶段补装失败: <异常>`。
 - 版本：`versionCode = 2026120916`、`versionName = "5.7.6-etaexp.461"`。
+
+## 462 修 461 启动补装的挂点（2027-01-02）
+
+- 461 真机验收（io.github.hyperisland 写错类名规则）：`[Dynamic] Hook 安装完成: installed=0, missing=1` 后出现 `启动补装：找不到 Application.attachBaseContext`——`attachBaseContext(Context)` 声明在 `android.content.ContextWrapper`，Application 继承而非自己声明，`Application.getDeclaredMethod` 拿不到。
+- 修：`ModuleMain.scheduleStartupRetry` 改为先 `android.content.ContextWrapper.getDeclaredMethod("attachBaseContext", Context)`，退回 `android.app.Application.getDeclaredMethod("onCreate")`；挂上后日志 `[Dynamic] 启动补装：挂点 ContextWrapper.attachBaseContext`。
+- 版本：`versionCode = 2026120917`、`versionName = "5.7.6-etaexp.462"`。

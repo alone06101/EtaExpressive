@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.461**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.462**。
+
+- 本版（etaexp.462）：修 461 的启动补装挂点——真机日志 `启动补装：找不到 Application.attachBaseContext`：`attachBaseContext(Context)` 声明在 `ContextWrapper`（Application 继承它），`Application.getDeclaredMethod` 拿不到；改为先取 `ContextWrapper.attachBaseContext(Context)`，拿不到退回 `Application.onCreate()`，并打 `启动补装：挂点 <类>.<方法>`；仍找不到才写 `启动补装：找不到 attachBaseContext/onCreate，跳过`。
 
 - 本版（etaexp.461）：动态规则加「启动阶段补装」——`ModuleMain.installDynamicHooks` 拿到安装报告后若 `missingCount>0`（packageReady 时目标类/方法还没加载到），就临时挂一次 `Application.attachBaseContext(Context)`（Application 创建完成前最后一步），在应用启动时再 `reloadDynamicHooks(install=false)` 装一遍，补上晚加载的类，挂完立刻 `unhook()` 这条临时 hook；日志打 `[Dynamic] 启动补装：N 条规则待 Application 启动时重试`。
 

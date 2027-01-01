@@ -164,13 +164,19 @@ class ModuleMain : XposedModule() {
     private fun scheduleStartupRetry(report: HookInstallReport) {
         if (report.missingCount <= 0) return
         if (startupRetryHandle != null) return
+        // attachBaseContext 声明在 ContextWrapper（Application 继承它），不在 Application 自己身上；
+        // 找不到就退回 Application.onCreate —— 两个都找不到就不补装。
         val attach = runCatching {
-            android.app.Application::class.java.getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
+            android.content.ContextWrapper::class.java
+                .getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
+        }.getOrNull() ?: runCatching {
+            android.app.Application::class.java.getDeclaredMethod("onCreate")
         }.getOrNull()
         if (attach == null) {
-            logger.warn("启动补装：找不到 Application.attachBaseContext")
+            logger.warn("启动补装：找不到 attachBaseContext/onCreate，跳过")
             return
         }
+        logger.scoped("Dynamic").info("启动补装：挂点 ${attach.declaringClass.simpleName}.${attach.name}")
         val handle = runCatching {
             hook(attach)
                 .setPriority(io.github.libxposed.api.XposedInterface.PRIORITY_DEFAULT)

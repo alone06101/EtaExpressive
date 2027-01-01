@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.461**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.462**.
+
+- etaexp.462: fixes the startup-retry hook target from 461 — device log showed `启动补装：找不到 Application.attachBaseContext` because `attachBaseContext(Context)` is declared on `ContextWrapper` (Application inherits it) and `Application.getDeclaredMethod` misses it; now it looks up `ContextWrapper.attachBaseContext(Context)` first and falls back to `Application.onCreate()`, logging `启动补装：挂点 <class>.<method>`.
 
 - etaexp.461: dynamic rules get a startup-phase retry — if `ModuleMain.installDynamicHooks` reports `missingCount>0` (class/method not loaded yet at packageReady), it temporarily hooks `Application.attachBaseContext(Context)` (the last step before the Application finishes being created), re-runs `reloadDynamicHooks(install=false)` when the app starts to catch late-loaded classes, then unhooks that temporary hook immediately; log line `[Dynamic] 启动补装：N 条规则待 Application 启动时重试`.
 
