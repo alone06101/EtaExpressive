@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.462**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.463**。
+
+- 本版（etaexp.463）：本地 HTTP 服务新增最小 MCP 端点 `POST /mcp`（stateless Streamable HTTP、JSON 响应、沿用 `Authorization: Bearer <token>`）；`agent/localserver/LocalMcpRouter.kt` 提供 `initialize` / `notifications/*`(202) / `tools/list` / `tools/call` 四个方法，暴露 3 个工具：`lsp_rules_get`、`lsp_rules_validate`、`lsp_rules_set`（整组替换并推 RemotePreferences、先快照到历史）；`LocalChatRouter` 把 `/mcp` 交给它；`LocalChatServer` 的 HTTP 原因词补 202/405。
 
 - 本版（etaexp.462）：修 461 的启动补装挂点——真机日志 `启动补装：找不到 Application.attachBaseContext`：`attachBaseContext(Context)` 声明在 `ContextWrapper`（Application 继承它），`Application.getDeclaredMethod` 拿不到；改为先取 `ContextWrapper.attachBaseContext(Context)`，拿不到退回 `Application.onCreate()`，并打 `启动补装：挂点 <类>.<方法>`；仍找不到才写 `启动补装：找不到 attachBaseContext/onCreate，跳过`。
 

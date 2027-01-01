@@ -131,7 +131,9 @@ internal class LocalChatServer(
         val body = response.body.toByteArray(Charsets.UTF_8)
         val reason = when (response.status) {
             200 -> "OK"
+            202 -> "Accepted"
             400 -> "Bad Request"
+            405 -> "Method Not Allowed"
             401 -> "Unauthorized"
             404 -> "Not Found"
             411 -> "Length Required"

@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.462**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.463**.
+
+- etaexp.463: the local HTTP server gains a minimal MCP endpoint `POST /mcp` (stateless Streamable HTTP, JSON responses, same `Authorization: Bearer <token>`); `agent/localserver/LocalMcpRouter.kt` implements `initialize`, `notifications/*` (202), `tools/list` and `tools/call` with three tools: `lsp_rules_get`, `lsp_rules_validate`, `lsp_rules_set` (whole-set replace, pushes RemotePreferences, snapshots history first); `LocalChatRouter` routes `/mcp` to it and `LocalChatServer` adds 202/405 reason phrases.
 
 - etaexp.462: fixes the startup-retry hook target from 461 — device log showed `启动补装：找不到 Application.attachBaseContext` because `attachBaseContext(Context)` is declared on `ContextWrapper` (Application inherits it) and `Application.getDeclaredMethod` misses it; now it looks up `ContextWrapper.attachBaseContext(Context)` first and falls back to `Application.onCreate()`, logging `启动补装：挂点 <class>.<method>`.
 

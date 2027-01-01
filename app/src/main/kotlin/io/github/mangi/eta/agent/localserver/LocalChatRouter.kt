@@ -17,6 +17,7 @@ internal class LocalChatRouter(
             request.method == "GET" && request.path == "/v1/models" ->
                 LocalHttpResponse(200, body = LocalOpenAiProtocol.modelsResponse(listModels()))
             request.method == "POST" && request.path == "/v1/chat/completions" -> chatCompletions(request)
+            request.path == "/mcp" -> LocalMcpRouter.handle(request)
             request.path.startsWith("/v1/") ->
                 LocalHttpResponse(404, body = LocalOpenAiProtocol.errorResponse("not_found", "unknown endpoint: ${request.path}"))
             else ->

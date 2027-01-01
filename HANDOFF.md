@@ -899,3 +899,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 461 真机验收（io.github.hyperisland 写错类名规则）：`[Dynamic] Hook 安装完成: installed=0, missing=1` 后出现 `启动补装：找不到 Application.attachBaseContext`——`attachBaseContext(Context)` 声明在 `android.content.ContextWrapper`，Application 继承而非自己声明，`Application.getDeclaredMethod` 拿不到。
 - 修：`ModuleMain.scheduleStartupRetry` 改为先 `android.content.ContextWrapper.getDeclaredMethod("attachBaseContext", Context)`，退回 `android.app.Application.getDeclaredMethod("onCreate")`；挂上后日志 `[Dynamic] 启动补装：挂点 ContextWrapper.attachBaseContext`。
 - 版本：`versionCode = 2026120917`、`versionName = "5.7.6-etaexp.462"`。
+
+## 463 本地服务新增最小 MCP 端点（POST /mcp）（2027-01-02）
+
+- 借鉴 MeowScope 的 HTTP MCP：新增 `agent/localserver/LocalMcpRouter.kt`，`POST /mcp` 处理 JSON-RPC：`initialize`（protocolVersion 2025-03-26、capabilities.tools、serverInfo eta-lsp-hook 1.0.0）、`notifications/*` 返回 202 空体、`tools/list`、`tools/call`。
+- 工具 3 个：`lsp_rules_get`（local/remote/inSync/historyCount）、`lsp_rules_validate`（ruleCount/parsedCount/issues，拒 defpackage. 前缀、缺 value、重复规则）、`lsp_rules_set`（整组替换 + 推 RemotePreferences + 快照历史 ≤20）。
+- `LocalChatRouter` 加 `/mcp` 路由；`LocalChatServer` reason 词补 202 Accepted / 405 Method Not Allowed；鉴权沿用本地服务 token（/health 除外）。
+- 版本：`versionCode = 2026120918`、`versionName = "5.7.6-etaexp.463"`。
