@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.456**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.457**。
+
+- 本版（etaexp.457）：修 456 的单测——`AgentCompressionPolicyTest.missingSummaryWindowInheritsChildButMissingChildWindowDoesNotInventLimit` 断言无窗口时 `enabled=false`（AgentCompressionPolicyTest.kt:37），改为 `missingSummaryWindowInheritsChildAndMissingChildWindowUsesDefaultFallback`：`preference=null, child=true` 与 `contextWindow=0, preference=true` 都 enabled 且 `contextWindow = CompactPolicy.Disabled.contextWindow`（128000），只有显式 `preference=false` 才 disabled。功能同 456。
 
 - 本版（etaexp.456）：自动压缩开关不再被「模型没填上下文窗口」卡死——`AgentContextCompactor.autoCompressEnabled(preferenceEnabled)` 改为只看开关，`AgentCompressionPolicy.create()` 在 `config.contextWindow` 为空时用 `CompactPolicy.Disabled.contextWindow`（128000）兜底作为 `effectiveWindow` 和 summary 窗口；原来窗口为空时 `compactPolicy.enabled=false` 导致日志 122 条 `auto_compact reason=disabled`、开关形同虚设。单测 `autoCompressRequiresConfiguredContextWindow` 改为 `autoCompressFollowsSwitchNotWindow`。
 

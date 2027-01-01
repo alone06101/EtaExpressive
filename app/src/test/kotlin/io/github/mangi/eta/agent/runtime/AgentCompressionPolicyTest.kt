@@ -1,5 +1,6 @@
 package io.github.mangi.eta.agent.runtime
 
+import io.github.mangi.eta.agent.model.AgentLoop
 import io.github.mangi.eta.agent.model.AgentModelClient
 import org.junit.Assert.*
 import org.junit.Test
@@ -31,10 +32,15 @@ class AgentCompressionPolicyTest {
         assertEquals(128000, policy.compressModelConfig!!.contextWindow)
     }
 
-    @Test fun missingSummaryWindowInheritsChildButMissingChildWindowDoesNotInventLimit() {
+    @Test fun missingSummaryWindowInheritsChildAndMissingChildWindowUsesDefaultFallback() {
         assertEquals(32000, AgentCompressionPolicy.create(child, child.copy(contextWindow = null), null, true)
             .compressModelConfig!!.contextWindow)
-        assertFalse(AgentCompressionPolicy.create(child.copy(contextWindow = null), child, null, true).enabled)
-        assertFalse(AgentCompressionPolicy.create(child.copy(contextWindow = 0), child, true, true).enabled)
+        val noWindow = AgentCompressionPolicy.create(child.copy(contextWindow = null), child, null, true)
+        assertTrue(noWindow.enabled)
+        assertEquals(AgentLoop.CompactPolicy.Disabled.contextWindow, noWindow.contextWindow)
+        val zeroWindow = AgentCompressionPolicy.create(child.copy(contextWindow = 0), child, true, true)
+        assertTrue(zeroWindow.enabled)
+        assertEquals(AgentLoop.CompactPolicy.Disabled.contextWindow, zeroWindow.contextWindow)
+        assertFalse(AgentCompressionPolicy.create(child.copy(contextWindow = null), child, false, true).enabled)
     }
 }

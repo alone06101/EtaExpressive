@@ -859,3 +859,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 修：`agent/model/AgentContextCompactor.kt` `autoCompressEnabled(preferenceEnabled)` 只看开关；`agent/runtime/AgentCompressionPolicy.kt` `create()` 用 `configuredWindow ?: CompactPolicy.Disabled.contextWindow`（128000）作为 `effectiveWindow` 与 summary 窗口。
 - 单测：`AgentContextCompactorTest.autoCompressRequiresConfiguredContextWindow` → `autoCompressFollowsSwitchNotWindow`（true→true、false→false）。
 - 版本：`versionCode = 2026120911`、`versionName = "5.7.6-etaexp.456"`。
+
+## 457 修 456 的 CI 单测（2027-01-01）
+
+- 456 的 CI run 53093496097 job 164410247941 单测只红 1 条：`AgentCompressionPolicyTest.missingSummaryWindowInheritsChildButMissingChildWindowDoesNotInventLimit`（AgentCompressionPolicyTest.kt:37，assertFalse 在 create(contextWindow=null) 的 enabled 上）。
+- 改法：该用例重写为 `missingSummaryWindowInheritsChildAndMissingChildWindowUsesDefaultFallback`——无窗口时 enabled 跟开关（child=true 或 preference=true 均为 true），contextWindow 回落到 `CompactPolicy.Disabled.contextWindow`（128000），只有显式 `preference=false` 才 disabled；补 import AgentLoop。
+- 版本：`versionCode = 2026120912`、`versionName = "5.7.6-etaexp.457"`。
