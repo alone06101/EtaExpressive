@@ -96,9 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.458**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.459**。
 
-- 本版（etaexp.458）：动态规则新增 `lookup` 动作——不用 jadx 也能在目标进程里枚举某个类的方法/字段清单：`DynamicHookAction.LOOKUP` 只读类（`method` 可留空或 `*`，`value` 可选名字正则过滤），`DynamicRuleHooks.lookupClass()` 把 `declaredMethods`（≤80 条，带参数与返回类型）与 `declaredFields`（≤40 条）写进模块日志，规则状态记 `skipped` 不挂 hook；`DynamicHookRuleParser` 放行 lookup 的空 method，`DynamicHookRulesDialog` 的 `effectSummary`/`actionLabel` 与 `lsp_hook rules_validate` 的必填 value 白名单同步；单测 `DynamicHookRuleParserTest.lookup accepts wildcard or empty method and optional regex value`。
+- 本版（etaexp.459）：动态规则新增 `lookup` 动作——不用 jadx 也能在目标进程里枚举某个类的方法/字段清单：`DynamicHookAction.LOOKUP` 只读类（`method` 可留空或 `*`，`value` 可选名字正则过滤），`DynamicRuleHooks.lookupClass()` 把 `declaredMethods`（≤80 条，带参数与返回类型）与 `declaredFields`（≤40 条）写进模块日志，规则状态记 `skipped` 不挂 hook；`DynamicHookRuleParser` 放行 lookup 的空 method，`DynamicHookRulesDialog` 的 `effectSummary`/`actionLabel` 与 `lsp_hook rules_validate` 的必填 value 白名单同步；单测 `DynamicHookRuleParserTest.lookup accepts wildcard or empty method and optional regex value`。
 
 - 本版（etaexp.457）：修 456 的单测——`AgentCompressionPolicyTest.missingSummaryWindowInheritsChildButMissingChildWindowDoesNotInventLimit` 断言无窗口时 `enabled=false`（AgentCompressionPolicyTest.kt:37），改为 `missingSummaryWindowInheritsChildAndMissingChildWindowUsesDefaultFallback`：`preference=null, child=true` 与 `contextWindow=0, preference=true` 都 enabled 且 `contextWindow = CompactPolicy.Disabled.contextWindow`（128000），只有显式 `preference=false` 才 disabled。功能同 456。
 

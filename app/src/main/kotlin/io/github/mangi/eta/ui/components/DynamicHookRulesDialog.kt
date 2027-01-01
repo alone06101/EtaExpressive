@@ -627,7 +627,7 @@ private fun effectSummary(rule: DynamicHookRule): String {
         DynamicHookAction.SKIP_ORIGINAL ->
             if (rule.value.isNullOrBlank()) "跳过原方法，直接返回类型零值" else "跳过原方法，直接返回 ${rule.value}"
         DynamicHookAction.REPLACE_ARGS -> "按 ${rule.value} 改写入参后继续原方法"
-        DynamicHookAction.LOOKUP -> "只枚举类的方法\/字段写进日志（不挂 hook）${rule.value?.let { "，过滤 $it" }.orEmpty()}"
+        DynamicHookAction.LOOKUP -> "只枚举类的方法/字段写进日志（不挂 hook）${rule.value?.let { "，过滤 $it" }.orEmpty()}"
     }
     return actionLabel(rule.action) + "：" + effect + condition + process + disabled
 }

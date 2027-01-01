@@ -873,3 +873,8 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `ui/components/DynamicHookRulesDialog.kt` 的 `effectSummary`/`actionLabel` 与 `agent/tool/AgentLspHookTools.kt` `rules_validate` 的 value 白名单同步。
 - 单测：`DynamicHookRuleParserTest.lookup accepts wildcard or empty method and optional regex value`。
 - 版本：`versionCode = 2026120913`、`versionName = "5.7.6-etaexp.458"`。
+
+## 459 修 458 的 Kotlin 转义（2027-01-01）
+
+- 458 的 CI run 53164730948 job 164633141618 在「运行单元测试」挂：`DynamicHookRulesDialog.kt:630` 的 LOOKUP 描述里写成 `方法\/字段`（Kotlin 非法转义 `\/`），整包编译不过。改为 `方法/字段`。
+- 功能同 458（lookup 动作）。版本：`versionCode = 2026120914`、`versionName = "5.7.6-etaexp.459"`。
