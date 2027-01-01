@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.460**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.461**。
+
+- 本版（etaexp.461）：动态规则加「启动阶段补装」——`ModuleMain.installDynamicHooks` 拿到安装报告后若 `missingCount>0`（packageReady 时目标类/方法还没加载到），就临时挂一次 `Application.attachBaseContext(Context)`（Application 创建完成前最后一步），在应用启动时再 `reloadDynamicHooks(install=false)` 装一遍，补上晚加载的类，挂完立刻 `unhook()` 这条临时 hook；日志打 `[Dynamic] 启动补装：N 条规则待 Application 启动时重试`。
 
 - 本版（etaexp.460）：修 `lsp_hook rules_add` 的包裹对象漏洞——传 `{"rules":[...]}` 时原先把整个包裹当一条规则写进本地并推给目标进程（`rules_get` 里留下无法解析的垃圾项）；现在 `on.has("rules")` 直接返回 `INVALID_ARGUMENT`（提示批量用 `rules_set`），新增 `DynamicHookRuleParser.parseSingle(raw)` 校验单条规则（拒包裹、拒缺 method 的非 lookup、拒非法 action），合并前把现有规则里的坏条目过滤掉，合并后校验 `parsed.size == array.length()`；单测 `parseSingle rejects wrapper object and malformed rules`。
 

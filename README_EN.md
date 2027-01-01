@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.460**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.461**.
+
+- etaexp.461: dynamic rules get a startup-phase retry — if `ModuleMain.installDynamicHooks` reports `missingCount>0` (class/method not loaded yet at packageReady), it temporarily hooks `Application.attachBaseContext(Context)` (the last step before the Application finishes being created), re-runs `reloadDynamicHooks(install=false)` when the app starts to catch late-loaded classes, then unhooks that temporary hook immediately; log line `[Dynamic] 启动补装：N 条规则待 Application 启动时重试`.
 
 - etaexp.460: fixes the wrapper-object leak in `lsp_hook rules_add` — passing `{"rules":[...]}` used to append the whole wrapper as one rule (leaving an unparseable entry in rules_get); now `on.has("rules")` returns `INVALID_ARGUMENT` (use `rules_set` for batches), a new `DynamicHookRuleParser.parseSingle(raw)` validates a single rule (rejects wrappers, method-less non-lookup rules, bad actions), malformed existing entries are filtered out before merge, and the merge checks `parsed.size == array.length()`; new test `parseSingle rejects wrapper object and malformed rules`.
 

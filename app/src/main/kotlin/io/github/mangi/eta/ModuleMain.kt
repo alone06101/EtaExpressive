@@ -40,6 +40,7 @@ class ModuleMain : XposedModule() {
     private var dynamicPackage: String? = null
     private var dynamicClassLoader: ClassLoader? = null
     private var dynamicListener: SharedPreferences.OnSharedPreferenceChangeListener? = null
+    private var startupRetryHandle: HookHandle? = null
     private var dynamicGeneration: Int = 0
 
     override fun onModuleLoaded(param: ModuleLoadedParam) {
@@ -149,8 +150,45 @@ class ModuleMain : XposedModule() {
         if (!ruleHit && !scriptHit) return
         dynamicPackage = param.packageName
         dynamicClassLoader = param.classLoader
-        recordInstallation(reloadDynamicHooks(install = true))
+        val installation = reloadDynamicHooks(install = true)
+        recordInstallation(installation)
+        scheduleStartupRetry(installation.report)
         ensureDynamicRuleListener()
+    }
+
+    /**
+     * 启动阶段补装：packageReady 时有规则没找到类/方法（missing>0），就挂一次
+     * Application.attachBaseContext（Application 创建完成前最后一步）再装一遍，
+     * 把晚加载的类补上；补装完立刻卸掉这条临时 hook。
+     */
+    private fun scheduleStartupRetry(report: HookInstallReport) {
+        if (report.missingCount <= 0) return
+        if (startupRetryHandle != null) return
+        val attach = runCatching {
+            android.app.Application::class.java.getDeclaredMethod("attachBaseContext", android.content.Context::class.java)
+        }.getOrNull()
+        if (attach == null) {
+            logger.warn("启动补装：找不到 Application.attachBaseContext")
+            return
+        }
+        val handle = runCatching {
+            hook(attach)
+                .setPriority(io.github.libxposed.api.XposedInterface.PRIORITY_DEFAULT)
+                .setExceptionMode(io.github.libxposed.api.XposedInterface.ExceptionMode.PROTECTIVE)
+                .setId("eta.dynamic.startup.retry")
+                .intercept { chain ->
+                    val result = chain.proceed()
+                    startupRetryHandle?.let { old -> runCatching { old.unhook() } }
+                    startupRetryHandle = null
+                    runCatching { reloadDynamicHooks(install = false) }
+                        .onFailure { error -> logger.warn("启动阶段补装失败: ${error.javaClass.simpleName}") }
+                    result
+                }
+        }.getOrNull()
+        if (handle != null) {
+            startupRetryHandle = handle
+            logger.scoped("Dynamic").info("启动补装：${report.missingCount} 条规则待 Application 启动时重试")
+        }
     }
 
     private fun dynamicScripts(): List<DynamicHookScript> =

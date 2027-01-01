@@ -886,3 +886,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `agent/tool/AgentLspHookTools.kt rulesAdd`：单条含 `rules` 键 → `INVALID_ARGUMENT`（提示改用 rules_set）；`parseSingle` 为 null → `INVALID_RULE`；合并前过滤现有坏条目；合并后 `parsed.size != array.length()` 拒绝写入。
 - 单测：`DynamicHookRuleParserTest.parseSingle rejects wrapper object and malformed rules`。
 - 版本：`versionCode = 2026120915`、`versionName = "5.7.6-etaexp.460"`。
+
+## 461 动态规则启动阶段补装（2027-01-02）
+
+- 借鉴 MeowScope 的启动阶段执行：`ModuleMain.kt` 新增 `startupRetryHandle` 与 `scheduleStartupRetry(report)`。
+- 触发：`installDynamicHooks` 拿到 `HookInstallation` 后，若 `report.missingCount > 0`，反射取 `android.app.Application#attachBaseContext(Context)`，用 `hook(attach).setPriority(PRIORITY_DEFAULT).setExceptionMode(PROTECTIVE).setId("eta.dynamic.startup.retry").intercept { chain -> chain.proceed(); unhook 自己; reloadDynamicHooks(install=false); result }` 挂一条一次性 hook。
+- 日志：`[Dynamic] 启动补装：N 条规则待 Application 启动时重试`；找不到方法打 `启动补装：找不到 Application.attachBaseContext`；补装失败打 `启动阶段补装失败: <异常>`。
+- 版本：`versionCode = 2026120916`、`versionName = "5.7.6-etaexp.461"`。
