@@ -400,6 +400,7 @@ internal class AgentLspHookTools(
             if (action != null && action != DynamicHookAction.RETURN_TRUE &&
                 action != DynamicHookAction.RETURN_FALSE && action != DynamicHookAction.RETURN_NULL &&
                 action != DynamicHookAction.OBSERVE && action != DynamicHookAction.SKIP_ORIGINAL &&
+                action != DynamicHookAction.LOOKUP &&
                 obj.optString("value").isBlank()
             ) {
                 issues.put("rules[$i] action=${action.wire} 缺 value")

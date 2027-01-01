@@ -45,6 +45,24 @@ class DynamicHookRuleParserTest {
     }
 
     @Test
+    fun `lookup accepts wildcard or empty method and optional regex value`() {
+        val raw = """
+            [{"pkg":"io.github.hyperisland","class":"defpackage.t4","action":"lookup","method":"*","value":"^e$"},
+             {"pkg":"io.github.hyperisland","class":"defpackage.t4","action":"lookup"},
+             {"pkg":"io.github.hyperisland","class":"defpackage.t4","method":"","action":"return_true"}]
+        """.trimIndent()
+
+        val rules = DynamicHookRuleParser.parse(raw)
+
+        assertEquals(2, rules.size)
+        assertEquals(DynamicHookAction.LOOKUP, rules[0].action)
+        assertEquals("*", rules[0].method)
+        assertEquals("^e$", rules[0].value)
+        assertEquals("*", rules[1].method)
+        assertEquals(null, rules[1].value)
+    }
+
+    @Test
     fun `parse returns empty for blank or garbage input`() {
         assertTrue(DynamicHookRuleParser.parse("").isEmpty())
         assertTrue(DynamicHookRuleParser.parse("   ").isEmpty())

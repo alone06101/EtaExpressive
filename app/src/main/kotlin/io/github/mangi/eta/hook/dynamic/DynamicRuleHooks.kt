@@ -137,6 +137,11 @@ internal object DynamicRuleHooks {
                     hooks.missing(id, description, "未找到类 ${rule.className}")
                     return@forEachIndexed
                 }
+                if (rule.action == DynamicHookAction.LOOKUP) {
+                    val detail = lookupClass(hooks.logger, clazz, rule)
+                    hooks.skipped(id, description, detail)
+                    return@forEachIndexed
+                }
                 val targets = runCatching {
                     clazz.declaredMethods.filter { method -> method.name == rule.method && paramMatches(method, rule.params) }
                 }.getOrDefault(emptyList())
@@ -287,11 +292,41 @@ internal object DynamicRuleHooks {
                             DynamicHookAction.REMAP_ARG -> null
                             DynamicHookAction.SKIP_ORIGINAL -> null
                             DynamicHookAction.REPLACE_ARGS -> null
+                            DynamicHookAction.LOOKUP -> null
                         }
                     }
                 }
             }
         }
+    }
+
+
+    /** `lookup`：把类的 declaredMethods / declaredFields 写进模块日志（限 120 行），不挂 hook。 */
+    private fun lookupClass(
+        logger: ModuleLogger,
+        clazz: Class<*>,
+        rule: DynamicHookRule,
+    ): String {
+        val pattern = rule.value?.takeIf { it.isNotBlank() }?.let { raw ->
+            runCatching { Regex(raw) }.getOrNull()
+        }
+        fun keep(name: String): Boolean = pattern == null || pattern.containsMatchIn(name)
+        val methods = runCatching { clazz.declaredMethods.toList() }.getOrDefault(emptyList())
+            .filter { keep(it.name) }
+            .sortedWith(compareBy({ it.name }, { it.parameterCount }))
+            .take(80)
+        val fields = runCatching { clazz.declaredFields.toList() }.getOrDefault(emptyList())
+            .filter { keep(it.name) }
+            .sortedBy { it.name }
+            .take(40)
+        logger.info("lookup ${clazz.name}: methods=${methods.size} fields=${fields.size} filter=${rule.value ?: "*"}")
+        methods.forEach { method ->
+            logger.info(
+                "  m ${method.name}(${method.parameterTypes.joinToString(",") { it.name }}) -> ${method.returnType.name}",
+            )
+        }
+        fields.forEach { field -> logger.info("  f ${field.type.name} ${field.name}") }
+        return "lookup 已输出 ${methods.size} 个方法 / ${fields.size} 个字段到模块日志"
     }
 
     private fun conditionPasses(rule: DynamicHookRule, args: List<Any?>): Boolean =

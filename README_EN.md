@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.457**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.458**.
+
+- etaexp.458: a new `lookup` action for dynamic rules — enumerate a class's methods/fields in the target process without jadx: `DynamicHookAction.LOOKUP` works on the class only (`method` may be empty or `*`, `value` is an optional name regex); `DynamicRuleHooks.lookupClass()` writes declaredMethods (up to 80, with params and return type) and declaredFields (up to 40) into the module log and records the rule as skipped without hooking; the parser allows empty method for lookup, the dialog effectSummary/actionLabel and the lsp_hook rules_validate value whitelist are updated, with a new DynamicHookRuleParserTest case.
 
 - etaexp.457: fixes the 456 unit test — `AgentCompressionPolicyTest.missingSummaryWindowInheritsChildButMissingChildWindowDoesNotInventLimit` asserted `enabled=false` without a window (AgentCompressionPolicyTest.kt:37), replaced by `missingSummaryWindowInheritsChildAndMissingChildWindowUsesDefaultFallback`: `preference=null, child=true` and `contextWindow=0, preference=true` both stay enabled with `contextWindow = CompactPolicy.Disabled.contextWindow` (128000); only explicit `preference=false` disables it. Same features as 456.
 

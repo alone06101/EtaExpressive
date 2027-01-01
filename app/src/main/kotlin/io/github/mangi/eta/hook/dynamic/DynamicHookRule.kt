@@ -32,7 +32,10 @@ internal enum class DynamicHookAction(val wire: String) {
     SKIP_ORIGINAL("skip_original"),
 
     /** 改写入参后继续原方法：value 是 JSON 数组，null=不改、@类#字段=静态字段值、其余按字面量。 */
-    REPLACE_ARGS("replace_args");
+    REPLACE_ARGS("replace_args"),
+
+    /** 只枚举不挂 hook：把该类的 declaredMethods / declaredFields 写进模块日志，value 可给名字正则过滤。 */
+    LOOKUP("lookup");
 
     companion object {
         fun fromWire(value: String): DynamicHookAction? =
@@ -104,7 +107,22 @@ internal object DynamicHookRuleParser {
         val className = obj.optString("class").trim()
         val method = obj.optString("method").trim()
         val action = DynamicHookAction.fromWire(obj.optString("action")) ?: return null
-        if (pkg.isEmpty() || className.isEmpty() || method.isEmpty()) return null
+        if (pkg.isEmpty() || className.isEmpty()) return null
+        if (action == DynamicHookAction.LOOKUP) {
+            // lookup 按类工作，method 允许留空或 "*"
+            val filter = method.takeIf { it.isNotEmpty() && it != "*" }
+            return DynamicHookRule(
+                pkg = pkg,
+                className = className,
+                method = filter ?: "*",
+                params = emptyList(),
+                action = action,
+                value = obj.optString("value").trim().takeIf { it.isNotEmpty() },
+                enabled = obj.optBoolean("enabled", true),
+                process = obj.optString("process").trim().takeIf { it.isNotEmpty() },
+            )
+        }
+        if (method.isEmpty()) return null
         val params = obj.optJSONArray("params")
         val paramTypes = if (params == null) {
             emptyList()
