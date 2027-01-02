@@ -935,3 +935,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `ui/ContextCompressionSettingsScreen.kt`：自动压缩开关下方新增 `EtaClickableRow` 只读状态行（`autoCompressStatusSummary`），三行：开关态 / 最近压缩（MM-dd HH:mm + 摘要或工具回执修剪）/ 最近实测（`x / y tokens（窗口 z）`，y 为 `AgentContextCompactor.autoPressureTokens(window)`）。
 - 三套 strings 各加 8 条：`ui_auto_compress_status_title/on/off/compact_never/compact_summary/compact_pruning/sample/sample_unknown`。
 - 版本：`versionCode = 2026120922`、`versionName = "5.7.6-etaexp.467"`。
+
+## 468 后台保活加强：划卡后快速自愈 + 自启动/电池引导（2027-01-02）
+
+- 需求：让 Eta 在多任务列表划卡后尽量不被杀、被杀也立刻回来（向微信式存活靠拢）。
+- `agent/keepalive/EtaKeepAliveService.kt`：`onTaskRemoved` 先 `start(applicationContext)` 再 `scheduleRestart`；`scheduleRestart(context, delayMs, attempt)` 用 `canScheduleExactAlarms()` 选 `setExactAndAllowWhileIdle` / `setAndAllowWhileIdle`，Intent 带 `EXTRA_ATTEMPT`；`KeepAliveRestartReceiver` 对 `ACTION_RESTART` 做重试阶梯（`RETRY_DELAY_MS=15000`、`MAX_RETRIES=2`）；`applyRootWhitelist` 增 `cmd appops set pkg RUN_ANY_IN_BACKGROUND allow` 与 `am set-standby-bucket pkg active`；新增 `openAutoStartSettings(context)`：MIUI 自启动页（component `com.miui.securitycenter/com.miui.permcenter.autostart.AutoStartManagementActivity`）→ `miui.intent.action.OP_AUTO_START` → 应用详情。
+- `AndroidManifest.xml`：保活服务加 `android:stopWithTask="false"`。
+- `ui/SettingsScreen.kt`：保活开启后追加两行 `EtaClickableRow`（自启动与后台运行 / 忽略电池优化），电池行按 `PowerManager.isIgnoringBatteryOptimizations` 显示已授权/未授权文案。
+- strings 三套各加 5 条：`keep_alive_autostart_title/summary`、`keep_alive_battery_title/summary/allowed`。
+- 版本：`versionCode = 2026120923`、`versionName = "5.7.6-etaexp.468"`。

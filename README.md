@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.467**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.468**。
+
+- 本版（etaexp.468）：后台保活加强（向「划卡不杀」靠拢）——`EtaKeepAliveService.onTaskRemoved` 先当场 `start()` 续一次再排 5 秒补拉闹钟；`scheduleRestart` 在 `canScheduleExactAlarms()` 为真时用 `setExactAndAllowWhileIdle`、否则 `setAndAllowWhileIdle` 并带重试计数；`KeepAliveRestartReceiver` 收到 `ACTION_RESTART` 后再排最多 2 次 15 秒重试（重试阶梯）；manifest 给保活服务加 `stopWithTask=false`；`applyRootWhitelist` 扩到三条（`dumpsys deviceidle whitelist +pkg`、`cmd appops set pkg RUN_ANY_IN_BACKGROUND allow`、`am set-standby-bucket pkg active`）；设置页保活开关开启后多两行：「自启动与后台运行」（MIUI 自启动管理 `com.miui.permcenter.autostart.AutoStartManagementActivity` → `miui.intent.action.OP_AUTO_START` → 应用详情，`EtaKeepAlive.openAutoStartSettings`）与「忽略电池优化」（按 `isIgnoringBatteryOptimizations` 显示已授权／未授权，点击走 `ScheduledTaskHealthChecker.batteryOptimizationIntent`）；三套 strings 各加 5 条 `keep_alive_autostart_*`／`keep_alive_battery_*`。
 
 - 本版（etaexp.467）：自动压缩状态可见——上下文压缩设置页在「自动压缩上下文」开关下新增只读状态行：①开关态（开启：达到窗口 80% 时自动压缩，不弹窗／关闭：超限时弹出选择）；②最近一次压缩时间与类型（`AgentAppState.applyRuntimeCompactedHistory` 应用摘要／工具回执修剪时写 `agent_last_compact_at` + `agent_last_compact_kind`=summary/pruning）；③最近实测占用（`UsageReceived` 真回执写 `agent_last_context_tokens` + `agent_last_context_window`，行内显示「x / y tokens（窗口 z）」，y 为窗口 × 80% 阈值）；三套 strings 各加 8 条 `ui_auto_compress_status_*`。
 

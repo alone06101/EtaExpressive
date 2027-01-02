@@ -1365,6 +1365,38 @@ internal fun SettingsScreen(
                             },
                         )
                     }
+                    if (keepAliveEnabled) {
+                        row {
+                            EtaClickableRow(
+                                title = stringResource(R.string.keep_alive_autostart_title),
+                                summary = stringResource(R.string.keep_alive_autostart_summary),
+                                onClick = {
+                                    io.github.mangi.eta.agent.keepalive.EtaKeepAlive.openAutoStartSettings(context)
+                                },
+                            )
+                        }
+                        row {
+                            val ignoringBattery = remember {
+                                context.getSystemService(android.os.PowerManager::class.java)
+                                    ?.isIgnoringBatteryOptimizations(context.packageName) == true
+                            }
+                            EtaClickableRow(
+                                title = stringResource(R.string.keep_alive_battery_title),
+                                summary = stringResource(
+                                    if (ignoringBattery) R.string.keep_alive_battery_allowed
+                                    else R.string.keep_alive_battery_summary,
+                                ),
+                                onClick = {
+                                    runCatching {
+                                        context.startActivity(
+                                            io.github.mangi.eta.agent.scheduler.ScheduledTaskHealthChecker
+                                                .batteryOptimizationIntent(context),
+                                        )
+                                    }
+                                },
+                            )
+                        }
+                    }
 
                     row(key = SettingsKeys.ENFORCE_ACCESSIBILITY) {
                         SwitchPreference(

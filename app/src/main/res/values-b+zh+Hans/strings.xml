@@ -3823,6 +3823,11 @@
   <string name="keep_alive_notification_title">Eta 正在后台待命</string>
   <string name="keep_alive_notification_text">可在设置中关闭后台保活</string>
   <string name="keep_alive_state_running">运行中</string>
+  <string name="keep_alive_autostart_title">自启动与后台运行</string>
+  <string name="keep_alive_autostart_summary">打开系统「自启动管理」把 Eta 加入白名单（MIUI 里同时把省电策略设为「无限制」更稳）</string>
+  <string name="keep_alive_battery_title">忽略电池优化</string>
+  <string name="keep_alive_battery_summary">未授权：点这里把 Eta 设为「不限制电池使用」</string>
+  <string name="keep_alive_battery_allowed">已授权：系统不会因省电策略限制回收 Eta</string>
   <string name="fallback_chain_title">备用模型链</string>
   <string name="fallback_chain_add">添加备用模型</string>
   <string name="fallback_chain_empty">还没有备用模型</string>

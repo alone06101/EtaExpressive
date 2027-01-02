@@ -26,6 +26,10 @@ internal object EtaKeepAlive {
     const val CHANNEL = "eta_keepalive"
     const val NOTIFICATION_ID = 1110
     const val ACTION_RESTART = "io.github.mangi.eta.action.KEEP_ALIVE_RESTART"
+    const val EXTRA_ATTEMPT = "attempt"
+    private const val RESTART_DELAY_MS = 5_000L
+    const val RETRY_DELAY_MS = 15_000L
+    const val MAX_RETRIES = 2
 
     private const val PREFS = "eta_keepalive"
     private const val KEY_ENABLED = "keep_alive_enabled"
@@ -74,12 +78,50 @@ internal object EtaKeepAlive {
      */
     fun applyRootWhitelist(context: Context): Boolean {
         if (!io.github.mangi.eta.agent.device.RootAccess.isGranted) return false
+        val pkg = context.packageName
+        // Doze 白名单 + 允许后台启动 + 待机桶 active：三条一起做才接近系统级白名单的存活能力。
+        val commands = listOf(
+            "dumpsys deviceidle whitelist +$pkg",
+            "cmd appops set $pkg RUN_ANY_IN_BACKGROUND allow",
+            "am set-standby-bucket $pkg active",
+        )
+        var allOk = true
+        for (command in commands) {
+            val ok = runCatching {
+                val process = io.github.mangi.eta.agent.device.RootSu.process(command).start()
+                process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
+                process.exitValue() == 0
+            }.getOrDefault(false)
+            if (!ok) allOk = false
+        }
+        return allOk
+    }
+
+    /** 打开厂商自启动管理（小米安全中心自启动页）；找不到就退回应用详情页。 */
+    fun openAutoStartSettings(context: Context): Boolean {
+        val candidates = listOf(
+            Intent().setComponent(
+                android.content.ComponentName(
+                    "com.miui.securitycenter",
+                    "com.miui.permcenter.autostart.AutoStartManagementActivity",
+                ),
+            ),
+            Intent("miui.intent.action.OP_AUTO_START"),
+        )
+        for (intent in candidates) {
+            val ok = runCatching {
+                context.startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                true
+            }.getOrDefault(false)
+            if (ok) return true
+        }
         return runCatching {
-            val process = io.github.mangi.eta.agent.device.RootSu
-                .process("dumpsys deviceidle whitelist +${context.packageName}")
-                .start()
-            process.waitFor(5, java.util.concurrent.TimeUnit.SECONDS)
-            process.exitValue() == 0
+            context.startActivity(
+                Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                    .setData(android.net.Uri.parse("package:${context.packageName}"))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+            true
         }.getOrDefault(false)
     }
 
@@ -87,16 +129,29 @@ internal object EtaKeepAlive {
         runCatching { context.stopService(Intent(context, EtaKeepAliveService::class.java)) }
     }
 
-    internal fun scheduleRestart(context: Context) {
+    internal fun scheduleRestart(
+        context: Context,
+        delayMs: Long = RESTART_DELAY_MS,
+        attempt: Int = 0,
+    ) {
         val alarm = context.getSystemService(AlarmManager::class.java) ?: return
         val pending = PendingIntent.getBroadcast(
             context,
             NOTIFICATION_ID,
-            Intent(context, KeepAliveRestartReceiver::class.java).setAction(ACTION_RESTART),
+            Intent(context, KeepAliveRestartReceiver::class.java)
+                .setAction(ACTION_RESTART)
+                .putExtra(EXTRA_ATTEMPT, attempt),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
+        val triggerAt = SystemClock.elapsedRealtime() + delayMs
         runCatching {
-            alarm.set(AlarmManager.ELAPSED_REALTIME_WAKEUP, SystemClock.elapsedRealtime() + 5_000L, pending)
+            // 有精确闹钟权限就精确投放；没有就退到 allow-while-idle，深度休眠下也能到点。
+            val exact = runCatching { alarm.canScheduleExactAlarms() }.getOrDefault(false)
+            if (exact) {
+                alarm.setExactAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
+            } else {
+                alarm.setAndAllowWhileIdle(AlarmManager.ELAPSED_REALTIME_WAKEUP, triggerAt, pending)
+            }
         }
     }
 }
@@ -141,6 +196,8 @@ internal class EtaKeepAliveService : Service() {
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         if (EtaKeepAlive.isEnabled(applicationContext)) {
+            // 先当场顶一次（进程还活着时即刻续上），再排 5 秒后补拉闹钟兜底。
+            EtaKeepAlive.start(applicationContext)
             EtaKeepAlive.scheduleRestart(applicationContext)
         }
         super.onTaskRemoved(rootIntent)
@@ -173,6 +230,18 @@ internal class KeepAliveRestartReceiver : BroadcastReceiver() {
         ) {
             return
         }
-        if (EtaKeepAlive.isEnabled(context)) EtaKeepAlive.start(context)
+        if (!EtaKeepAlive.isEnabled(context)) return
+        EtaKeepAlive.start(context)
+        if (action == EtaKeepAlive.ACTION_RESTART) {
+            // 重试阶梯：一次没拉起就 15 秒后再试，最多 2 次，避免被压住一次就永久掉线。
+            val attempt = intent.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0)
+            if (attempt < EtaKeepAlive.MAX_RETRIES) {
+                EtaKeepAlive.scheduleRestart(
+                    context,
+                    delayMs = EtaKeepAlive.RETRY_DELAY_MS,
+                    attempt = attempt + 1,
+                )
+            }
+        }
     }
 }
