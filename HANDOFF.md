@@ -921,3 +921,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `AgentDeviceToolCatalog` 的 `lsp_hook` 描述补「script and lookup class-member events」。
 - 单测：`LspHookLogTest.parses lookup class members from real log lines`。
 - 版本：`versionCode = 2026120920`、`versionName = "5.7.6-etaexp.465"`。
+
+## 466 修 465 的 Kotlin 非法转义（2027-01-02）
+
+- 465 的 CI run 53268193112 job 164962478491 在「运行单元测试」挂：`LspHookLogTest.kt` 新用例的日志样例写成 `I\/LSPosedLogDaemon`（Kotlin 非法转义），整包编译不过。
+- 改法：三处 `I\/LSPosedLogDaemon` → `I/LSPosedLogDaemon`。功能同 465。
+- 版本：`versionCode = 2026120921`、`versionName = "5.7.6-etaexp.466"`。

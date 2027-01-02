@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.465**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.466**。
+
+- 本版（etaexp.466）：修 465 的编译错——新单测 `LspHookLogTest` 的日志样例里把 `I/LSPosedLogDaemon` 写成 `I\/LSPosedLogDaemon`（Kotlin 非法转义），整包编译不过；改成 `I/LSPosedLogDaemon`。功能同 465（`LspHookLog.parse` 新增 `lookups` 数组，`lsp_hook hook_log` 与 MCP `lsp_hook_log` 直接返回）。
 
 - 本版（etaexp.465）：`lookup` 结果结构化读回——`LspHookLog.parse()` 新增 `lookups` 数组：解析模块日志里的 `lookup <类>: methods=N fields=M filter=...` 头与随后的 `  m 方法(参数) -> 返回类型` / `  f 字段类型 字段名` 行，按类聚合为 `{package,class,filter,methods[],fields[]}`；`lsp_hook hook_log` 的 `parsed` 与 MCP `lsp_hook_log` 直接返回，不用再 grep 日志；单测 `LspHookLogTest.parses lookup class members from real log lines`。
 

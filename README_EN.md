@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.465**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.466**.
+
+- etaexp.466: fixes the 465 compile error — the new `LspHookLogTest` log sample wrote `I\/LSPosedLogDaemon` instead of `I/LSPosedLogDaemon` (illegal Kotlin escape), breaking the build; corrected. Same feature as 465 (`LspHookLog.parse` gains a `lookups` array, returned by `lsp_hook hook_log` and MCP `lsp_hook_log`).
 
 - etaexp.465: structured `lookup` read-back — `LspHookLog.parse()` gains a `lookups` array that parses the `lookup <class>: methods=N fields=M filter=...` header and the following `  m name(params) -> return` / `  f type name` lines from the module log, grouped per class as `{package,class,filter,methods[],fields[]}`; exposed through `lsp_hook hook_log`'s `parsed` and the MCP `lsp_hook_log` tool so no log grepping is needed; new test `LspHookLogTest.parses lookup class members from real log lines`.
 
