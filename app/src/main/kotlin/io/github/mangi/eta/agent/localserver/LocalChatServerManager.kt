@@ -22,6 +22,8 @@ internal object LocalChatServerManager {
         val config = loaded.copy(enabled = true, token = token)
         LocalServerSettings.save(context, config)
         _status.value = LocalServerStatus.Starting
+        // MCP 的 lsp_* 工具要跑 root 命令（作用域/日志/重启），先把 Application context 交给路由器。
+        LocalMcpRouter.attach(context)
         val created = LocalChatServer(handler = LocalChatBackend.router()::handle)
         val result = created.start(port = config.port, lanAccess = config.lanAccess, token = token)
         if (result is LocalServerStatus.Running) server = created

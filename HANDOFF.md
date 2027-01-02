@@ -906,3 +906,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 工具 3 个：`lsp_rules_get`（local/remote/inSync/historyCount）、`lsp_rules_validate`（ruleCount/parsedCount/issues，拒 defpackage. 前缀、缺 value、重复规则）、`lsp_rules_set`（整组替换 + 推 RemotePreferences + 快照历史 ≤20）。
 - `LocalChatRouter` 加 `/mcp` 路由；`LocalChatServer` reason 词补 202 Accepted / 405 Method Not Allowed；鉴权沿用本地服务 token（/health 除外）。
 - 版本：`versionCode = 2026120918`、`versionName = "5.7.6-etaexp.463"`。
+
+## 464 MCP 面补齐到 15 个工具（2027-01-02）
+
+- `agent/localserver/LocalMcpRouter.kt`：`appContext` + `attach(context)`；`tools()` 新增 12 个工具：`lsp_rules_add`、`lsp_rules_remove`、`lsp_rules_restore`、`lsp_scripts_get`、`lsp_scripts_set`、`lsp_scripts_remove`、`lsp_scope_list`、`lsp_scope_add`、`lsp_scope_remove`、`lsp_hook_log`、`lsp_status`、`lsp_restart_app`。
+- 复用而非重写：`lspHookAction(action, args, vararg keys)` 把参数挑进 `{action,...}` 调 `AgentLspHookTools.execute("lsp_hook", ...)`（root 用 `BoundedRootCommandExecutor(AndroidAgentLogger, rootAvailable = { RootAccess.isGranted })`，用完 `use` 关闭）。
+- `agent/localserver/LocalChatServerManager.kt` `start()` 先 `LocalMcpRouter.attach(context)`。
+- 版本：`versionCode = 2026120919`、`versionName = "5.7.6-etaexp.464"`。

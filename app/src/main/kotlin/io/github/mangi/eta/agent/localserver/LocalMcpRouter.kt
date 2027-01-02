@@ -1,7 +1,12 @@
 package io.github.mangi.eta.agent.localserver
 
+import android.content.Context
 import io.github.mangi.eta.EtaApp
+import io.github.mangi.eta.agent.device.BoundedRootCommandExecutor
+import io.github.mangi.eta.agent.device.RootAccess
+import io.github.mangi.eta.agent.tool.AgentLspHookTools
 import io.github.mangi.eta.config.Prefs
+import io.github.mangi.eta.core.AndroidAgentLogger
 import io.github.mangi.eta.hook.dynamic.DynamicHookAction
 import io.github.mangi.eta.hook.dynamic.DynamicHookRuleParser
 import org.json.JSONArray
@@ -16,6 +21,13 @@ import org.json.JSONObject
 internal object LocalMcpRouter {
     private const val PROTOCOL_VERSION = "2025-03-26"
     private const val HISTORY_LIMIT = 20
+
+    /** 本地服务启动时注入的 Application context；MCP 的 lsp_* 工具复用它跑 root 命令。 */
+    @Volatile private var appContext: Context? = null
+
+    fun attach(context: Context) {
+        appContext = context.applicationContext
+    }
 
     fun handle(request: LocalHttpRequest): LocalHttpResponse {
         if (request.method != "POST") {
@@ -63,6 +75,95 @@ internal object LocalMcpRouter {
             ),
             required = listOf("rules"),
         ))
+        .put(tool(
+            name = "lsp_rules_add",
+            description = "追加一条动态 hook 规则（单条规则对象）；批量请用 lsp_rules_set。",
+            properties = JSONObject().put(
+                "rules",
+                JSONObject().put("type", "string").put("description", "单条规则对象 {pkg,class,method,action,value?}"),
+            ),
+            required = listOf("rules"),
+        ))
+        .put(tool(
+            name = "lsp_rules_remove",
+            description = "删除一条动态 hook 规则：按 index，或按 package+class+method 定位。",
+            properties = JSONObject()
+                .put("index", JSONObject().put("type", "integer").put("description", "规则下标（从 0 开始）"))
+                .put("package", JSONObject().put("type", "string"))
+                .put("class", JSONObject().put("type", "string"))
+                .put("method", JSONObject().put("type", "string")),
+        ))
+        .put(tool(
+            name = "lsp_rules_restore",
+            description = "把规则回滚到最近一次 rules_set 留下的历史快照。",
+            properties = JSONObject(),
+        ))
+        .put(tool(
+            name = "lsp_scripts_get",
+            description = "读取动态 hook 脚本（Lua/JS）：本地/远端 JSON、inSync 与脚本摘要。",
+            properties = JSONObject(),
+        ))
+        .put(tool(
+            name = "lsp_scripts_set",
+            description = "整组替换动态 hook 脚本并推送 RemotePreferences。",
+            properties = JSONObject().put(
+                "scripts",
+                JSONObject().put("type", "string").put("description", "{\"scripts\":[{pkg,name,lang?,code,enabled?}]}"),
+            ),
+            required = listOf("scripts"),
+        ))
+        .put(tool(
+            name = "lsp_scripts_remove",
+            description = "删除一条动态 hook 脚本：按 index 或 name 定位。",
+            properties = JSONObject()
+                .put("index", JSONObject().put("type", "integer").put("description", "脚本下标（从 0 开始）"))
+                .put("name", JSONObject().put("type", "string").put("description", "脚本名")),
+        ))
+        .put(tool(
+            name = "lsp_scope_list",
+            description = "列出模块当前在 LSPosed 配置库里的作用域包。",
+            properties = JSONObject(),
+        ))
+        .put(tool(
+            name = "lsp_scope_add",
+            description = "把目标包加入模块作用域（写 LSPosed 配置库，需重启手机生效）；backend 可选 auto/app_process/sqlite3。",
+            properties = JSONObject()
+                .put("package", JSONObject().put("type", "string").put("description", "目标应用包名"))
+                .put("user_id", JSONObject().put("type", "integer").put("description", "Android 用户 id，默认 0"))
+                .put("backend", JSONObject().put("type", "string").put("description", "auto（默认）/ app_process / sqlite3")),
+            required = listOf("package"),
+        ))
+        .put(tool(
+            name = "lsp_scope_remove",
+            description = "把目标包从模块作用域移除（写 LSPosed 配置库，需重启手机生效）。",
+            properties = JSONObject()
+                .put("package", JSONObject().put("type", "string").put("description", "目标应用包名"))
+                .put("user_id", JSONObject().put("type", "integer").put("description", "Android 用户 id，默认 0"))
+                .put("backend", JSONObject().put("type", "string").put("description", "auto（默认）/ app_process / sqlite3")),
+            required = listOf("package"),
+        ))
+        .put(tool(
+            name = "lsp_hook_log",
+            description = "读最新一份 LSPosed 模块日志，汇总安装与命中事件（lines 默认 400，20..2000）。",
+            properties = JSONObject().put(
+                "lines",
+                JSONObject().put("type", "integer").put("description", "读取行数上限，20..2000，默认 400"),
+            ),
+        ))
+        .put(tool(
+            name = "lsp_status",
+            description = "只读探测：LSPosed 配置库三表 + lspctl daemon 状态。",
+            properties = JSONObject(),
+        ))
+        .put(tool(
+            name = "lsp_restart_app",
+            description = "force-stop 并重新拉起目标包，让它用上新规则/脚本。",
+            properties = JSONObject().put(
+                "package",
+                JSONObject().put("type", "string").put("description", "目标应用包名"),
+            ),
+            required = listOf("package"),
+        ))
 
     private fun tool(
         name: String,
@@ -82,11 +183,48 @@ internal object LocalMcpRouter {
             "lsp_rules_get" -> rulesGet()
             "lsp_rules_validate" -> rulesValidate(args)
             "lsp_rules_set" -> rulesSet(args)
+            "lsp_rules_add" -> lspHookAction("rules_add", args, "rules")
+            "lsp_rules_remove" -> lspHookAction("rules_remove", args, "index", "package", "class", "method")
+            "lsp_rules_restore" -> lspHookAction("rules_restore", args)
+            "lsp_scripts_get" -> lspHookAction("scripts_get", args)
+            "lsp_scripts_set" -> lspHookAction("scripts_set", args, "scripts")
+            "lsp_scripts_remove" -> lspHookAction("scripts_remove", args, "index", "name")
+            "lsp_scope_list" -> lspHookAction("scope_list", args)
+            "lsp_scope_add" -> lspHookAction("scope_add", args, "package", "user_id", "backend")
+            "lsp_scope_remove" -> lspHookAction("scope_remove", args, "package", "user_id", "backend")
+            "lsp_hook_log" -> lspHookAction("hook_log", args, "lines")
+            "lsp_status" -> lspHookAction("status", args)
+            "lsp_restart_app" -> lspHookAction("restart_app", args, "package")
             else -> JSONObject().put("ok", false).put("code", "UNKNOWN_TOOL").put("message", "unknown tool: $name")
         }
         return result(id, JSONObject()
             .put("content", JSONArray().put(JSONObject().put("type", "text").put("text", payload.toString())))
             .put("isError", !payload.optBoolean("ok", true)))
+    }
+
+    /**
+     * 把 MCP 工具转成 lsp_hook 的 action 调用，复用 [AgentLspHookTools] 的同一套实现：
+     * 作用域、规则增删回滚、脚本、模块日志都走同一条路径，不重复写一份。
+     */
+    private fun lspHookAction(action: String, args: JSONObject, vararg keys: String): JSONObject {
+        val context = appContext
+            ?: return JSONObject().put("ok", false).put("code", "NO_CONTEXT")
+                .put("message", "本地服务尚未绑定 Application context")
+        val call = JSONObject().put("action", action)
+        keys.forEach { key -> if (args.has(key)) call.put(key, args.opt(key)) }
+        val content = BoundedRootCommandExecutor(AndroidAgentLogger, rootAvailable = { RootAccess.isGranted })
+            .use { executor ->
+                AgentLspHookTools(
+                    context = context,
+                    root = executor,
+                    rootAvailable = { RootAccess.isGranted },
+                ).execute("lsp_hook", call)?.content
+            }
+            ?: return JSONObject().put("ok", false).put("code", "TOOL_FAILED").put("message", "lsp_hook 无返回")
+        return runCatching { JSONObject(content) }.getOrElse { failure ->
+            JSONObject().put("ok", true).put("raw", content)
+                .put("note", "非 JSON 输出：${failure.javaClass.simpleName}")
+        }
     }
 
     private fun rulesGet(): JSONObject {
