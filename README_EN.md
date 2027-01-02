@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.471**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.472**.
+
+- etaexp.472: auto-resume after a swipe-kill — when the process is killed by the system (e.g. MIUI SwipeUpClean) and restarts, the recovery pass (`recoverRuntimeRuns()`) now records each `plan.interrupted` checkpoint restored via `restoreCheckpointTrace(interrupted=true)` into `autoResumeConversations`; `scheduleAutoResumeInterrupted(conversationId)` waits for the provider list (up to 15s) then `autoResumeInterruptedConversation()` verifies the last notice is still Interrupted and the chat is idle, and starts a new turn through the same SEAMLESS_CONTINUE_PROMPT path as Continue; the `system_notice_interrupted` strings in all three locales now say the run is attempting to resume automatically.
 
 - etaexp.471: fixes the 470 unit-test failure — DesignSystemRulesTest.leading icons stay consistent inside a settings group: the two new keep-alive rows (EtaClickableRow) passed no leading icon while every other row in the group had one (rule §2.15/R7 requires all-or-none); both rows now pass leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE)) }. Note: the first 470 run also hit a historically flaky DispatchSchemaDriftMigrationTest identity-hash mismatch that passed on rerun. Same features as 468.
 

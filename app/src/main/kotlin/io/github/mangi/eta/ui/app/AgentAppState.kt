@@ -124,6 +124,7 @@ import io.github.mangi.eta.ui.model.isSteerSupplement
 import io.github.mangi.eta.ui.model.isResumeAfterCompress
 import io.github.mangi.eta.ui.model.hasPartialAssistantAfterLastUser
 import io.github.mangi.eta.ui.model.canContinueDisconnectedRun
+import io.github.mangi.eta.ui.model.lastContinuableNotice
 import io.github.mangi.eta.ui.model.MessageSearchHit
 import io.github.mangi.eta.ui.model.MessageSearchRoleLabels
 import io.github.mangi.eta.ui.model.searchConversationMessages
@@ -3032,6 +3033,7 @@ internal class AgentAppState(
 
         val acknowledgeAfterSave = mutableListOf<String>()
         val removeAfterSave = mutableListOf<String>()
+        val autoResumeConversations = mutableListOf<String>()
         val changed = withContext(Dispatchers.Main) {
             var stateChanged = false
             plan.completed.forEach { recoveryPlan ->
@@ -3114,10 +3116,18 @@ internal class AgentAppState(
                 // An interrupted run with an incomplete checkpoint is intentionally
                 // abandoned rather than replayed from an unsafe partial boundary.
                 if (!checkpoint.recoveryIncomplete) {
-                    stateChanged = restoreCheckpointTrace(
+                    val restored = restoreCheckpointTrace(
                         checkpoint = checkpoint,
                         interrupted = true,
-                    ) || stateChanged
+                    )
+                    stateChanged = restored || stateChanged
+                    if (restored) {
+                        // 472: 进程被系统清掉（如小米划卡 SwipeUpClean）后重启，恢复出来的
+                        // 中断轮次自动续跑，不再等用户手动点「继续」。
+                        AgentUiHandoffPayload.from(checkpoint.handoff.payload).conversationId
+                            .takeIf { it.isNotBlank() }
+                            ?.let { autoResumeConversations += it }
+                    }
                 }
             }
             if (stateChanged) refreshConversationSummaries()
@@ -3144,6 +3154,58 @@ internal class AgentAppState(
         plan.reattach.forEach { checkpoint ->
             withContext(Dispatchers.Main) { startReattachedRun(checkpoint) }
         }
+
+        autoResumeConversations.distinct().forEach { conversationId ->
+            withContext(Dispatchers.Main) { scheduleAutoResumeInterrupted(conversationId) }
+        }
+    }
+
+    /**
+     * 472：进程被系统清理（小米划卡 SwipeUpClean / 低内存）后重启，把恢复出来的「已中断」轮次自动续跑。
+     * 等模型列表就绪（冷启动时 providersFlow 可能晚到）后再走与「继续」相同的续写通路。
+     */
+    private fun scheduleAutoResumeInterrupted(conversationId: String) {
+        scope.launch(Dispatchers.Main.immediate) {
+            val deadline = SystemClock.elapsedRealtime() + AUTO_RESUME_MODEL_WAIT_MS
+            while (selectionProviders.isEmpty() && SystemClock.elapsedRealtime() < deadline) {
+                delay(100)
+            }
+            autoResumeInterruptedConversation(conversationId)
+        }
+    }
+
+    private fun autoResumeInterruptedConversation(conversationId: String) {
+        if (rejectConversationArchiveMutation()) return
+        if (rejectSendIfCompressing()) return
+        val state = conversationState(conversationId) ?: return
+        if (state.isStreaming || state.isPaused) return
+        val notice = lastContinuableNotice(state.messages) ?: return
+        if (notice.code != SystemNoticeCode.Interrupted) return
+        val committed = AgentConversationRevisionReducer.commitVisibleAssistantIntoHistory(
+            state.history,
+            state.messages,
+        )
+        val continuedHistory = AgentTurnIdentity.migrate(committed)
+        val prompt = RESUME_AFTER_COMPRESS_PROMPT
+        val runId = "run-${UUID.randomUUID()}"
+        val resumeMessage = UserMessageUi(
+            id = "user-$runId-supplement-resume",
+            content = prompt,
+        )
+        launchConversationRun(
+            conversationId = conversationId,
+            runId = runId,
+            prompt = prompt,
+            images = emptyList(),
+            history = continuedHistory,
+            userHistoryMessage = AgentModelClient.ConversationMessage(role = "user", content = prompt),
+            messages = state.messages + resumeMessage,
+            state = state,
+            reasoningEffort = state.reasoningEffort,
+            skipAutoCompress = true,
+            logicalTurnId = runId,
+            refreshTitleAfterTurn = false,
+        )
     }
 
     /** One finite authoritative question pass shared by outbox and Room-only recovery. */
@@ -10841,6 +10903,9 @@ internal class AgentAppState(
 
 private val RESUME_AFTER_COMPRESS_PROMPT =
     AgentContextCompactor.SEAMLESS_CONTINUE_PROMPT
+
+/** 472: 自动续跑前等 provider 列表载入的上限（冷启动竞态）。 */
+private const val AUTO_RESUME_MODEL_WAIT_MS = 15_000L
 
 private data class PendingManualCompress(
     val conversationId: String?,

@@ -963,3 +963,12 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 修：两行都补 `leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE)) }`（走 SettingsIcons，满足 R8）。
 - 本地辅证：run 日志用 DoH 真 IP + `curl --resolve` 下载（环境 fake-ip 导致 blob TLS 失败）。
 - 版本：`versionCode = 2026120926`、`versionName = "5.7.6-etaexp.471"`。
+
+## 472 划卡杀进程后自动续跑（2027-01-02）
+
+- 背景：471 实测 `am_kill ... SwipeUpClean`（exit-info reason=13 description=SwipeUpClean）把 Main 与 :voice 一起杀，前台服务/root 白名单拦不住；重启后 18:45:03 checkpoint restore runs=1 → 18:45:05 checkpoint drop active=0，只标「已中断」不续跑。已在 MIUI no_kill_pkg 白名单写 io.github.mangi.eta（备份 /data/local/tmp/eta/cloud_no_kill_pkg.db.bak），本条做代码侧兜底。
+- `ui/app/AgentAppState.kt`：`recoverRuntimeRuns()` 的 `plan.interrupted` 循环：`restoreCheckpointTrace(...)` 返回 true 时把会话 id 加入 `autoResumeConversations`；主线程块结束后 `autoResumeConversations.distinct().forEach { withContext(Main) { scheduleAutoResumeInterrupted(it) } }`。
+- 新函数 `scheduleAutoResumeInterrupted(conversationId)`：scope.launch(Main.immediate)，最多等 15s 直到 selectionProviders 非空；`autoResumeInterruptedConversation(conversationId)`：校验未流式/未暂停 + `lastContinuableNotice(messages)?.code == Interrupted`，用 `AgentConversationRevisionReducer.commitVisibleAssistantIntoHistory` + `AgentTurnIdentity.migrate` + `RESUME_AFTER_COMPRESS_PROMPT` 起新 run（与 continueDisconnectedGeneration 同路，refreshTitleAfterTurn=false）。
+- import 新增 `io.github.mangi.eta.ui.model.lastContinuableNotice`；常量 `AUTO_RESUME_MODEL_WAIT_MS = 15_000L`。
+- strings 三套 `system_notice_interrupted` 改为「任务被系统中断。已保留部分输出，正在尝试自动续跑（若没有续跑请手动继续）」（en: …attempting to resume automatically）。
+- 版本：`versionCode = 2026120927`、`versionName = "5.7.6-etaexp.472"`。

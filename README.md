@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.471**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.472**。
+
+- 本版（etaexp.472）：划卡杀进程后自动续跑——进程被系统清理（小米划卡 SwipeUpClean 等）后重启，恢复流程 `recoverRuntimeRuns()` 把 `plan.interrupted` 的 checkpoint 用 `restoreCheckpointTrace(interrupted=true)` 还原后，新增把该会话记进 `autoResumeConversations`，随后 `scheduleAutoResumeInterrupted(conversationId)` 等 provider 列表就绪（最多 15s）后调用 `autoResumeInterruptedConversation()`：校验最后一条仍是 Interrupted 通知、会话未流式未暂停，走与「继续」同一条 `RESUME_AFTER_COMPRESS_PROMPT`（SEAMLESS_CONTINUE_PROMPT）续写通路自动开新轮；三套 strings 的 `system_notice_interrupted` 文案同步为「任务被系统中断。已保留部分输出，正在尝试自动续跑（若没有续跑请手动继续）」。
 
 - 本版（etaexp.471）：修 470 的单测红——`DesignSystemRulesTest.leading icons stay consistent inside a settings group`：保活新加的两行 `EtaClickableRow` 没传 `leading`，同组其它行都有图标（规则 §2.15/R7 要求整组全有或全无）；两行都补上 `leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE)) }`。另：470 那次 run 的首跑在 `DispatchSchemaDriftMigrationTest` 上偶发身份哈希不符（重跑即过，属历史已知 flaky，与本版无关）。功能同 468。
 

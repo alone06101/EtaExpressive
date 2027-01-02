@@ -442,7 +442,7 @@
   <string name="system_notice_empty_result">运行已完成，但没有返回文字</string>
   <string name="system_notice_runtime_failed">Runtime 运行失败</string>
   <string name="conversation_persistence_failed">无法保存对话，请重试</string>
-  <string name="system_notice_interrupted">任务已中断。已保留部分输出，未自动重试尚未完成的操作</string>
+  <string name="system_notice_interrupted">任务被系统中断。已保留部分输出，正在尝试自动续跑（若没有续跑请手动继续）</string>
   <string name="tool_status_unknown">结果未知</string>
   <string name="voice_listening">正在聆听……</string>
   <string name="voice_processing">正在处理……</string>
