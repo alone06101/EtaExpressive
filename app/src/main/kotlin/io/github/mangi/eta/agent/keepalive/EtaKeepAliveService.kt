@@ -234,7 +234,7 @@ internal class KeepAliveRestartReceiver : BroadcastReceiver() {
         EtaKeepAlive.start(context)
         if (action == EtaKeepAlive.ACTION_RESTART) {
             // 重试阶梯：一次没拉起就 15 秒后再试，最多 2 次，避免被压住一次就永久掉线。
-            val attempt = intent.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0)
+            val attempt = intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0
             if (attempt < EtaKeepAlive.MAX_RETRIES) {
                 EtaKeepAlive.scheduleRestart(
                     context,

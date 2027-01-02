@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.469**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.470**.
+
+- etaexp.470: fixes the compile error in 469 — in KeepAliveRestartReceiver.onReceive, `intent?.action ?: return` does not smart-cast `intent` to non-null, so the new `intent.getIntExtra(...)` did not compile; now `intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0`. Same features as 468/469 (keep-alive).
 
 - etaexp.469: fixes the XML escaping in 468 — the English `keep_alive_autostart_title` was written as `Autostart & background` (a bare `&` fails aapt2 and made the unit-test step red); now `Autostart and background`. Same features as 468.
 

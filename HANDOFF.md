@@ -950,3 +950,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 468 CI run 53276062585 job 164987798627 「运行单元测试」约 2 分钟即红：英文 `keep_alive_autostart_title` 写成 `Autostart & background`，XML 里裸 `&` 让 aapt2 解析失败（本地 xml.dom.minidom.parse 复现：not well-formed, line 3861）。
 - 修：改成 `Autostart and background`（`values/strings.xml`），三套 strings 用 Python XML 解析器复核通过。
 - 功能同 468（保活加强）。版本：`versionCode = 2026120924`、`versionName = "5.7.6-etaexp.469"`。
+
+## 470 修 469 的编译错：intent 空安全（2027-01-02）
+
+- 469 CI run 53277104415 job 164991072504「运行单元测试」约 12 分钟红（Kotlin 编译期）：`KeepAliveRestartReceiver.onReceive` 里 `val action = intent?.action ?: return` 之后的 `intent.getIntExtra(...)` 报可空接收者；Kotlin 不会因 `?: return` 把参数智能转非空。
+- 修：`intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0`。
+- 功能同 468/469（保活加强）。版本：`versionCode = 2026120925`、`versionName = "5.7.6-etaexp.470"`。

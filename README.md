@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.469**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.470**。
+
+- 本版（etaexp.470）：修 469 的编译错——`KeepAliveRestartReceiver.onReceive` 里 `intent?.action ?: return` 不会把 `intent` 智能转成非空，新加的 `intent.getIntExtra(...)` 编译不过；改成 `intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0`。功能同 468/469（保活加强）。
 
 - 本版（etaexp.469）：修 468 的 XML 转义——英文 `keep_alive_autostart_title` 写成 `Autostart & background`（裸 `&` 让 aapt2 解析失败、单元测试步直接红），改成 `Autostart and background`；功能同 468。
 
