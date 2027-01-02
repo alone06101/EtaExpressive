@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.470**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.471**。
+
+- 本版（etaexp.471）：修 470 的单测红——`DesignSystemRulesTest.leading icons stay consistent inside a settings group`：保活新加的两行 `EtaClickableRow` 没传 `leading`，同组其它行都有图标（规则 §2.15/R7 要求整组全有或全无）；两行都补上 `leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE)) }`。另：470 那次 run 的首跑在 `DispatchSchemaDriftMigrationTest` 上偶发身份哈希不符（重跑即过，属历史已知 flaky，与本版无关）。功能同 468。
 
 - 本版（etaexp.470）：修 469 的编译错——`KeepAliveRestartReceiver.onReceive` 里 `intent?.action ?: return` 不会把 `intent` 智能转成非空，新加的 `intent.getIntExtra(...)` 编译不过；改成 `intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0`。功能同 468/469（保活加强）。
 

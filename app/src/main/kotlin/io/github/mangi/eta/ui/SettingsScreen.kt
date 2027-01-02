@@ -1370,6 +1370,9 @@ internal fun SettingsScreen(
                             EtaClickableRow(
                                 title = stringResource(R.string.keep_alive_autostart_title),
                                 summary = stringResource(R.string.keep_alive_autostart_summary),
+                                leading = {
+                                    PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE))
+                                },
                                 onClick = {
                                     io.github.mangi.eta.agent.keepalive.EtaKeepAlive.openAutoStartSettings(context)
                                 },
@@ -1386,6 +1389,9 @@ internal fun SettingsScreen(
                                     if (ignoringBattery) R.string.keep_alive_battery_allowed
                                     else R.string.keep_alive_battery_summary,
                                 ),
+                                leading = {
+                                    PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE))
+                                },
                                 onClick = {
                                     runCatching {
                                         context.startActivity(

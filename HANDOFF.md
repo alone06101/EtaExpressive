@@ -956,3 +956,10 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 469 CI run 53277104415 job 164991072504「运行单元测试」约 12 分钟红（Kotlin 编译期）：`KeepAliveRestartReceiver.onReceive` 里 `val action = intent?.action ?: return` 之后的 `intent.getIntExtra(...)` 报可空接收者；Kotlin 不会因 `?: return` 把参数智能转非空。
 - 修：`intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0`。
 - 功能同 468/469（保活加强）。版本：`versionCode = 2026120925`、`versionName = "5.7.6-etaexp.470"`。
+
+## 471 修 470 的设计规则单测：保活两行补行首图标（2027-01-02）
+
+- 470 的 CI run 53279294121 两次尝试都红在单测：首跑 `DispatchSchemaDriftMigrationTest.productionBuilderMigratesVersion38WithoutWipingAnything` 身份哈希不符（重跑即过，历史 flaky）；重跑 `DesignSystemRulesTest.leading icons stay consistent inside a settings group` 失败：`SettingsScreen.kt:1311（2/6 行缺行首图标）`——468 新加的两行 `EtaClickableRow` 没传 `leading`，同组其它行都有（规则 §2.15/R7 整组全有或全无）。
+- 修：两行都补 `leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE)) }`（走 SettingsIcons，满足 R8）。
+- 本地辅证：run 日志用 DoH 真 IP + `curl --resolve` 下载（环境 fake-ip 导致 blob TLS 失败）。
+- 版本：`versionCode = 2026120926`、`versionName = "5.7.6-etaexp.471"`。

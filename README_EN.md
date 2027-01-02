@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.470**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.471**.
+
+- etaexp.471: fixes the 470 unit-test failure — DesignSystemRulesTest.leading icons stay consistent inside a settings group: the two new keep-alive rows (EtaClickableRow) passed no leading icon while every other row in the group had one (rule §2.15/R7 requires all-or-none); both rows now pass leading = { PreferenceIcon(icon = SettingsIcons.of(SettingsKeys.KEEP_ALIVE)) }. Note: the first 470 run also hit a historically flaky DispatchSchemaDriftMigrationTest identity-hash mismatch that passed on rerun. Same features as 468.
 
 - etaexp.470: fixes the compile error in 469 — in KeepAliveRestartReceiver.onReceive, `intent?.action ?: return` does not smart-cast `intent` to non-null, so the new `intent.getIntExtra(...)` did not compile; now `intent?.getIntExtra(EtaKeepAlive.EXTRA_ATTEMPT, 0) ?: 0`. Same features as 468/469 (keep-alive).
 
