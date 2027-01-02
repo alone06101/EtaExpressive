@@ -35,6 +35,28 @@ class LspHookLogTest {
     }
 
     @Test
+    fun `parses lookup class members from real log lines`() {
+        val text = listOf(
+            "[ 2027-01-02T00:54:50.524        0:  3280:  8805 I\/LSPosedLogDaemon ] (io.github.hyperisland)[io.github.mangi.eta,Eta,1f2c-1a2d22cf195-2-3,0,1] [Dynamic] lookup t4: methods=1 fields=1 filter=^e$",
+            "[ 2027-01-02T00:54:50.525        0:  3280:  8805 I\/LSPosedLogDaemon ] (io.github.hyperisland)[io.github.mangi.eta,Eta,1f2c-1a2d22cf195-2-4,0,1] [Dynamic]   m e(android.content.Context) -> long",
+            "[ 2027-01-02T00:54:50.525        0:  3280:  8805 I\/LSPosedLogDaemon ] (io.github.hyperisland)[io.github.mangi.eta,Eta,1f2c-1a2d22cf195-2-5,0,1] [Dynamic]   f hv3 e",
+        ).joinToString("\n")
+
+        val parsed = LspHookLog.parse(text)
+
+        val lookups = parsed.getJSONArray("lookups")
+        assertEquals(1, lookups.length())
+        val entry = lookups.getJSONObject(0)
+        assertEquals("io.github.hyperisland", entry.getString("package"))
+        assertEquals("t4", entry.getString("class"))
+        assertEquals("^e$", entry.getString("filter"))
+        assertEquals(1, entry.getJSONArray("methods").length())
+        assertEquals("e(android.content.Context) -> long", entry.getJSONArray("methods").getString(0))
+        assertEquals(1, entry.getJSONArray("fields").length())
+        assertEquals("hv3 e", entry.getJSONArray("fields").getString(0))
+    }
+
+    @Test
     fun `unrelated log lines yield empty arrays`() {
         val parsed = LspHookLog.parse("some noise\nanother line\n")
         assertEquals(2, parsed.getInt("lines"))

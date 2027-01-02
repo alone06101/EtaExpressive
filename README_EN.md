@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.464**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.465**.
+
+- etaexp.465: structured `lookup` read-back — `LspHookLog.parse()` gains a `lookups` array that parses the `lookup <class>: methods=N fields=M filter=...` header and the following `  m name(params) -> return` / `  f type name` lines from the module log, grouped per class as `{package,class,filter,methods[],fields[]}`; exposed through `lsp_hook hook_log`'s `parsed` and the MCP `lsp_hook_log` tool so no log grepping is needed; new test `LspHookLogTest.parses lookup class members from real log lines`.
 
 - etaexp.464: the MCP surface is filled out — `POST /mcp` grows from 3 to 15 tools: `lsp_rules_add` / `lsp_rules_remove` / `lsp_rules_restore`, `lsp_scripts_get` / `lsp_scripts_set` / `lsp_scripts_remove`, `lsp_scope_list` / `lsp_scope_add` / `lsp_scope_remove`, `lsp_hook_log`, `lsp_status`, `lsp_restart_app`; they all go through `LocalMcpRouter.lspHookAction()` which reuses `AgentLspHookTools` (root via `BoundedRootCommandExecutor`), and `LocalChatServerManager.start()` calls `LocalMcpRouter.attach(context)` first so the router has an Application context.
 

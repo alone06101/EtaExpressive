@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.464**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.465**。
+
+- 本版（etaexp.465）：`lookup` 结果结构化读回——`LspHookLog.parse()` 新增 `lookups` 数组：解析模块日志里的 `lookup <类>: methods=N fields=M filter=...` 头与随后的 `  m 方法(参数) -> 返回类型` / `  f 字段类型 字段名` 行，按类聚合为 `{package,class,filter,methods[],fields[]}`；`lsp_hook hook_log` 的 `parsed` 与 MCP `lsp_hook_log` 直接返回，不用再 grep 日志；单测 `LspHookLogTest.parses lookup class members from real log lines`。
 
 - 本版（etaexp.464）：MCP 面补齐——`POST /mcp` 的工具从 3 个扩到 15 个：新增 `lsp_rules_add` / `lsp_rules_remove` / `lsp_rules_restore`、`lsp_scripts_get` / `lsp_scripts_set` / `lsp_scripts_remove`、`lsp_scope_list` / `lsp_scope_add` / `lsp_scope_remove`、`lsp_hook_log`、`lsp_status`、`lsp_restart_app`；这些工具经 `LocalMcpRouter.lspHookAction()` 复用 `AgentLspHookTools` 的同一套实现（root 走 `BoundedRootCommandExecutor`），`LocalChatServerManager.start()` 先 `LocalMcpRouter.attach(context)` 把 Application context 交给路由器。
 

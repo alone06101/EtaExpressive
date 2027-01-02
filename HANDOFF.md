@@ -913,3 +913,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 复用而非重写：`lspHookAction(action, args, vararg keys)` 把参数挑进 `{action,...}` 调 `AgentLspHookTools.execute("lsp_hook", ...)`（root 用 `BoundedRootCommandExecutor(AndroidAgentLogger, rootAvailable = { RootAccess.isGranted })`，用完 `use` 关闭）。
 - `agent/localserver/LocalChatServerManager.kt` `start()` 先 `LocalMcpRouter.attach(context)`。
 - 版本：`versionCode = 2026120919`、`versionName = "5.7.6-etaexp.464"`。
+
+## 465 lookup 结果结构化读回（2027-01-02）
+
+- `agent/lsp/LspHookLog.kt`：`parse()` 新增 `lookups` 数组。正则 `LOOKUP_HEAD`（`lookup <类>: methods=N fields=M filter=...`）、`LOOKUP_METHOD`（`[Dynamic]   m name(params) -> return`）、`LOOKUP_FIELD`（`[Dynamic]   f type name`）；`currentLookup` 把后续成员行挂到最近一次 lookup 头，包名变化即清空；输出 `{package,class,filter,methods[],fields[]}`。
+- 读回路径：`lsp_hook hook_log` 的 `parsed.lookups`；MCP `lsp_hook_log` 复用同一 action。
+- `AgentDeviceToolCatalog` 的 `lsp_hook` 描述补「script and lookup class-member events」。
+- 单测：`LspHookLogTest.parses lookup class members from real log lines`。
+- 版本：`versionCode = 2026120920`、`versionName = "5.7.6-etaexp.465"`。

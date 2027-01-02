@@ -857,7 +857,7 @@ internal object AgentDeviceToolCatalog {
                         "scope_* writes the LSPosed config database through LspLsposedCli (root) or the bundled sqlite3 (backend=auto tries app_process first then sqlite3) and only takes effect after a phone reboot; " +
                         "rules_set stores the rules locally and pushes them through XposedService so a target app restart (restart_app) is enough. " +
                         "Read the built-in eta-lsp-hook skill before authoring rules: class names must be the real dex names (jadx 'defpackage.' prefix means the default package). " +
-                        "Read-only probes: status (lspctl status plus the three config tables), logs / hook_log (newest LSPosed module log summary of install and hit events, lines caps how many log lines are read).",
+                        "Read-only probes: status (lspctl status plus the three config tables), logs / hook_log (newest LSPosed module log summary of install, hit, script and lookup class-member events, lines caps how many log lines are read).",
                     properties(
                         "action" to enumString(
                             "Action",
