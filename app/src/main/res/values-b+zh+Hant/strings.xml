@@ -2470,6 +2470,14 @@
   <string name="ui_compress_request_api">請求介面</string>
   <string name="ui_compress_models_loading">正在載入模型……</string>
   <string name="ui_auto_compress_context_summary">達到門檻時，自動摘要較早對話</string>
+  <string name="ui_auto_compress_status_title">自動壓縮狀態</string>
+  <string name="ui_auto_compress_status_on">已開啟：達到視窗 80% 時自動壓縮，不彈窗</string>
+  <string name="ui_auto_compress_status_off">已關閉：超限時彈出選擇，等你確認</string>
+  <string name="ui_auto_compress_status_compact_never">最近壓縮：暫無記錄</string>
+  <string name="ui_auto_compress_status_compact_summary">最近壓縮：%1$s · 摘要</string>
+  <string name="ui_auto_compress_status_compact_pruning">最近壓縮：%1$s · 工具回執修剪</string>
+  <string name="ui_auto_compress_status_sample">最近實測：%1$s / %2$s tokens（視窗 %3$s）</string>
+  <string name="ui_auto_compress_status_sample_unknown">最近實測：暫無（下次雲端回執後顯示）</string>
   <string name="settings_model_features">模型功能</string>
   <string name="auxiliary_vision_title">輔助視覺模型</string>
   <string name="title_model_title">標題模型</string>

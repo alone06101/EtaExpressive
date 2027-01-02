@@ -927,3 +927,11 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - 465 的 CI run 53268193112 job 164962478491 在「运行单元测试」挂：`LspHookLogTest.kt` 新用例的日志样例写成 `I\/LSPosedLogDaemon`（Kotlin 非法转义），整包编译不过。
 - 改法：三处 `I\/LSPosedLogDaemon` → `I/LSPosedLogDaemon`。功能同 465。
 - 版本：`versionCode = 2026120921`、`versionName = "5.7.6-etaexp.466"`。
+
+## 467 自动压缩状态可见（2027-01-02）
+
+- `config/Prefs.kt` 新增 4 个只读展示键：`AGENT_LAST_COMPACT_AT`、`AGENT_LAST_COMPACT_KIND`（summary/pruning）、`AGENT_LAST_CONTEXT_TOKENS`、`AGENT_LAST_CONTEXT_WINDOW`。
+- `ui/app/AgentAppState.kt`：新增 `recordCompactionStatus(kind)`（在 `applyRuntimeCompactedHistory` 的 pruningOnly 分支与摘要应用处调用）与 `recordMeasuredContext(tokens, window)`（`UsageReceived` 真回执 measured 分支调用，变化 <1024 tokens 且窗口不变不写盘）。
+- `ui/ContextCompressionSettingsScreen.kt`：自动压缩开关下方新增 `EtaClickableRow` 只读状态行（`autoCompressStatusSummary`），三行：开关态 / 最近压缩（MM-dd HH:mm + 摘要或工具回执修剪）/ 最近实测（`x / y tokens（窗口 z）`，y 为 `AgentContextCompactor.autoPressureTokens(window)`）。
+- 三套 strings 各加 8 条：`ui_auto_compress_status_title/on/off/compact_never/compact_summary/compact_pruning/sample/sample_unknown`。
+- 版本：`versionCode = 2026120922`、`versionName = "5.7.6-etaexp.467"`。

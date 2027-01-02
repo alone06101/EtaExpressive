@@ -96,7 +96,9 @@
 - **测试稳定性**：DatabaseTestRetryRule 对共用 Robolectric 目录的用例做确定性重试，只有持续失败才变红。
 - **CI 与发版规矩**：pr-check 跑 lintDebug、5878 个单测、assembleDebug 与 Room schema 闸门；auto-release 只在「本次提交改了 versionName」时发版，且 **versionName 与 README 必须同一次提交**，漏发用 gh workflow run auto-release.yml --ref main 补。
 
-Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.466**。
+Release 标签形如 v5.7.6-etaexp.NNN。当前最新：**v5.7.6-etaexp.467**。
+
+- 本版（etaexp.467）：自动压缩状态可见——上下文压缩设置页在「自动压缩上下文」开关下新增只读状态行：①开关态（开启：达到窗口 80% 时自动压缩，不弹窗／关闭：超限时弹出选择）；②最近一次压缩时间与类型（`AgentAppState.applyRuntimeCompactedHistory` 应用摘要／工具回执修剪时写 `agent_last_compact_at` + `agent_last_compact_kind`=summary/pruning）；③最近实测占用（`UsageReceived` 真回执写 `agent_last_context_tokens` + `agent_last_context_window`，行内显示「x / y tokens（窗口 z）」，y 为窗口 × 80% 阈值）；三套 strings 各加 8 条 `ui_auto_compress_status_*`。
 
 - 本版（etaexp.466）：修 465 的编译错——新单测 `LspHookLogTest` 的日志样例里把 `I/LSPosedLogDaemon` 写成 `I\/LSPosedLogDaemon`（Kotlin 非法转义），整包编译不过；改成 `I/LSPosedLogDaemon`。功能同 465（`LspHookLog.parse` 新增 `lookups` 数组，`lsp_hook hook_log` 与 MCP `lsp_hook_log` 直接返回）。
 

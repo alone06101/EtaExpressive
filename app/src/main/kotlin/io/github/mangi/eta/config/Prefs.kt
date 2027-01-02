@@ -339,6 +339,12 @@ internal object Prefs {
         const val AGENT_COMPRESS_MODEL_ID = "agent_compress_model_id"
         const val AGENT_COMPRESS_CUSTOM_MODEL_ENABLED = "agent_compress_custom_model_enabled"
         const val AGENT_COMPRESS_ENDPOINT_MODE = "agent_compress_endpoint_mode"
+        /** 最近一次压缩完成的时间（epoch ms）与类型：summary 摘要 / pruning 工具回执修剪；只读展示用。 */
+        const val AGENT_LAST_COMPACT_AT = "agent_last_compact_at"
+        const val AGENT_LAST_COMPACT_KIND = "agent_last_compact_kind"
+        /** 最近一次云端回执测到的上下文占用（tokens）与当时窗口；只读展示用。 */
+        const val AGENT_LAST_CONTEXT_TOKENS = "agent_last_context_tokens"
+        const val AGENT_LAST_CONTEXT_WINDOW = "agent_last_context_window"
 
         // ── 判断模型（工具组路由）────────────────────────────────
         // 凭证不单独存储：复用 provider 体系，baseUrl / apiKey 都在

@@ -2361,6 +2361,14 @@
   <string name="ui_compress_request_api">请求接口</string>
   <string name="ui_compress_models_loading">正在加载模型……</string>
   <string name="ui_auto_compress_context_summary">达到阈值时，自动摘要较早对话</string>
+  <string name="ui_auto_compress_status_title">自动压缩状态</string>
+  <string name="ui_auto_compress_status_on">已开启：达到窗口 80% 时自动压缩，不弹窗</string>
+  <string name="ui_auto_compress_status_off">已关闭：超限时弹出选择，等你确认</string>
+  <string name="ui_auto_compress_status_compact_never">最近压缩：暂无记录</string>
+  <string name="ui_auto_compress_status_compact_summary">最近压缩：%1$s · 摘要</string>
+  <string name="ui_auto_compress_status_compact_pruning">最近压缩：%1$s · 工具回执修剪</string>
+  <string name="ui_auto_compress_status_sample">最近实测：%1$s / %2$s tokens（窗口 %3$s）</string>
+  <string name="ui_auto_compress_status_sample_unknown">最近实测：暂无（下次云端回执后显示）</string>
   <string name="settings_model_features">模型功能</string>
   <string name="auxiliary_vision_title">辅助视觉模型</string>
   <string name="title_model_title">标题模型</string>

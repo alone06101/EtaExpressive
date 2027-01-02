@@ -18,6 +18,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import io.github.mangi.eta.R
 import io.github.mangi.eta.agent.model.AgentCompressionEndpoint
+import io.github.mangi.eta.agent.model.AgentContextCompactor
 import io.github.mangi.eta.config.AutoCompressPreference
 import io.github.mangi.eta.config.Prefs
 import io.github.mangi.eta.ui.adaptive.EtaClickableRow
@@ -62,6 +63,10 @@ internal fun ContextCompressionSettingsScreen(
     var showMissingWindowDialog by remember { mutableStateOf(false) }
     var modelPickerState by remember { mutableStateOf(AgentModelPickerUiState()) }
     var isLoadingModels by remember { mutableStateOf(prefs != null) }
+    var lastCompactAt by remember { mutableStateOf(prefs?.getLong(Prefs.Keys.AGENT_LAST_COMPACT_AT, 0L) ?: 0L) }
+    var lastCompactKind by remember { mutableStateOf(prefs?.getString(Prefs.Keys.AGENT_LAST_COMPACT_KIND, null).orEmpty()) }
+    var lastContextTokens by remember { mutableStateOf(prefs?.getInt(Prefs.Keys.AGENT_LAST_CONTEXT_TOKENS, -1) ?: -1) }
+    var lastContextWindow by remember { mutableStateOf(prefs?.getInt(Prefs.Keys.AGENT_LAST_CONTEXT_WINDOW, 0) ?: 0) }
 
     LaunchedEffect(prefs) {
         prefs?.let { currentPrefs ->
@@ -92,11 +97,23 @@ internal fun ContextCompressionSettingsScreen(
                 Prefs.Keys.AGENT_COMPRESS_CUSTOM_MODEL_ENABLED -> {
                     customModelEnabled = Prefs.isCustomCompressModelEnabled(prefs)
                 }
+                Prefs.Keys.AGENT_LAST_COMPACT_AT -> lastCompactAt = prefs?.getLong(key, 0L) ?: 0L
+                Prefs.Keys.AGENT_LAST_COMPACT_KIND -> lastCompactKind = prefs?.getString(key, null).orEmpty()
+                Prefs.Keys.AGENT_LAST_CONTEXT_TOKENS -> lastContextTokens = prefs?.getInt(key, -1) ?: -1
+                Prefs.Keys.AGENT_LAST_CONTEXT_WINDOW -> lastContextWindow = prefs?.getInt(key, 0) ?: 0
             }
         }
         prefs?.registerOnSharedPreferenceChangeListener(listener)
         onDispose { prefs?.unregisterOnSharedPreferenceChangeListener(listener) }
     }
+
+    val statusSummary = autoCompressStatusSummary(
+        enabled = enabled,
+        lastCompactAt = lastCompactAt,
+        lastCompactKind = lastCompactKind,
+        lastContextTokens = lastContextTokens,
+        lastContextWindow = lastContextWindow,
+    )
 
     EtaScaffoldPage(
         title = stringResource(R.string.ui_context_compression_settings_title),
@@ -122,6 +139,13 @@ internal fun ContextCompressionSettingsScreen(
                         onCheckedChange = { value ->
                             autoCompressPreference.setEnabled(value)
                         },
+                    )
+                }
+                item {
+                    EtaClickableRow(
+                        title = stringResource(R.string.ui_auto_compress_status_title),
+                        summary = statusSummary,
+                        showChevron = false,
                     )
                 }
             }
@@ -216,3 +240,43 @@ internal fun ContextCompressionSettingsScreen(
         onDismiss = { showMissingWindowDialog = false },
     )
 }
+
+/** 自动压缩状态行：开关态 + 最近一次压缩 + 最近实测占用 / 阈值（只读）。 */
+@Composable
+private fun autoCompressStatusSummary(
+    enabled: Boolean,
+    lastCompactAt: Long,
+    lastCompactKind: String,
+    lastContextTokens: Int,
+    lastContextWindow: Int,
+): String {
+    val stateLine = stringResource(
+        if (enabled) R.string.ui_auto_compress_status_on else R.string.ui_auto_compress_status_off,
+    )
+    val compactLine = if (lastCompactAt > 0L) {
+        val time = java.text.SimpleDateFormat("MM-dd HH:mm", java.util.Locale.getDefault())
+            .format(java.util.Date(lastCompactAt))
+        stringResource(
+            if (lastCompactKind == "pruning") R.string.ui_auto_compress_status_compact_pruning
+            else R.string.ui_auto_compress_status_compact_summary,
+            time,
+        )
+    } else {
+        stringResource(R.string.ui_auto_compress_status_compact_never)
+    }
+    val window = lastContextWindow.takeIf { it > 0 }
+    val tokens = lastContextTokens.takeIf { it >= 0 }
+    val sampleLine = if (window != null && tokens != null) {
+        stringResource(
+            R.string.ui_auto_compress_status_sample,
+            formatTokenCount(tokens),
+            formatTokenCount(AgentContextCompactor.autoPressureTokens(window)),
+            formatTokenCount(window),
+        )
+    } else {
+        stringResource(R.string.ui_auto_compress_status_sample_unknown)
+    }
+    return stateLine + "\n" + compactLine + "\n" + sampleLine
+}
+
+private fun formatTokenCount(count: Int): String = String.format(java.util.Locale.US, "%,d", count)

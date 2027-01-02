@@ -2268,6 +2268,14 @@
   <string name="ui_context_compression_settings_title">Context compression</string>
   <string name="ui_auto_compress_context_title">Auto-compress context</string>
   <string name="ui_auto_compress_context_summary">Automatically summarizes earlier conversation once the threshold is reached</string>
+  <string name="ui_auto_compress_status_title">Auto-compress status</string>
+  <string name="ui_auto_compress_status_on">On: compacts automatically at 80% of the window, no prompt</string>
+  <string name="ui_auto_compress_status_off">Off: a prompt appears when the limit is hit</string>
+  <string name="ui_auto_compress_status_compact_never">Last compaction: no record yet</string>
+  <string name="ui_auto_compress_status_compact_summary">Last compaction: %1$s · summary</string>
+  <string name="ui_auto_compress_status_compact_pruning">Last compaction: %1$s · tool output pruning</string>
+  <string name="ui_auto_compress_status_sample">Last measured: %1$s / %2$s tokens (window %3$s)</string>
+  <string name="ui_auto_compress_status_sample_unknown">Last measured: none yet (appears after the next cloud receipt)</string>
   <string name="ui_compress_endpoint_title">Endpoint mode</string>
   <string name="ui_compress_endpoint_chat_summary">Most models use this API</string>
   <string name="ui_compress_endpoint_responses_summary">Pick this when the model requires it</string>

@@ -8387,6 +8387,7 @@ internal class AgentAppState(
                         updateLivePromptTokens(runId, measured, projected = false,
                             historyTokens = event.requestHistoryTokens, overheadTokens = event.requestOverheadTokens,
                             round = event.round)
+                        recordMeasuredContext(measured, window)
                         // 诊断只配对本次真实回执；显示学习通路已删除，不再持久化三样本比率。
                         if (!replaying) contextEstimateDiagnostics.receipt(runId, measured,
                             event.usage.cachedTokens, round = event.round,
@@ -8623,6 +8624,37 @@ internal class AgentAppState(
         }
     }
 
+    /** 最近写入 prefs 的实测上下文样本；避免每轮 UsageReceived 都刷 SharedPreferences。 */
+    private var recordedContextTokens = -1
+    private var recordedContextWindow = -1
+
+    /** 记录最近一次压缩（时间 + 类型），供设置页「自动压缩状态」只读展示。 */
+    private fun recordCompactionStatus(kind: String) {
+        runCatching {
+            Prefs.localAgentPreferences()?.edit()
+                ?.putLong(Prefs.Keys.AGENT_LAST_COMPACT_AT, System.currentTimeMillis())
+                ?.putString(Prefs.Keys.AGENT_LAST_COMPACT_KIND, kind)
+                ?.apply()
+        }
+    }
+
+    /** 记录最近一次云端回执的上下文占用；变化不足 1024 tokens 且窗口不变时不重复写盘。 */
+    private fun recordMeasuredContext(tokens: Int, window: Int?) {
+        val w = window ?: 0
+        if (tokens == recordedContextTokens && w == recordedContextWindow) return
+        if (recordedContextTokens >= 0 && w == recordedContextWindow &&
+            kotlin.math.abs(tokens - recordedContextTokens) < 1024
+        ) return
+        recordedContextTokens = tokens
+        recordedContextWindow = w
+        runCatching {
+            Prefs.localAgentPreferences()?.edit()
+                ?.putInt(Prefs.Keys.AGENT_LAST_CONTEXT_TOKENS, tokens)
+                ?.putInt(Prefs.Keys.AGENT_LAST_CONTEXT_WINDOW, w)
+                ?.apply()
+        }
+    }
+
     private fun applyRuntimeCompactedHistory(
         runId: String,
         event: AgentEvent.ContextCompacted,
@@ -8650,6 +8682,7 @@ internal class AgentAppState(
             // raw-history calibration anchor. Only the silent delta has changed.
             // Do not insert a summary marker or finish a pending manual summary.
             updateConversation(conversationId, current.copy(history = event.history))
+            recordCompactionStatus("pruning")
             persistConversations()
             return
         }
@@ -8677,6 +8710,7 @@ internal class AgentAppState(
                 ),
             ),
         )
+        recordCompactionStatus("summary")
         pendingInRunCompactConversationIds.remove(conversationId)
         billedOverheadConversationId = conversationId
         billedOverheadTokens = null
