@@ -944,3 +944,9 @@ cd app/src/test/python && PYTHONDONTWRITEBYTECODE=1 python3 -m unittest discover
 - `ui/SettingsScreen.kt`：保活开启后追加两行 `EtaClickableRow`（自启动与后台运行 / 忽略电池优化），电池行按 `PowerManager.isIgnoringBatteryOptimizations` 显示已授权/未授权文案。
 - strings 三套各加 5 条：`keep_alive_autostart_title/summary`、`keep_alive_battery_title/summary/allowed`。
 - 版本：`versionCode = 2026120923`、`versionName = "5.7.6-etaexp.468"`。
+
+## 469 修 468 的 XML 裸 & 转义（2027-01-02）
+
+- 468 CI run 53276062585 job 164987798627 「运行单元测试」约 2 分钟即红：英文 `keep_alive_autostart_title` 写成 `Autostart & background`，XML 里裸 `&` 让 aapt2 解析失败（本地 xml.dom.minidom.parse 复现：not well-formed, line 3861）。
+- 修：改成 `Autostart and background`（`values/strings.xml`），三套 strings 用 Python XML 解析器复核通过。
+- 功能同 468（保活加强）。版本：`versionCode = 2026120924`、`versionName = "5.7.6-etaexp.469"`。

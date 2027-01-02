@@ -3858,7 +3858,7 @@
   <string name="keep_alive_notification_title">Eta 正在后台待命</string>
   <string name="keep_alive_notification_text">可在设置中关闭后台保活</string>
   <string name="keep_alive_state_running">运行中</string>
-  <string name="keep_alive_autostart_title">Autostart & background</string>
+  <string name="keep_alive_autostart_title">Autostart and background</string>
   <string name="keep_alive_autostart_summary">Open the system autostart manager and allow Eta (MIUI: enable Autostart and set battery saver to No restrictions)</string>
   <string name="keep_alive_battery_title">Ignore battery optimization</string>
   <string name="keep_alive_battery_summary">Not granted: tap to set Eta to unrestricted battery use</string>

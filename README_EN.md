@@ -96,7 +96,9 @@ With [Sam-Fic/EtaExpressive](https://github.com/Sam-Fic/EtaExpressive) as upstre
 - **Test stability**: DatabaseTestRetryRule retries deterministically for tests that share Robolectric directories, going red only on persistent failure.
 - **CI and release rules**: pr-check runs lintDebug, unit tests, assembleDebug and the Room schema gate; auto-release publishes only when the pushed commit changes versionName, and **versionName plus README must land in the same commit** — otherwise re-publish manually with gh workflow run auto-release.yml --ref main.
 
-Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.468**.
+Release tags look like v5.7.6-etaexp.NNN. Latest: **v5.7.6-etaexp.469**.
+
+- etaexp.469: fixes the XML escaping in 468 — the English `keep_alive_autostart_title` was written as `Autostart & background` (a bare `&` fails aapt2 and made the unit-test step red); now `Autostart and background`. Same features as 468.
 
 - etaexp.468: stronger background keep-alive (closer to "survives recents swipe") — `EtaKeepAliveService.onTaskRemoved` now calls `start()` immediately and still schedules the 5s restart alarm; `scheduleRestart` uses `setExactAndAllowWhileIdle` when `canScheduleExactAlarms()` allows it, otherwise `setAndAllowWhileIdle`, carrying a retry counter; `KeepAliveRestartReceiver` schedules up to 2 extra 15s retries for `ACTION_RESTART` (retry ladder); the manifest marks the keep-alive service `stopWithTask=false`; `applyRootWhitelist` runs three commands (`dumpsys deviceidle whitelist +pkg`, `cmd appops set pkg RUN_ANY_IN_BACKGROUND allow`, `am set-standby-bucket pkg active`); once keep-alive is on, the settings page adds two rows: "Autostart & background" (MIUI autostart `com.miui.permcenter.autostart.AutoStartManagementActivity` → `miui.intent.action.OP_AUTO_START` → app details, via `EtaKeepAlive.openAutoStartSettings`) and "Ignore battery optimization" (shows granted/not granted via `isIgnoringBatteryOptimizations`, taps through `ScheduledTaskHealthChecker.batteryOptimizationIntent`); all three string sets gain 5 keys (`keep_alive_autostart_*`, `keep_alive_battery_*`).
 
